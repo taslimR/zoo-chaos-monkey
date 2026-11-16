@@ -1,0 +1,44 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using ZooChaos.AI;
+using ZooChaos.Core;
+using ZooChaos.Pranks;
+using ZooChaos.UI;
+
+namespace ZooChaos.Tests.PlayMode
+{
+    /// <summary>
+    /// Smoke test for the boot flow: services come up and the menu scene loads
+    /// without the player touching anything.
+    /// </summary>
+    public sealed class BootFlowTests
+    {
+        [UnityTest]
+        public IEnumerator BootCreatesServicesAndLoadsMainMenu()
+        {
+            PrankTarget.ClearRegistry();
+            NpcController.ClearRegistry();
+
+            yield return SceneManager.LoadSceneAsync("Boot", LoadSceneMode.Single);
+
+            float deadline = Time.realtimeSinceStartup + 20f;
+            while (SceneManager.GetActiveScene().name != "MainMenu" && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name, "Boot did not hand off to the main menu.");
+            Assert.IsNotNull(GameManager.Instance, "GameManager was not created.");
+            Assert.IsNotNull(GameManager.Instance.Save, "Save profile was not loaded.");
+            Assert.Greater(GameManager.Instance.Save.coins, 0, "Default coins are missing from the profile.");
+            Assert.IsNotNull(SceneLoader.Instance, "SceneLoader is missing.");
+            Assert.IsNotNull(Object.FindAnyObjectByType<MenuController>(), "Main menu UI did not spawn.");
+            Assert.IsNotNull(Object.FindAnyObjectByType<Canvas>(), "Main menu has no Canvas.");
+
+            yield return null;
+        }
+    }
+}

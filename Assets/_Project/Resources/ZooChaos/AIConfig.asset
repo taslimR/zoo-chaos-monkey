@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 619e066b542d484328c3fd261fd1cae7, type: 3}
+  m_Name: AIConfig
+  m_EditorClassIdentifier: 
+  patrolSpeed: 1.8
+  chaseSpeed: 4.6
+  waypointTolerance: 0.5
+  idleAtWaypointSeconds: 1.2
+  visionRange: 9
+  visionAngle: 68
+  hearingRadius: 8
+  suspicionGainPerSecond: 1.35
+  suspicionDecayPerSecond: 0.55
+  catchDistance: 1.25
+  loseSightSeconds: 2.5
+  reactionSeconds: 1.6
+  stunSeconds: 2.2
+  staggerSeconds: 0.18
+  slowTickSeconds: 0.1
+  showVisionCones: 0

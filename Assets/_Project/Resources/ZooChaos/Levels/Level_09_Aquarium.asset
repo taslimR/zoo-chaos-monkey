@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6577462fe29760054a2850f90b1503d5, type: 3}
+  m_Name: Level_09_Aquarium
+  m_EditorClassIdentifier: 
+  levelNumber: 9
+  displayName: Aquarium Antics
+  sceneName: Level_09_Aquarium
+  zone: 4
+  objectiveText: Splash 2 fountains and prank 8 props
+  targetPranks: 8
+  focusPrank: 2
+  requireFocusPrank: 1
+  focusCount: 2
+  requiredChaos: 275
+  collectTarget: 0
+  isTutorial: 0
+  tutorialHint: 
+  timeLimitSeconds: 130
+  npcCount: 4
+  visitorCount: 4
+  coinCount: 22
+  rewardCoins: 60
+  star2Chaos: 315
+  star3Chaos: 385
+  seed: 333
+  playerSpawn: {x: 0, y: 0.1, z: -12}

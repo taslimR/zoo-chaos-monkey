@@ -1,0 +1,79 @@
+# Zoo Chaos: Monkey Prank Game 3D — Progress
+
+**Engine:** Unity 6 LTS `6000.0.85f2` (URP 17.0.4)
+**Target:** Android 8.0+ (API 26), ARM64, IL2CPP, landscape, offline-first
+**Scope built:** Phases 0–4, P0 + P1 scope only
+
+## Phase status
+
+| Phase | Focus | Status |
+| --- | --- | --- |
+| 0 | Foundation: project, packages, services, save, input, scene/scene flow | ✅ Complete |
+| 1 | Player and controls: monkey locomotion, third-person camera, touch controls | ✅ Complete |
+| 2 | Pranks: 10 prank types, interaction, effects, combo + chaos meter, coins | ✅ Complete |
+| 3 | AI and stealth: keeper/visitor AI, vision, hearing, suspicion, catch/respawn, hiding | ✅ Complete |
+| 4 | Levels and progression: 12 data-driven levels, objectives, stars, unlocks, menus, HUD | ✅ Complete |
+
+Phases 5+ (real ad/billing/analytics SDKs, live-ops, content beyond level 12, store
+submission) are intentionally **not** implemented in this milestone.
+
+## What exists
+
+- 58 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+  Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
+- 4 editor tools under `Assets/_Project/Editor` that generate every asset, input
+  map, and scene from code (no hand-authored YAML).
+- 16 scenes: `Boot`, `MainMenu`, 12 levels, and 2 sandbox scenes, all generated at
+  `Assets/_Project/Scenes`.
+- 10 prank ScriptableObjects, 12 level ScriptableObjects, plus config and database
+  assets under `Assets/_Project/Resources/ZooChaos`.
+
+## Verification log
+
+| Check | Result |
+| --- | --- |
+| Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
+| EditMode tests | **67/67 passed** |
+| PlayMode tests | **6/6 passed** (async test run) |
+| Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
+| Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
+| Android player settings | Landscape, ARM64, IL2CPP, API 26+, AAB build entry point present |
+
+Captured verification frames: menu diorama with pull-back camera, level 1 HUD with
+non-overlapping action buttons, single-line tutorial hint, and a hidden interaction
+prompt when no target is in range.
+
+## EditMode coverage
+
+`ComboSystemTests`, `ChaosMeterTests`, `ObjectiveTrackerTests`, `LevelProgressTests`,
+`VisionConeTests`, `NpcBrainTests`, `SaveServiceTests`, `GameStateTests`.
+
+PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
+objective progress, prank → NPC reaction, heard noise → suspicion, level finish.
+
+## Editor entry points
+
+`Tools/Zoo Chaos/…` menu items (all idempotent):
+
+1. **Build All** — input actions → data assets → scenes → player settings → build scene list.
+2. Build Input Actions / Build Data Assets / Build Scenes — individual steps.
+3. Configure Project Settings / Apply Build Settings.
+4. Build Android AAB — signed bundle at `Builds/Android/ZooChaos.aab`.
+
+Equivalent CLI verification used during development:
+
+```bash
+unity command script recompile --project-path /home/hridoy/zoo-chaos-monkey
+unity command test run --mode EditMode --project-path /home/hridoy/zoo-chaos-monkey
+unity command test run --mode playmode --async-tests --project-path /home/hridoy/zoo-chaos-monkey
+unity command test status --project-path /home/hridoy/zoo-chaos-monkey
+```
+
+## Known gaps
+
+- No real ad, IAP, or analytics SDKs — stubs are used behind interfaces, as scoped.
+- Art and audio are placeholder: runtime primitives and synthesized clips.
+- Climb and swing routes ship with the levels, but traversal feel has only been
+  tuned in Editor playtests; a device tuning pass is pending.
+- Android device profiling (30 FPS on 3 GB RAM) is pending a physical build.
+- Cinemachine is installed but the shipped camera is a custom rig.

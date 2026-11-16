@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6577462fe29760054a2850f90b1503d5, type: 3}
+  m_Name: Level_11_Safari
+  m_EditorClassIdentifier: 
+  levelNumber: 11
+  displayName: Safari Shenanigans
+  sceneName: Level_11_Safari
+  zone: 5
+  objectiveText: Honk 2 speakers and prank 9 props
+  targetPranks: 9
+  focusPrank: 4
+  requireFocusPrank: 1
+  focusCount: 2
+  requiredChaos: 315
+  collectTarget: 0
+  isTutorial: 0
+  tutorialHint: 
+  timeLimitSeconds: 125
+  npcCount: 5
+  visitorCount: 5
+  coinCount: 24
+  rewardCoins: 65
+  star2Chaos: 355
+  star3Chaos: 435
+  seed: 407
+  playerSpawn: {x: 0, y: 0.1, z: -12}

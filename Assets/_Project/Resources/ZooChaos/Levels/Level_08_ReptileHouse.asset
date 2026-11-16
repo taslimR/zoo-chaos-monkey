@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6577462fe29760054a2850f90b1503d5, type: 3}
+  m_Name: Level_08_ReptileHouse
+  m_EditorClassIdentifier: 
+  levelNumber: 8
+  displayName: Snake Scramble
+  sceneName: Level_08_ReptileHouse
+  zone: 3
+  objectiveText: "Prank 8 props \xB7 collect 16 coins"
+  targetPranks: 8
+  focusPrank: 3
+  requireFocusPrank: 1
+  focusCount: 2
+  requiredChaos: 255
+  collectTarget: 16
+  isTutorial: 0
+  tutorialHint: 
+  timeLimitSeconds: 130
+  npcCount: 4
+  visitorCount: 4
+  coinCount: 22
+  rewardCoins: 60
+  star2Chaos: 295
+  star3Chaos: 365
+  seed: 296
+  playerSpawn: {x: 0, y: 0.1, z: -12}

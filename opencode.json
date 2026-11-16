@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "unity": {
+        "type": "local",
+        "command": [
+          "/home/hridoy/.local/bin/unity",
+          "mcp",
+          "--tool-groups",
+          "--project-path",
+          "/home/hridoy/zoo-chaos-monkey"
+        ]
+      }
+    }
+  }
+}

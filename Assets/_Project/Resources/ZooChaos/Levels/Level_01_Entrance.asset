@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6577462fe29760054a2850f90b1503d5, type: 3}
+  m_Name: Level_01_Entrance
+  m_EditorClassIdentifier: 
+  levelNumber: 1
+  displayName: Entrance Mayhem
+  sceneName: Level_01_Entrance
+  zone: 0
+  objectiveText: Prank 3 props to start the chaos
+  targetPranks: 3
+  focusPrank: 1
+  requireFocusPrank: 0
+  focusCount: 1
+  requiredChaos: 70
+  collectTarget: 0
+  isTutorial: 1
+  tutorialHint: Move with the stick, then PRANK the glowing prop.
+  timeLimitSeconds: 150
+  npcCount: 2
+  visitorCount: 1
+  coinCount: 14
+  rewardCoins: 40
+  star2Chaos: 90
+  star3Chaos: 130
+  seed: 37
+  playerSpawn: {x: 0, y: 0.1, z: -12}

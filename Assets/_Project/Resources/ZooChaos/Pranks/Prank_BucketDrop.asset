@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de20f5d0105ae10d9a9a92476c44a854, type: 3}
+  m_Name: Prank_BucketDrop
+  m_EditorClassIdentifier: 
+  id: bucket_drop
+  displayName: Bucket Drop
+  type: 5
+  description: A wobbly bucket with a splashy surprise.
+  prompt: Tip the bucket
+  chaosPoints: 28
+  cooldownSeconds: 15
+  effectRadius: 6
+  reaction: 2
+  effectColor: {r: 0.5529412, g: 0.43137255, b: 0.3882353, a: 1}
+  sfxId: prank

@@ -1,0 +1,40 @@
+using System;
+using ZooChaos.SaveSystem;
+
+namespace ZooChaos.Core
+{
+    /// <summary>Rewarded and interstitial ads. Real SDK adapters live in ZooChaos.Ads.</summary>
+    public interface IAdService
+    {
+        bool IsInitialized { get; }
+        bool RemoveAds { get; set; }
+        void Initialize();
+        void ShowRewarded(string placement, Action<bool> completed);
+        void ShowInterstitial(Action completed);
+    }
+
+    /// <summary>Persistence boundary so tests and platform adapters can replace JSON storage.</summary>
+    public interface ISaveService
+    {
+        SaveData Data { get; }
+        void Load();
+        void Save();
+        void Reset();
+    }
+
+    /// <summary>Store billing boundary. Stub implementation succeeds locally.</summary>
+    public interface IPurchaseService
+    {
+        bool IsAvailable { get; }
+        bool IsOwned(string productId);
+        void Purchase(string productId, Action<bool> completed);
+    }
+
+    /// <summary>Analytics boundary. Debug implementation logs and never blocks gameplay.</summary>
+    public interface IAnalyticsService
+    {
+        void Track(string eventName);
+        void Track(string eventName, string key, string value);
+        void SetUserProperty(string key, string value);
+    }
+}

@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6577462fe29760054a2850f90b1503d5, type: 3}
+  m_Name: Level_03_PettingZoo
+  m_EditorClassIdentifier: 
+  levelNumber: 3
+  displayName: Pen Pandemonium
+  sceneName: Level_03_PettingZoo
+  zone: 1
+  objectiveText: Drop 2 banana peels and prank 5 props
+  targetPranks: 5
+  focusPrank: 0
+  requireFocusPrank: 1
+  focusCount: 2
+  requiredChaos: 150
+  collectTarget: 0
+  isTutorial: 0
+  tutorialHint: 
+  timeLimitSeconds: 145
+  npcCount: 2
+  visitorCount: 2
+  coinCount: 16
+  rewardCoins: 45
+  star2Chaos: 180
+  star3Chaos: 235
+  seed: 111
+  playerSpawn: {x: 0, y: 0.1, z: -12}

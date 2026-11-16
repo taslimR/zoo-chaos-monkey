@@ -1,0 +1,437 @@
+using System.Collections;
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using ZooChaos.AI;
+using ZooChaos.Audio;
+using ZooChaos.Core;
+using ZooChaos.Player;
+using ZooChaos.Pranks;
+using ZooChaos.UI;
+
+namespace ZooChaos.Levels
+{
+    /// <summary>
+    /// Owns one level: builds the world, spawns the monkey and NPCs, tracks
+    /// objectives, chaos, combo, lives, timer, and win/lose transitions.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class LevelController : MonoBehaviour
+    {
+        public static LevelController Instance { get; private set; }
+
+        [SerializeField] private int _levelIndex = -1;
+        [SerializeField] private LevelDefinition _definition;
+        [SerializeField] private int _lives = 3;
+        [SerializeField] private float _caughtCooldownSeconds = 4f;
+
+        private LevelLayout _layout;
+        private PlayerConfig _playerConfig;
+        private AIConfig _aiConfig;
+        private GameObject _geometryRoot;
+        private float _promptTimer;
+        private PrankTarget _focused;
+        private float _caughtCooldown;
+        private bool _built;
+
+        public int LevelIndex { get; private set; }
+
+        public LevelDefinition Definition { get; private set; }
+
+        public MonkeyController Player { get; private set; }
+
+        public ChaosMeter Chaos { get; private set; } = new ChaosMeter();
+
+        public ComboSystem Combo { get; private set; } = new ComboSystem();
+
+        public ObjectiveTracker Objective { get; private set; } = new ObjectiveTracker();
+
+        public HudController Hud { get; private set; }
+
+        public int Lives { get; private set; } = 3;
+
+        public int MaxLives { get; private set; } = 3;
+
+        public float TimeLeft { get; private set; }
+
+        public int LevelCoins { get; private set; }
+
+        public int CaughtCount { get; private set; }
+
+        public bool IsOver { get; private set; }
+
+        public int FocusedCharges => _focused != null && _focused.CanBePranked ? 1 : 0;
+
+        public event System.Action<bool> Finished;
+
+        /// <summary>Stores a definition before Awake runs (used by tests and sandbox scenes).</summary>
+        public void Configure(LevelDefinition definition, int levelIndex)
+        {
+            _definition = definition;
+            _levelIndex = levelIndex;
+        }
+
+        private void Awake()
+        {
+            Instance = this;
+            GameSystems.Ensure();
+            ResolveDefinition();
+            BuildWorld();
+        }
+
+        private void OnEnable()
+        {
+            PrankEvents.PrankExecuted += HandlePrank;
+        }
+
+        private void OnDisable()
+        {
+            PrankEvents.PrankExecuted -= HandlePrank;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        private void Start()
+        {
+            GameManager.Instance?.NotifyLevelReady();
+            Hud?.ShowBanner(Definition.displayName, Definition.ObjectiveSummary());
+        }
+
+        private void ResolveDefinition()
+        {
+            if (_definition == null)
+            {
+                LevelDatabase database = Resources.Load<LevelDatabase>("ZooChaos/Levels/LevelDatabase");
+                if (database != null && database.Count > 0)
+                {
+                    int index = _levelIndex >= 0
+                        ? _levelIndex
+                        : (GameManager.Instance != null ? GameManager.Instance.CurrentLevelIndex : 0);
+                    index = Mathf.Clamp(index, 0, database.Count - 1);
+                    _definition = database.Get(index);
+                    LevelIndex = index;
+                }
+            }
+            else if (LevelIndex <= 0)
+            {
+                LevelIndex = Mathf.Max(0, _levelIndex);
+            }
+
+            if (_definition == null)
+            {
+                Debug.LogWarning("ZooChaos: no LevelDefinition available; building a sandbox level.");
+                _definition = GameSystems.CreateRuntimeLevel(1);
+            }
+
+            Definition = _definition;
+            if (_levelIndex >= 0)
+            {
+                LevelIndex = _levelIndex;
+            }
+
+            GameManager.Instance?.SetLevelContext(LevelIndex, gameObject.scene.name);
+        }
+
+        private void BuildWorld()
+        {
+            if (_built)
+            {
+                return;
+            }
+
+            _built = true;
+
+            _playerConfig = GameSystems.LoadPlayerConfig();
+            _aiConfig = Resources.Load<AIConfig>("ZooChaos/AIConfig");
+            if (_aiConfig == null)
+            {
+                _aiConfig = ScriptableObject.CreateInstance<AIConfig>();
+            }
+
+            PrankDatabase pranks = Resources.Load<PrankDatabase>("ZooChaos/Pranks/PrankDatabase");
+
+            _geometryRoot = new GameObject("LevelGeometry");
+            _geometryRoot.transform.SetParent(transform, false);
+            _layout = LevelBuilder.Build(Definition, _geometryRoot.transform, pranks);
+
+            BakeNavMesh(_geometryRoot);
+
+            Player = MonkeyFactory.Create(transform, _layout.PlayerSpawn, _playerConfig);
+            Player.SetCheckpoint(_layout.Checkpoint);
+
+            SpawnNpcs();
+
+            if (ThirdPersonCamera.Instance != null)
+            {
+                ThirdPersonCamera.Instance.Configure(_playerConfig);
+                ThirdPersonCamera.Instance.SetTarget(Player.transform);
+            }
+
+            GameConfig config = GameManager.Instance != null ? GameManager.Instance.Config : GameConfig.CreateDefault();
+            Lives = Mathf.Max(1, _lives);
+            MaxLives = Lives;
+            // Brief grace so the opening banner is not interrupted by a catch.
+            _caughtCooldown = 3f;
+            TimeLeft = Mathf.Max(20f, Definition.timeLimitSeconds);
+            Chaos.Reset(Mathf.Max(Definition.star3Chaos, Definition.requiredChaos));
+            Objective.Setup(Definition);
+            Combo.Window = config.comboWindowSeconds;
+            Combo.Step = config.comboMultiplierStep;
+            Combo.MaxMultiplier = config.maxComboMultiplier;
+            Chaos.DecayPerSecond = config.chaosDecayPerSecond;
+
+            Hud = gameObject.GetComponent<HudController>();
+            if (Hud == null)
+            {
+                Hud = gameObject.AddComponent<HudController>();
+            }
+
+            Hud.Build(this);
+        }
+
+        private void SpawnNpcs()
+        {
+            GameObject npcRoot = new GameObject("NPCs");
+            npcRoot.transform.SetParent(transform, false);
+
+            for (int i = 0; i < _layout.Npcs.Count; i++)
+            {
+                NpcSpawn spawn = _layout.Npcs[i];
+                NpcFactory.Create(npcRoot.transform, spawn, _aiConfig, Player, Player.transform);
+            }
+        }
+
+        private static void BakeNavMesh(GameObject root)
+        {
+            try
+            {
+                NavMeshSurface surface = root.AddComponent<NavMeshSurface>();
+                surface.collectObjects = CollectObjects.All;
+                surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+                surface.layerMask = ~0;
+                surface.BuildNavMesh();
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogWarning($"ZooChaos: NavMesh bake skipped. {exception.Message}");
+            }
+        }
+
+        private void Update()
+        {
+            if (!_built || IsOver || Definition == null)
+            {
+                return;
+            }
+
+            if (GameManager.Instance != null && !GameManager.Instance.IsPlaying)
+            {
+                return;
+            }
+
+            float deltaTime = Time.deltaTime;
+            if (deltaTime <= 0f)
+            {
+                return;
+            }
+
+            TimeLeft = Mathf.Max(0f, TimeLeft - deltaTime);
+            Chaos.Tick(deltaTime);
+            Combo.Tick(deltaTime);
+            Objective.SyncChaos(Chaos.Score);
+            _caughtCooldown = Mathf.Max(0f, _caughtCooldown - deltaTime);
+
+            UpdatePrompt(deltaTime);
+
+            if (Objective.IsComplete)
+            {
+                Finish(true);
+                return;
+            }
+
+            if (TimeLeft <= 0f)
+            {
+                Finish(false);
+            }
+        }
+
+        private void UpdatePrompt(float deltaTime)
+        {
+            _promptTimer += deltaTime;
+            if (_promptTimer < 0.1f)
+            {
+                return;
+            }
+
+            _promptTimer = 0f;
+
+            if (Player == null)
+            {
+                return;
+            }
+
+            bool found = PrankTarget.TryFindNearest(Player.transform.position,
+                _playerConfig.interactRange + 1.5f, out PrankTarget target);
+
+            if (found && target != _focused)
+            {
+                _focused?.SetFocused(false);
+                _focused = target;
+                _focused.SetFocused(true);
+            }
+            else if (!found && _focused != null)
+            {
+                _focused.SetFocused(false);
+                _focused = null;
+            }
+
+            Hud?.SetPrompt(found ? _focused.Prompt : string.Empty);
+        }
+
+        private void HandlePrank(PrankType type, Vector3 position, float chaosPoints)
+        {
+            if (IsOver)
+            {
+                return;
+            }
+
+            float multiplier = Combo.Register();
+            int gained = Mathf.Max(1, Mathf.RoundToInt(chaosPoints * multiplier));
+            Chaos.Add(gained);
+            Objective.RegisterPrank(type, gained);
+
+            GameConfig config = GameManager.Instance != null ? GameManager.Instance.Config : null;
+            int coins = config != null ? config.coinsPerPrank : 10;
+            GameManager.Instance?.AddCoins(coins);
+            LevelCoins += coins;
+
+            AudioManager.Instance?.Play("chaos", 0.5f, Mathf.Clamp(0.9f + Combo.Chain * 0.06f, 0.9f, 1.5f));
+            Hud?.ShowPrank(type, multiplier, gained);
+        }
+
+        /// <summary>Adds collected coins to the run and objectives.</summary>
+        public void AddCoins(int amount)
+        {
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            LevelCoins += amount;
+            Objective.RegisterCollect(amount);
+            GameManager.Instance?.AddCoins(amount);
+        }
+
+        /// <summary>Called by a zookeeper that reached the monkey.</summary>
+        public void OnCaught(NpcController npc)
+        {
+            if (IsOver || _caughtCooldown > 0f || Player == null)
+            {
+                return;
+            }
+
+            _caughtCooldown = _caughtCooldownSeconds;
+            CaughtCount += 1;
+            Lives -= 1;
+            Combo.Reset();
+            Chaos.Penalty(18f);
+
+            Player.Stun(_playerConfig.stunSeconds);
+            NpcController.NotifyPrank(Player.transform.position, 4f, NpcReactionType.Dizzy, PrankType.NoiseMaker);
+
+            string name = npc != null ? npc.DisplayName : "Zookeeper";
+            Hud?.ShowCaught($"{name} caught you! -1 heart");
+            GameManager.Instance?.Toast($"{name} scolded you. Find a hiding spot!");
+            AudioManager.Instance?.Play("scream", 0.6f, 0.9f);
+
+            if (Lives <= 0)
+            {
+                Finish(false);
+                return;
+            }
+
+            StartCoroutine(RespawnRoutine(_playerConfig.stunSeconds + 0.35f));
+        }
+
+        private IEnumerator RespawnRoutine(float delay)
+        {
+            yield return new WaitForSeconds(delay);
+
+            if (Player == null || IsOver)
+            {
+                yield break;
+            }
+
+            Player.Respawn(_layout.Checkpoint);
+            ThirdPersonCamera.Instance?.Snap();
+        }
+
+        /// <summary>Ends the level and reports to GameManager.</summary>
+        public void Finish(bool won)
+        {
+            if (IsOver)
+            {
+                return;
+            }
+
+            IsOver = true;
+            Combo.Reset();
+
+            if (won)
+            {
+                int stars = LevelProgress.CalculateStars(Chaos.Score, Definition.star2Chaos,
+                    Definition.star3Chaos, CaughtCount > 0);
+                int reward = Definition.rewardCoins + LevelCoins;
+                GameManager.Instance?.CompleteLevel(stars, Chaos.Score, reward);
+                AudioManager.Instance?.Play("win", 0.75f);
+                Hud?.ShowWin(stars, Chaos.Score, reward, CaughtCount);
+            }
+            else
+            {
+                GameManager.Instance?.FailLevel();
+                AudioManager.Instance?.Play("lose", 0.7f);
+                Hud?.ShowLose(Chaos.Score, ObjectiveProgressText());
+            }
+
+            Finished?.Invoke(won);
+        }
+
+        private string ObjectiveProgressText()
+        {
+            return $"{Objective.Summary()}  ·  Chaos {Chaos.Score}/{Definition.requiredChaos}";
+        }
+
+        /// <summary>Moves to the next level, falling back to the menu at the end.</summary>
+        public void LoadNextLevel()
+        {
+            LevelDatabase database = Resources.Load<LevelDatabase>("ZooChaos/Levels/LevelDatabase");
+            int next = LevelProgress.NextLevelIndex(LevelIndex, database != null ? database.Count : 0);
+            if (database != null && next >= 0)
+            {
+                LevelDefinition definition = database.Get(next);
+                GameManager.Instance?.LoadLevel(next, definition.sceneName);
+                return;
+            }
+
+            GameManager.Instance?.LoadMainMenu();
+        }
+
+        /// <summary>Restarts the current scene through GameManager.</summary>
+        public void Restart()
+        {
+            if (GameManager.Instance != null && !string.IsNullOrEmpty(GameManager.Instance.CurrentLevelScene))
+            {
+                GameManager.Instance.RestartLevel();
+                return;
+            }
+
+            UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name);
+        }
+    }
+}

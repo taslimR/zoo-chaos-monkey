@@ -6,8 +6,47 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/_Project/Scenes/Boot.unity
+    guid: 12c27ce66f0c94374ad42920b54a61a7
+  - enabled: 1
+    path: Assets/_Project/Scenes/MainMenu.unity
+    guid: 520873049ffec1165ac87e256ef1bbef
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_01_Entrance.unity
+    guid: e1947df7a715e146bba79480f236dcfa
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_02_Entrance.unity
+    guid: ab4acc255f96ece8a86703b8f930e032
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_03_PettingZoo.unity
+    guid: 5ab4066b3e9bab3598a99a8907b5a437
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_04_PettingZoo.unity
+    guid: 7e0ab10d808a7567298d866d87070650
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_05_Cafe.unity
+    guid: f27c5e327e656f3b29639371436db202
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_06_Cafe.unity
+    guid: b8120e9f30874d1009201efd197280c5
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_07_ReptileHouse.unity
+    guid: 7cc2648a55b82ad7da5482ab53e72271
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_08_ReptileHouse.unity
+    guid: fe8ecd832ee5ab4579ca8bf1742a7a50
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_09_Aquarium.unity
+    guid: 6e41d39ea448b2dc384fd777d97f6f1c
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_10_Aquarium.unity
+    guid: 42040a05561d109f3b53ff871f688c11
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_11_Safari.unity
+    guid: 6c23a587eac92d6cb91eac2e1dc5bc3f
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level_12_Safari.unity
+    guid: 4196c7b0c834b72278d2daac86363b9c
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

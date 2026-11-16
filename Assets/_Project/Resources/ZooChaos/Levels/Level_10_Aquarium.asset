@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6577462fe29760054a2850f90b1503d5, type: 3}
+  m_Name: Level_10_Aquarium
+  m_EditorClassIdentifier: 
+  levelNumber: 10
+  displayName: Tank Trouble
+  sceneName: Level_10_Aquarium
+  zone: 4
+  objectiveText: "Prank 9 props \xB7 collect 18 coins"
+  targetPranks: 9
+  focusPrank: 2
+  requireFocusPrank: 1
+  focusCount: 2
+  requiredChaos: 295
+  collectTarget: 18
+  isTutorial: 0
+  tutorialHint: 
+  timeLimitSeconds: 125
+  npcCount: 5
+  visitorCount: 4
+  coinCount: 24
+  rewardCoins: 65
+  star2Chaos: 335
+  star3Chaos: 410
+  seed: 370
+  playerSpawn: {x: 0, y: 0.1, z: -12}

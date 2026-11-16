@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6577462fe29760054a2850f90b1503d5, type: 3}
+  m_Name: Level_06_Cafe
+  m_EditorClassIdentifier: 
+  levelNumber: 6
+  displayName: Umbrella Uproar
+  sceneName: Level_06_Cafe
+  zone: 2
+  objectiveText: "Prank 7 props \xB7 collect 14 coins"
+  targetPranks: 7
+  focusPrank: 7
+  requireFocusPrank: 1
+  focusCount: 2
+  requiredChaos: 215
+  collectTarget: 14
+  isTutorial: 0
+  tutorialHint: 
+  timeLimitSeconds: 135
+  npcCount: 3
+  visitorCount: 3
+  coinCount: 20
+  rewardCoins: 55
+  star2Chaos: 250
+  star3Chaos: 315
+  seed: 222
+  playerSpawn: {x: 0, y: 0.1, z: -12}

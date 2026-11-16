@@ -1,0 +1,139 @@
+# Zoo Chaos: Monkey Prank Game 3D — Features
+
+Non-violent, cartoon stealth-comedy. The monkey pranks zoo props, builds chaos
+combos, and avoids keepers. Everything runs offline with placeholder art/audio.
+
+## Controls
+
+| Action | Keyboard / gamepad | Touch |
+| --- | --- | --- |
+| Move | WASD / arrows / left stick | Left virtual joystick |
+| Look | Gamepad right stick | Drag anywhere on open screen |
+| Jump | Space / south button | JUMP |
+| Sprint | Shift / left-stick press | Auto when stick is pushed far |
+| Crouch / sneak | C / left Ctrl / east button | SNEAK (hold) |
+| Prank | Q / F / north button | PRANK |
+| Throw | R / right trigger | THROW |
+| Interact / hide | E / west button | Context prompt near props |
+| Pause | Esc / start | Pause button (top right) |
+
+## Core and services
+
+- `GameStateMachine` with legal-transition table: Boot, MainMenu, LevelSelect,
+  Loading, Playing, Paused, Won, Lost, Shop, Settings.
+- `GameBootstrap` builds persistent services once (manager, save, input, camera,
+  audio, event system) and can auto-load the menu.
+- `SceneLoader` async single-flight loads with progress/completion events.
+- Interface boundaries with local stubs: `IAdService`, `IPurchaseService`,
+  `IAnalyticsService`, `ISaveService`.
+- `GameSystems.Ensure()` lets any level scene run directly in the Editor.
+
+## Save and settings
+
+- Versioned JSON profile (`schemaVersion 2`) with atomic temp-file replace and a
+  rolling `.bak` fallback.
+- Migration clamps legacy values; `EnsureShape` resizes per-level arrays and
+  repairs the owned-skins list after content changes.
+- Persists coins, XP, unlocked levels, stars, best chaos, skins, audio toggles,
+  haptics, touch layout, handedness, sensitivity, quality, tutorial and ad flags.
+
+## Player
+
+- Camera-relative locomotion with acceleration and turn smoothing.
+- Sprint, crouch (half visibility), jump with coyote time and jump buffering.
+- Climbing (`Climbable`) and a timed swing across `SwingPoint` gaps.
+- Hiding (`HideSpot`) makes the monkey undetectable while inside.
+- Stun on catch, respawn at the last checkpoint, coin magnet, throwable props.
+- Custom third-person camera: orbit, collision pull-in, snap-on-respawn, plus a
+  diorama mode used behind the main menu.
+
+## Pranks
+
+Ten data-driven prank types: Banana Peel, Sign Swap, Water Splash, Fake Snake,
+Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop.
+
+- `PrankTarget` props advertise themselves for the nearest-target prompt, support
+  cooldowns and single-use variants, and play a visual effect burst.
+- `PrankEffectsRunner` spawns the matching particle/flash placeholder per type.
+- `ComboSystem` rewards chained pranks with up to a 4× multiplier inside a 4 s
+  window; `ChaosMeter` fills toward the level requirement and decays over time.
+- Pranks propagate to NPCs through `NpcController.NotifyPrank`: close NPCs react,
+  farther ones hear the noise and investigate.
+- Each prank awards coins and feeds level objectives and the combo toast.
+
+## AI and stealth
+
+- Two roles: keepers (enforce) and visitors (flee, then recover).
+- States: Patrol, Suspicious, Chase, Reacting, Return, Wander, Flee.
+- Vision is a range + field-of-view wedge with a flat height tolerance and a
+  physics line-of-sight check; hearing has its own radius.
+- Suspicion rises while seen and decays when unseen; keepers chase at full
+  suspicion and can catch inside `catchDistance`.
+- Reactions (Slip, Scream, Soaked, Dizzy) clear suspicion, stun, or alert.
+- Keepers return to patrol routes; visitors wander, flee, then resume.
+- Debug vision cones are available through `AIConfig.showVisionCones`.
+
+## Levels and progression
+
+- 12 levels across six zones, generated procedurally from ScriptableObjects:
+  entrance, petting zoo, cafe, reptile house, aquarium, safari.
+- `LevelBuilder` creates zone-palette geometry, props, coins, hiding spots, climb
+  and swing routes, checkpoints, NPC patrol routes, and bakes the NavMesh at
+  runtime.
+- Objectives combine: prank count, focus-prank count, chaos threshold, and coin
+  collection, with an optional timer.
+- Star rules: 2 stars at the level's second threshold; 3 stars at the top
+  threshold **only if never caught**. Rewards scale by level.
+- Level select gates by `unlockedLevels`; XP/player level use a 500 XP curve.
+- Win/lose/restart/next-level flow through `GameManager`, with analytics events.
+
+### Level list
+
+| # | Scene | Zone | Objective |
+| --- | --- | --- | --- |
+| 1 | Level_01_Entrance | Entrance | Prank 3 props (tutorial) |
+| 2 | Level_02_Entrance | Entrance | Prank 5 props, reach 130 chaos |
+| 3 | Level_03_PettingZoo | Petting Zoo | 2 banana peels + 5 pranks |
+| 4 | Level_04_PettingZoo | Petting Zoo | 6 pranks + 10 coins |
+| 5 | Level_05_Cafe | Cafe | 2 food-cart tips + 6 pranks |
+| 6 | Level_06_Cafe | Cafe | 7 pranks + 14 coins |
+| 7 | Level_07_ReptileHouse | Reptile House | 2 fake snakes + 7 pranks |
+| 8 | Level_08_ReptileHouse | Reptile House | 8 pranks + 16 coins |
+| 9 | Level_09_Aquarium | Aquarium | 2 water splashes + 8 pranks |
+| 10 | Level_10_Aquarium | Aquarium | 9 pranks + 18 coins |
+| 11 | Level_11_Safari | Safari | 2 noise makers + 9 pranks |
+| 12 | Level_12_Safari | Safari | 10 pranks + 20 coins |
+
+## UI
+
+- Main menu with animated diorama, Play, Levels, Shop, Settings, Quit, coin chip,
+  star progress, and rewarded-ad stub.
+- Level select grid with lock/stars; shop with skin cards and coin spending;
+  settings with audio, haptics, sensitivity, handedness, quality, and reset.
+- HUD: mission card, chaos meter, timer, lives, coin counter, combo badge, prank
+  toast, contextual prompt (hidden when no target), pause/win/lose panels, and
+  safe-area-aware touch buttons.
+- All UI is built at runtime by `UIFactory` with procedural sprites, so no prefab
+  YAML is hand-authored.
+
+## Audio and art
+
+- `AudioManager` synthesizes all clips (click, jump, coin, prank, chaos, splash,
+  slip, scream, whoopee, pop, win, lose, monkey jingle, looping music) at runtime.
+- Art is primitive-based: rounded monkey and NPC figures, trees, kiosks, fences,
+  zone palettes, emissive prank markers, and particle effects.
+
+## Editor tooling
+
+- `InputActionsFactory` writes the Input System `.inputactions` JSON asset.
+- `AssetFactory` generates configs, 10 prank assets, 12 level assets, and both
+  databases idempotently.
+- `LevelSceneFactory` generates all 16 scenes from code.
+- `BuildTools` applies Android settings (landscape, ARM64, IL2CPP, API 26+,
+  stripping, frame pacing) and exposes an AAB build.
+
+## Not in this milestone
+
+Real ad/IAP/analytics backends, server-authoritative economy, localization,
+cloud saves, additional zones or skins beyond the starter set, and app-store
+submission assets.

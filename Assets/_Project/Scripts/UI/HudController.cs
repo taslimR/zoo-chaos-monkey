@@ -1,0 +1,734 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using ZooChaos.Audio;
+using ZooChaos.Core;
+using ZooChaos.Levels;
+using ZooChaos.Player;
+using ZooChaos.Pranks;
+
+namespace ZooChaos.UI
+{
+    /// <summary>
+    /// Gameplay HUD: objective, timer, chaos meter, hearts, coins, contextual
+    /// prompt, combo popup, touch stick and action buttons, pause, win, and
+    /// lose screens. Built entirely at runtime.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class HudController : MonoBehaviour
+    {
+        private LevelController _level;
+        private Canvas _canvas;
+        private RectTransform _safe;
+
+        private TextMeshProUGUI _objectiveText;
+        private TextMeshProUGUI _progressText;
+        private TextMeshProUGUI _timerText;
+        private TextMeshProUGUI _coinsText;
+        private TextMeshProUGUI _promptText;
+        private TextMeshProUGUI _toastText;
+        private TextMeshProUGUI _comboText;
+        private TextMeshProUGUI _hiddenText;
+        private TextMeshProUGUI _bannerTitle;
+        private TextMeshProUGUI _bannerSubtitle;
+        private TextMeshProUGUI _tutorialText;
+        private TextMeshProUGUI _winScoreText;
+        private TextMeshProUGUI _winCoinsText;
+        private TextMeshProUGUI _loseText;
+        private TextMeshProUGUI _soundLabel;
+        private TextMeshProUGUI _musicLabel;
+
+        private Image _chaosFill;
+        private Image _promptPill;
+        private Image _comboBackground;
+        private Image[] _hearts;
+        private Image[] _winStars;
+        private CanvasGroup _bannerGroup;
+        private GameObject _pausePanel;
+        private GameObject _winPanel;
+        private GameObject _losePanel;
+        private GameObject _tutorialPanel;
+
+        private float _toastTimer;
+        private float _bannerTimer;
+        private float _comboTimer;
+        private float _tutorialTimer = 14f;
+        private string _lastSummary;
+        private string _lastPrompt;
+        private string _lastTimer;
+        private int _lastCoins = -1;
+        private float _chaosTarget;
+
+        /// <summary>Builds the full HUD for the given level.</summary>
+        public void Build(LevelController level)
+        {
+            _level = level;
+            _chaosTarget = Mathf.Max(1f, level.Chaos.Required);
+
+            _canvas = UIFactory.CreateCanvas("HUD_Canvas", 10);
+            _canvas.transform.SetParent(transform, false);
+            _safe = UIFactory.CreateRect(_canvas.transform, "SafeArea");
+            _safe.gameObject.AddComponent<SafeAreaFitter>();
+
+            BuildTopBar();
+            BuildTouchControls();
+            BuildPrompt();
+            BuildTutorial();
+            BuildBanner();
+            BuildPausePanel();
+            BuildWinPanel();
+            BuildLosePanel();
+
+            SetPrompt(string.Empty);
+            ShowBanner(level.Definition.displayName, level.Definition.ObjectiveSummary());
+            RefreshSettingLabels();
+        }
+
+        private void BuildTopBar()
+        {
+            Image objectiveCard = UIFactory.Panel(_safe, "ObjectiveCard", UIFactory.Card);
+            UIFactory.Place(objectiveCard.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -24f), new Vector2(580f, 178f));
+
+            TextMeshProUGUI heading = UIFactory.Text(objectiveCard.transform, "Heading", "MISSION",
+                22f, UIFactory.Muted, TextAlignmentOptions.Left);
+            UIFactory.Place(heading.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(26f, -16f), new Vector2(520f, 28f));
+
+            _objectiveText = UIFactory.Text(objectiveCard.transform, "Objective", string.Empty,
+                30f, UIFactory.Ink, TextAlignmentOptions.Left);
+            UIFactory.Place(_objectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(26f, -48f), new Vector2(530f, 62f));
+
+            _progressText = UIFactory.Text(objectiveCard.transform, "Progress", string.Empty,
+                24f, UIFactory.Muted, TextAlignmentOptions.Left);
+            UIFactory.Place(_progressText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(26f, -112f), new Vector2(380f, 32f));
+
+            _timerText = UIFactory.Text(objectiveCard.transform, "Timer", "2:30",
+                30f, UIFactory.Ink, TextAlignmentOptions.Right);
+            UIFactory.Place(_timerText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-22f, -110f), new Vector2(150f, 38f));
+
+            _hearts = new Image[3];
+            for (int i = 0; i < _hearts.Length; i++)
+            {
+                Image heart = UIFactory.CircleImage(_safe, "Heart" + i, UIFactory.Red, 42f);
+                UIFactory.Place(heart.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(34f + i * 52f, -212f), new Vector2(42f, 42f));
+                _hearts[i] = heart;
+            }
+
+            Image chaosCard = UIFactory.Panel(_safe, "ChaosCard", UIFactory.Card);
+            UIFactory.Place(chaosCard.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -24f), new Vector2(660f, 96f));
+
+            TextMeshProUGUI chaosLabel = UIFactory.Text(chaosCard.transform, "ChaosLabel", "CHAOS METER",
+                22f, UIFactory.Muted);
+            UIFactory.Place(chaosLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -8f), new Vector2(600f, 26f));
+
+            Image bar = UIFactory.ProgressBar(chaosCard.transform, "ChaosBar", new Color(0.88f, 0.84f, 0.76f),
+                UIFactory.Orange, out _chaosFill);
+            UIFactory.Place(bar.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 14f), new Vector2(612f, 38f));
+
+            Image coinCard = UIFactory.Panel(_safe, "CoinCard", UIFactory.Card);
+            UIFactory.Place(coinCard.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-28f, -24f), new Vector2(240f, 62f));
+
+            UIFactory.CircleImage(coinCard.transform, "CoinIcon", UIFactory.Yellow, 38f)
+                .rectTransform.anchoredPosition = new Vector2(-82f, 0f);
+
+            _coinsText = UIFactory.Text(coinCard.transform, "Coins", "0", 32f, UIFactory.Ink,
+                TextAlignmentOptions.Right);
+            UIFactory.Place(_coinsText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-22f, 0f), new Vector2(160f, 44f));
+
+            Button pauseButton = UIFactory.Button(_safe, "PauseButton", "II", UIFactory.Card, UIFactory.Ink,
+                TogglePause, 34f);
+            UIFactory.Place(pauseButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-28f, -98f), new Vector2(72f, 72f));
+
+            _toastText = UIFactory.Text(_safe, "Toast", string.Empty, 34f, Color.white);
+            UIFactory.Place(_toastText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -142f), new Vector2(1000f, 56f));
+            _toastText.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
+
+            _comboBackground = UIFactory.Panel(_safe, "Combo", new Color(1f, 0.549f, 0.259f, 0.95f));
+            UIFactory.Place(_comboBackground.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 190f), new Vector2(360f, 74f));
+            _comboText = UIFactory.Text(_comboBackground.transform, "ComboLabel", "COMBO x1.5", 36f, Color.white);
+            _comboText.rectTransform.offsetMin = Vector2.zero;
+            _comboText.rectTransform.offsetMax = Vector2.zero;
+            _comboBackground.gameObject.SetActive(false);
+        }
+
+        private void BuildTouchControls()
+        {
+            RectTransform area = UIFactory.CreateRect(_safe, "Joystick");
+            UIFactory.Place(area, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(58f, 58f), new Vector2(310f, 310f));
+
+            Image background = UIFactory.Panel(area, "Background", new Color(1f, 1f, 1f, 0.22f));
+            background.sprite = UIFactory.Circle;
+            background.type = Image.Type.Simple;
+            background.rectTransform.offsetMin = Vector2.zero;
+            background.rectTransform.offsetMax = Vector2.zero;
+            background.raycastTarget = true;
+
+            RectTransform handleRect = UIFactory.CreateRect(area, "Handle");
+            UIFactory.Place(handleRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(132f, 132f));
+            Image handle = handleRect.gameObject.AddComponent<Image>();
+            handle.sprite = UIFactory.Circle;
+            handle.type = Image.Type.Simple;
+            handle.color = new Color(1f, 1f, 1f, 0.75f);
+            handle.raycastTarget = false;
+
+            VirtualJoystick joystick = area.gameObject.AddComponent<VirtualJoystick>();
+            joystick.Setup(area, handleRect, _canvas, 110f);
+
+            CreateActionButton("PrankButton", "PRANK", UIFactory.Orange, new Vector2(1f, 0f), new Vector2(-320f, 255f),
+                new Vector2(186f, 186f), () => InputReader.Instance?.QueuePrank(), null);
+
+            CreateActionButton("JumpButton", "JUMP", UIFactory.Green, new Vector2(1f, 0f), new Vector2(-120f, 120f),
+                new Vector2(150f, 150f), () => InputReader.Instance?.QueueJump(), null);
+
+            CreateActionButton("ThrowButton", "THROW", UIFactory.Blue, new Vector2(1f, 0f), new Vector2(-135f, 388f),
+                new Vector2(128f, 128f), () => InputReader.Instance?.QueueThrow(), null);
+
+            CreateActionButton("CrouchButton", "SNEAK", UIFactory.Muted, new Vector2(1f, 0f), new Vector2(-492f, 342f),
+                new Vector2(122f, 122f), null, held => InputReader.Instance?.SetVirtualCrouch(held));
+
+            _hiddenText = UIFactory.Text(_safe, "Hidden", "HIDDEN", 30f, UIFactory.Blue);
+            UIFactory.Place(_hiddenText.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(62f, 388f), new Vector2(220f, 40f));
+            _hiddenText.gameObject.SetActive(false);
+        }
+
+        private void CreateActionButton(
+            string name,
+            string label,
+            Color color,
+            Vector2 anchor,
+            Vector2 position,
+            Vector2 size,
+            Action pressed,
+            Action<bool> held)
+        {
+            RectTransform rect = UIFactory.CreateRect(_safe, name);
+            UIFactory.Place(rect, anchor, new Vector2(0.5f, 0.5f), position, size);
+
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.sprite = UIFactory.Rounded;
+            image.type = Image.Type.Sliced;
+            image.color = color;
+
+            TouchButton touch = rect.gameObject.AddComponent<TouchButton>();
+            touch.Configure(image, color);
+            if (pressed != null)
+            {
+                touch.Pressed += pressed;
+            }
+
+            if (held != null)
+            {
+                touch.HeldChanged += held;
+            }
+
+            TextMeshProUGUI text = UIFactory.Text(rect, "Label", label, size.x > 150f ? 32f : 24f, Color.white);
+            text.rectTransform.offsetMin = new Vector2(8f, 6f);
+            text.rectTransform.offsetMax = new Vector2(-8f, -6f);
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+        }
+
+        private void BuildPrompt()
+        {
+            _promptPill = UIFactory.Panel(_safe, "PromptPill", UIFactory.Card);
+            UIFactory.Place(_promptPill.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 250f), new Vector2(640f, 76f));
+            _promptText = UIFactory.Text(_promptPill.transform, "Prompt", string.Empty, 30f, UIFactory.Ink);
+            _promptText.rectTransform.offsetMin = new Vector2(18f, 6f);
+            _promptText.rectTransform.offsetMax = new Vector2(-18f, -6f);
+            _promptPill.gameObject.SetActive(false);
+        }
+
+        private void BuildTutorial()
+        {
+            if (_level == null || !_level.Definition.isTutorial)
+            {
+                return;
+            }
+
+            Image panel = UIFactory.Panel(_safe, "Tutorial", new Color(1f, 0.788f, 0.235f, 0.97f));
+            UIFactory.Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -360f), new Vector2(960f, 64f));
+
+            // Keep the hint to one line so it never fights with the level banner.
+            string hint = string.IsNullOrWhiteSpace(_level.Definition.tutorialHint)
+                ? "Use the stick to move, PRANK near a glowing prop, SNEAK to hide."
+                : _level.Definition.tutorialHint;
+            _tutorialText = UIFactory.Text(panel.transform, "TutorialText", hint, 26f, UIFactory.Ink);
+            _tutorialText.textWrappingMode = TextWrappingModes.NoWrap;
+            _tutorialText.rectTransform.offsetMin = new Vector2(20f, 8f);
+            _tutorialText.rectTransform.offsetMax = new Vector2(-20f, -8f);
+            _tutorialPanel = panel.gameObject;
+        }
+
+        private void BuildBanner()
+        {
+            RectTransform root = UIFactory.CreateRect(_safe, "Banner");
+            UIFactory.Place(root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 120f), new Vector2(1000f, 200f));
+            _bannerGroup = root.gameObject.AddComponent<CanvasGroup>();
+
+            _bannerTitle = UIFactory.Text(root, "Title", "LEVEL", 68f, Color.white);
+            UIFactory.Place(_bannerTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -8f), new Vector2(980f, 90f));
+            _bannerTitle.fontStyle = FontStyles.Bold;
+            _bannerTitle.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.55f);
+
+            _bannerSubtitle = UIFactory.Text(root, "Subtitle", string.Empty, 34f, UIFactory.Yellow);
+            UIFactory.Place(_bannerSubtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -98f), new Vector2(980f, 54f));
+            _bannerSubtitle.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.55f);
+            _bannerGroup.alpha = 0f;
+        }
+
+        private void BuildPausePanel()
+        {
+            Image backdrop = UIFactory.ModalBackdrop(_safe, "PausePanel");
+            _pausePanel = backdrop.gameObject;
+            UIFactory.Place(backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(4000f, 3000f));
+            backdrop.rectTransform.anchorMin = Vector2.zero;
+            backdrop.rectTransform.anchorMax = Vector2.one;
+            backdrop.rectTransform.offsetMin = Vector2.zero;
+            backdrop.rectTransform.offsetMax = Vector2.zero;
+
+            Image card = UIFactory.Panel(backdrop.transform, "PauseCard", UIFactory.Card);
+            UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(640f, 620f));
+
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "PAUSED", 56f, UIFactory.Ink);
+            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -28f), new Vector2(560f, 70f));
+
+            Button resume = UIFactory.Button(card.transform, "Resume", "RESUME", UIFactory.Green, Color.white,
+                () => GameManager.Instance?.Resume());
+            UIFactory.Place(resume.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -126f), new Vector2(440f, 82f));
+
+            Button restart = UIFactory.Button(card.transform, "Restart", "RESTART LEVEL", UIFactory.Orange, Color.white,
+                RestartLevel);
+            UIFactory.Place(restart.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -222f), new Vector2(440f, 82f));
+
+            Button sound = UIFactory.Button(card.transform, "Sound", "SOUND: ON", UIFactory.Blue, Color.white,
+                () => ToggleSetting(true));
+            UIFactory.Place(sound.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -318f), new Vector2(440f, 70f));
+            _soundLabel = sound.GetComponentInChildren<TextMeshProUGUI>();
+
+            Button music = UIFactory.Button(card.transform, "Music", "MUSIC: ON", UIFactory.Blue, Color.white,
+                () => ToggleSetting(false));
+            UIFactory.Place(music.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -398f), new Vector2(440f, 70f));
+            _musicLabel = music.GetComponentInChildren<TextMeshProUGUI>();
+
+            Button menu = UIFactory.Button(card.transform, "Menu", "MAIN MENU", UIFactory.Muted, Color.white,
+                () => GameManager.Instance?.LoadMainMenu());
+            UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -494f), new Vector2(440f, 82f));
+
+            _pausePanel.SetActive(false);
+        }
+
+        private void BuildWinPanel()
+        {
+            Image backdrop = UIFactory.ModalBackdrop(_safe, "WinPanel");
+            _winPanel = backdrop.gameObject;
+            backdrop.rectTransform.anchorMin = Vector2.zero;
+            backdrop.rectTransform.anchorMax = Vector2.one;
+            backdrop.rectTransform.offsetMin = Vector2.zero;
+            backdrop.rectTransform.offsetMax = Vector2.zero;
+
+            Image card = UIFactory.Panel(backdrop.transform, "WinCard", UIFactory.Card);
+            UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(820f, 700f));
+
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "LEVEL CLEAR!", 60f, UIFactory.Ink);
+            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -28f), new Vector2(700f, 76f));
+
+            _winStars = new Image[3];
+            for (int i = 0; i < _winStars.Length; i++)
+            {
+                Image star = UIFactory.Diamond(card.transform, "WinStar" + i, new Color(0.8f, 0.78f, 0.72f), 64f);
+                UIFactory.Place(star.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2((i - 1) * 96f, -148f), new Vector2(64f, 64f));
+                _winStars[i] = star;
+            }
+
+            _winScoreText = UIFactory.Text(card.transform, "Score", "Chaos 0", 36f, UIFactory.Ink);
+            UIFactory.Place(_winScoreText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -232f), new Vector2(600f, 46f));
+
+            _winCoinsText = UIFactory.Text(card.transform, "Coins", "+0 coins", 34f, UIFactory.Muted);
+            UIFactory.Place(_winCoinsText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -288f), new Vector2(600f, 46f));
+
+            Button next = UIFactory.Button(card.transform, "Next", "NEXT LEVEL", UIFactory.Green, Color.white,
+                () => _level?.LoadNextLevel());
+            UIFactory.Place(next.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -386f), new Vector2(480f, 84f));
+
+            Button replay = UIFactory.Button(card.transform, "Replay", "REPLAY", UIFactory.Orange, Color.white,
+                RestartLevel);
+            UIFactory.Place(replay.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(-122f, -494f), new Vector2(232f, 74f));
+
+            Button menu = UIFactory.Button(card.transform, "Menu", "MENU", UIFactory.Muted, Color.white,
+                () => GameManager.Instance?.LoadMainMenu());
+            UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(122f, -494f), new Vector2(232f, 74f));
+
+            _winPanel.SetActive(false);
+        }
+
+        private void BuildLosePanel()
+        {
+            Image backdrop = UIFactory.ModalBackdrop(_safe, "LosePanel");
+            _losePanel = backdrop.gameObject;
+            backdrop.rectTransform.anchorMin = Vector2.zero;
+            backdrop.rectTransform.anchorMax = Vector2.one;
+            backdrop.rectTransform.offsetMin = Vector2.zero;
+            backdrop.rectTransform.offsetMax = Vector2.zero;
+
+            Image card = UIFactory.Panel(backdrop.transform, "LoseCard", UIFactory.Card);
+            UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(760f, 560f));
+
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "BUSTED!", 62f, UIFactory.Red);
+            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -34f), new Vector2(600f, 80f));
+
+            _loseText = UIFactory.Text(card.transform, "Body",
+                "The zookeepers sent you back to the trees.\nTry a quieter route!", 30f, UIFactory.Muted);
+            UIFactory.Place(_loseText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -160f), new Vector2(620f, 130f));
+
+            Button retry = UIFactory.Button(card.transform, "Retry", "TRY AGAIN", UIFactory.Green, Color.white,
+                RestartLevel);
+            UIFactory.Place(retry.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -352f), new Vector2(460f, 84f));
+
+            Button menu = UIFactory.Button(card.transform, "Menu", "MAIN MENU", UIFactory.Muted, Color.white,
+                () => GameManager.Instance?.LoadMainMenu());
+            UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -452f), new Vector2(460f, 74f));
+
+            _losePanel.SetActive(false);
+        }
+
+        private void RestartLevel()
+        {
+            Time.timeScale = 1f;
+            if (_level != null)
+            {
+                _level.Restart();
+                return;
+            }
+
+            GameManager.Instance?.RestartLevel();
+        }
+
+        private void ToggleSetting(bool sound)
+        {
+            GameManager manager = GameManager.Instance;
+            if (manager == null)
+            {
+                return;
+            }
+
+            if (sound)
+            {
+                manager.Save.soundEnabled = !manager.Save.soundEnabled;
+                AudioManager.Instance?.SetSfxEnabled(manager.Save.soundEnabled);
+            }
+            else
+            {
+                manager.Save.musicEnabled = !manager.Save.musicEnabled;
+                AudioManager.Instance?.SetMusicEnabled(manager.Save.musicEnabled);
+            }
+
+            manager.SaveNow();
+            RefreshSettingLabels();
+        }
+
+        private void RefreshSettingLabels()
+        {
+            SaveSystem.SaveData save = GameManager.Instance?.Save;
+            if (save == null)
+            {
+                return;
+            }
+
+            if (_soundLabel != null)
+            {
+                _soundLabel.text = "SOUND: " + (save.soundEnabled ? "ON" : "OFF");
+            }
+
+            if (_musicLabel != null)
+            {
+                _musicLabel.text = "MUSIC: " + (save.musicEnabled ? "ON" : "OFF");
+            }
+        }
+
+        /// <summary>Updates the contextual interaction prompt.</summary>
+        public void SetPrompt(string prompt)
+        {
+            if (_promptText == null || prompt == _lastPrompt)
+            {
+                return;
+            }
+
+            _lastPrompt = prompt;
+            _promptText.text = string.IsNullOrEmpty(prompt) ? string.Empty : prompt;
+            if (_promptPill != null)
+            {
+                _promptPill.gameObject.SetActive(!string.IsNullOrEmpty(prompt));
+            }
+        }
+
+        /// <summary>Shows the translucent level title card.</summary>
+        public void ShowBanner(string title, string subtitle)
+        {
+            if (_bannerTitle == null)
+            {
+                return;
+            }
+
+            _bannerTitle.text = title;
+            _bannerSubtitle.text = subtitle;
+            _bannerTimer = 3.4f;
+            _bannerGroup.alpha = 1f;
+        }
+
+        /// <summary>Shows a prank toast and refreshes the combo badge.</summary>
+        public void ShowPrank(PrankType type, float multiplier, int chaos)
+        {
+            ShowToast($"{Label(type)}  +{chaos} chaos");
+            if (multiplier > 1.05f)
+            {
+                _comboText.text = $"COMBO x{multiplier:0.00}";
+                _comboTimer = 2.2f;
+                _comboBackground.gameObject.SetActive(true);
+            }
+        }
+
+        /// <summary>Shows the caught message and a negative tone toast.</summary>
+        public void ShowCaught(string message)
+        {
+            ShowToast(message);
+        }
+
+        /// <summary>Shows the win modal with star results.</summary>
+        public void ShowWin(int stars, int chaos, int coins, int caught)
+        {
+            _winScoreText.text = $"Chaos score  {chaos}";
+            _winCoinsText.text = $"+{coins} coins  ·  caught {caught}x";
+            for (int i = 0; i < _winStars.Length; i++)
+            {
+                _winStars[i].color = i < stars ? UIFactory.Yellow : new Color(0.8f, 0.78f, 0.72f);
+            }
+
+            _winPanel.SetActive(true);
+            _pausePanel.SetActive(false);
+            _toastText.text = string.Empty;
+        }
+
+        /// <summary>Shows the lose modal.</summary>
+        public void ShowLose(int chaos, string progress)
+        {
+            _loseText.text = $"{progress}\nThe zookeepers sent you back to the trees.";
+            _losePanel.SetActive(true);
+            _pausePanel.SetActive(false);
+            _toastText.text = string.Empty;
+        }
+
+        private void ShowToast(string message)
+        {
+            _toastText.text = message;
+            _toastTimer = 2.4f;
+        }
+
+        private void Update()
+        {
+            if (_level == null)
+            {
+                return;
+            }
+
+            float deltaTime = Time.unscaledDeltaTime;
+
+            if (InputReader.Instance != null && InputReader.Instance.PausePressed &&
+                !_level.IsOver && _pausePanel != null)
+            {
+                TogglePause();
+            }
+
+            UpdateHudValues();
+            UpdateTransient(deltaTime);
+        }
+
+        private void UpdateHudValues()
+        {
+            if (_level.Chaos != null)
+            {
+                _chaosFill.fillAmount = Mathf.Clamp01(_level.Chaos.Value / _chaosTarget);
+            }
+
+            string timer = FormatTime(_level.TimeLeft);
+            if (_timerText != null && timer != _lastTimer)
+            {
+                _lastTimer = timer;
+                _timerText.text = timer;
+                _timerText.color = _level.TimeLeft <= 20f ? UIFactory.Red : UIFactory.Ink;
+            }
+
+            string summary = _level.Objective.Summary();
+            if (_objectiveText != null && summary != _lastSummary)
+            {
+                _lastSummary = summary;
+                _objectiveText.text = _level.Definition.ObjectiveSummary();
+                _progressText.text = summary;
+            }
+
+            int coins = GameManager.Instance != null ? GameManager.Instance.Coins : _level.LevelCoins;
+            if (_coinsText != null && coins != _lastCoins)
+            {
+                _lastCoins = coins;
+                _coinsText.text = coins.ToString();
+            }
+
+            if (_hearts != null)
+            {
+                for (int i = 0; i < _hearts.Length; i++)
+                {
+                    _hearts[i].color = i < _level.Lives ? UIFactory.Red : new Color(0.8f, 0.78f, 0.72f, 0.6f);
+                }
+            }
+
+            if (_hiddenText != null)
+            {
+                _hiddenText.gameObject.SetActive(_level.Player != null && _level.Player.IsHidden);
+            }
+
+            if (_tutorialPanel != null && _tutorialTimer > 0f)
+            {
+                _tutorialTimer -= Time.unscaledDeltaTime;
+                if (_tutorialTimer <= 0f)
+                {
+                    _tutorialPanel.SetActive(false);
+                }
+            }
+        }
+
+        private void UpdateTransient(float deltaTime)
+        {
+            if (_toastTimer > 0f)
+            {
+                _toastTimer -= deltaTime;
+                float alpha = Mathf.Clamp01(_toastTimer / 0.5f);
+                Color color = _toastText.color;
+                color.a = alpha;
+                _toastText.color = color;
+                if (_toastTimer <= 0f)
+                {
+                    _toastText.text = string.Empty;
+                }
+            }
+
+            if (_bannerTimer > 0f)
+            {
+                _bannerTimer -= deltaTime;
+                _bannerGroup.alpha = Mathf.Clamp01(_bannerTimer / 0.9f);
+            }
+
+            if (_comboTimer > 0f)
+            {
+                _comboTimer -= deltaTime;
+                if (_comboTimer <= 0f)
+                {
+                    _comboBackground.gameObject.SetActive(false);
+                }
+                else
+                {
+                    float pop = 1f + Mathf.Sin(Time.unscaledTime * 10f) * 0.03f * Mathf.Clamp01(_comboTimer);
+                    _comboBackground.rectTransform.localScale = Vector3.one * pop;
+                }
+            }
+        }
+
+        private void TogglePause()
+        {
+            GameManager manager = GameManager.Instance;
+            if (manager == null || _level == null || _level.IsOver)
+            {
+                return;
+            }
+
+            if (manager.State == GameState.Paused)
+            {
+                manager.Resume();
+                _pausePanel.SetActive(false);
+                return;
+            }
+
+            if (manager.State != GameState.Playing)
+            {
+                return;
+            }
+
+            manager.Pause();
+            _pausePanel.SetActive(true);
+            RefreshSettingLabels();
+        }
+
+        private static string FormatTime(float seconds)
+        {
+            int total = Mathf.Max(0, Mathf.CeilToInt(seconds));
+            return $"{total / 60}:{total % 60:00}";
+        }
+
+        private static string Label(PrankType type)
+        {
+            switch (type)
+            {
+                case PrankType.BananaPeel:
+                    return "Banana peel!";
+                case PrankType.SignSwap:
+                    return "Sign swapped!";
+                case PrankType.WaterSplash:
+                    return "Big splash!";
+                case PrankType.FakeSnake:
+                    return "Sneaky snake!";
+                case PrankType.NoiseMaker:
+                    return "HONK!";
+                case PrankType.BucketDrop:
+                    return "Bucket drop!";
+                case PrankType.WhoopeeCushion:
+                    return "Whoopee!";
+                case PrankType.FoodCartTip:
+                    return "Cart tipped!";
+                case PrankType.Sprinkler:
+                    return "Sprinkler on!";
+                default:
+                    return "Pop pop!";
+            }
+        }
+    }
+}

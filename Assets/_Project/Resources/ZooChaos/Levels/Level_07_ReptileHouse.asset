@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6577462fe29760054a2850f90b1503d5, type: 3}
+  m_Name: Level_07_ReptileHouse
+  m_EditorClassIdentifier: 
+  levelNumber: 7
+  displayName: Reptile Ruckus
+  sceneName: Level_07_ReptileHouse
+  zone: 3
+  objectiveText: Plant 2 fake snakes and prank 7 props
+  targetPranks: 7
+  focusPrank: 3
+  requireFocusPrank: 1
+  focusCount: 2
+  requiredChaos: 235
+  collectTarget: 0
+  isTutorial: 0
+  tutorialHint: 
+  timeLimitSeconds: 135
+  npcCount: 4
+  visitorCount: 3
+  coinCount: 20
+  rewardCoins: 55
+  star2Chaos: 275
+  star3Chaos: 340
+  seed: 259
+  playerSpawn: {x: 0, y: 0.1, z: -12}

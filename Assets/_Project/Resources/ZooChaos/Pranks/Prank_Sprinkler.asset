@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de20f5d0105ae10d9a9a92476c44a854, type: 3}
+  m_Name: Prank_Sprinkler
+  m_EditorClassIdentifier: 
+  id: sprinkler
+  displayName: Sprinkler
+  type: 8
+  description: A lawn sprinkler with a mind of its own.
+  prompt: Trigger the sprinkler
+  chaosPoints: 24
+  cooldownSeconds: 13
+  effectRadius: 8
+  reaction: 2
+  effectColor: {r: 0, g: 0.80784315, b: 0.7882353, a: 1}
+  sfxId: prank

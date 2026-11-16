@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+
+namespace ZooChaos.SaveSystem
+{
+    /// <summary>
+    /// Versioned player profile. Only plain fields and lists so JsonUtility can
+    /// round-trip it without custom converters.
+    /// </summary>
+    [Serializable]
+    public sealed class SaveData
+    {
+        public const int CurrentSchemaVersion = 2;
+        public const int DefaultLevelCount = 12;
+
+        public int schemaVersion = CurrentSchemaVersion;
+
+        public int coins = 150;
+        public int xp;
+        public int unlockedLevels = 1;
+
+        public int[] stars = new int[DefaultLevelCount];
+        public int[] bestChaos = new int[DefaultLevelCount];
+
+        public string selectedSkin = "Classic";
+        public List<string> ownedSkins = new List<string> { "Classic" };
+
+        public bool soundEnabled = true;
+        public bool musicEnabled = true;
+        public bool vibrationEnabled = true;
+        public bool touchControls = true;
+        public bool leftHanded;
+        public bool removeAds;
+        public float sensitivity = 1f;
+        public int quality = 2;
+
+        public bool tutorialComplete;
+        public int totalPranks;
+        public int interstitialCounter;
+
+        /// <summary>Keeps arrays in step with the level count after content updates.</summary>
+        public void EnsureShape(int levelCount = DefaultLevelCount)
+        {
+            levelCount = Math.Max(1, levelCount);
+            stars = Resize(stars, levelCount);
+            bestChaos = Resize(bestChaos, levelCount);
+
+            if (ownedSkins == null)
+            {
+                ownedSkins = new List<string> { "Classic" };
+            }
+
+            if (!ownedSkins.Contains("Classic"))
+            {
+                ownedSkins.Insert(0, "Classic");
+            }
+
+            unlockedLevels = Math.Max(1, Math.Min(unlockedLevels, levelCount));
+        }
+
+        private static int[] Resize(int[] source, int size)
+        {
+            if (source != null && source.Length == size)
+            {
+                return source;
+            }
+
+            int[] result = new int[size];
+            if (source != null)
+            {
+                Array.Copy(source, result, Math.Min(source.Length, size));
+            }
+
+            return result;
+        }
+    }
+}
