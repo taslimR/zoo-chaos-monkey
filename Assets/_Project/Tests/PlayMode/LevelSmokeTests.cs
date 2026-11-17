@@ -6,6 +6,7 @@ using UnityEngine.TestTools;
 using ZooChaos.AI;
 using ZooChaos.Levels;
 using ZooChaos.Pranks;
+using ZooChaos.UI;
 
 namespace ZooChaos.Tests.PlayMode
 {
@@ -37,6 +38,15 @@ namespace ZooChaos.Tests.PlayMode
 
             // Let Start run so the level is reported ready to GameManager.
             yield return null;
+
+            // The first-run tour pauses the level. These tests drive gameplay
+            // through its API, so dismiss the tour and let the game resume.
+            GuidedTour tour = Object.FindAnyObjectByType<GuidedTour>();
+            if (tour != null)
+            {
+                tour.SkipAll();
+                yield return null;
+            }
         }
 
         [TearDown]

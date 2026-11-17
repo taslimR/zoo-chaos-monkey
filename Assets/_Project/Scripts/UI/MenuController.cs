@@ -38,6 +38,7 @@ namespace ZooChaos.UI
         private GameObject _levelsScreen;
         private GameObject _settingsScreen;
         private GameObject _shopScreen;
+        private GameObject _howToPlayScreen;
         private GameObject _quitPanel;
 
         private TextMeshProUGUI _coinsText;
@@ -140,6 +141,7 @@ namespace ZooChaos.UI
             _levelsScreen = BuildLevelSelect();
             _settingsScreen = BuildSettings();
             _shopScreen = BuildShop();
+            _howToPlayScreen = BuildHowToPlay();
 
             _toastText = UIFactory.Text(_safe, "Toast", string.Empty, 32f, Color.white);
             UIFactory.Place(_toastText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
@@ -237,11 +239,12 @@ namespace ZooChaos.UI
             UIFactory.Place(_coinsText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-24f, 0f), new Vector2(170f, 48f));
 
-            BuildMenuButton(home, "PLAY", UIFactory.Green, 250f, () => PlayNextLevel());
-            BuildMenuButton(home, "LEVELS", UIFactory.Orange, 132f, ShowLevels);
-            BuildMenuButton(home, "SHOP", UIFactory.Blue, 14f, ShowShop);
-            BuildMenuButton(home, "SETTINGS", UIFactory.Muted, -104f, ShowSettings);
-            BuildMenuButton(home, "QUIT", new Color(0.62f, 0.6f, 0.56f), -222f, RequestQuit);
+            BuildMenuButton(home, "PLAY", UIFactory.Green, 266f, () => PlayNextLevel());
+            BuildMenuButton(home, "LEVELS", UIFactory.Orange, 156f, ShowLevels);
+            BuildMenuButton(home, "SHOP", UIFactory.Blue, 46f, ShowShop);
+            BuildMenuButton(home, "HOW TO PLAY", new Color(0.45f, 0.35f, 0.62f), -64f, ShowHowToPlay);
+            BuildMenuButton(home, "SETTINGS", UIFactory.Muted, -174f, ShowSettings);
+            BuildMenuButton(home, "QUIT", new Color(0.62f, 0.6f, 0.56f), -284f, RequestQuit);
 
             Button adButton = UIFactory.Button(home, "FreeCoins", "FREE COINS (AD)", new Color(0.95f, 0.65f, 0.2f),
                 Color.white, WatchAdForCoins, 26f);
@@ -419,6 +422,82 @@ namespace ZooChaos.UI
             return backdrop.gameObject;
         }
 
+        private GameObject BuildHowToPlay()
+        {
+            Image backdrop = UIFactory.ModalBackdrop(_safe, "HowToPlayScreen");
+            backdrop.rectTransform.anchorMin = Vector2.zero;
+            backdrop.rectTransform.anchorMax = Vector2.one;
+            backdrop.rectTransform.offsetMin = Vector2.zero;
+            backdrop.rectTransform.offsetMax = Vector2.zero;
+
+            Image card = UIFactory.Panel(backdrop.transform, "HowToPlayCard", UIFactory.Card);
+            UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(1420f, 900f));
+
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "HOW TO PLAY", 54f, UIFactory.Ink);
+            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -30f), new Vector2(900f, 66f));
+
+            TextMeshProUGUI subtitle = UIFactory.Text(card.transform, "Subtitle",
+                "MONKEY MOVES  ·  TOUCH CONTROLS & KEYBOARD", 26f, UIFactory.Muted);
+            UIFactory.Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -98f), new Vector2(900f, 34f));
+
+            GuideRow(card.transform, "MoveRow", "MOVE",
+                "Use the left joystick to walk. Desktop: WASD or arrow keys.",
+                new Vector2(-350f, 130f));
+            GuideRow(card.transform, "PrankRow", "PRANK",
+                "Tap PRANK beside a glowing prop. Desktop: Q or F.",
+                new Vector2(-350f, -20f));
+            GuideRow(card.transform, "SneakRow", "SNEAK",
+                "Hold SNEAK to crouch and hide. Desktop: C or Ctrl.",
+                new Vector2(-350f, -170f));
+
+            GuideRow(card.transform, "JumpRow", "JUMP & THROW",
+                "JUMP clears low props; THROW distracts. Desktop: Space / R.",
+                new Vector2(350f, 130f));
+            GuideRow(card.transform, "PauseRow", "PAUSE & SETTINGS",
+                "Tap II to pause, change sound, or restart. Desktop: Esc.",
+                new Vector2(350f, -20f));
+            GuideRow(card.transform, "CaughtRow", "DON'T GET CAUGHT",
+                "Stay out of keeper sight. Three hearts, then you are busted!",
+                new Vector2(350f, -170f));
+
+            Image goal = UIFactory.Panel(card.transform, "Goal", new Color(1f, 0.788f, 0.235f, 0.95f));
+            UIFactory.Place(goal.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 112f), new Vector2(1220f, 82f));
+            TextMeshProUGUI goalText = UIFactory.Text(goal.transform, "GoalText",
+                "GOAL  ·  Fill the CHAOS METER before the timer runs out. Collect stars and coins!",
+                26f, UIFactory.Ink);
+            goalText.rectTransform.offsetMin = new Vector2(16f, 6f);
+            goalText.rectTransform.offsetMax = new Vector2(-16f, -6f);
+
+            Button back = UIFactory.Button(card.transform, "Back", "BACK", UIFactory.Muted, Color.white,
+                ShowHome, 30f);
+            UIFactory.Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 26f), new Vector2(300f, 72f));
+
+            backdrop.gameObject.SetActive(false);
+            return backdrop.gameObject;
+        }
+
+        private static void GuideRow(Transform parent, string name, string title, string body, Vector2 position)
+        {
+            Image card = UIFactory.Panel(parent, name, new Color(1f, 0.95f, 0.87f));
+            UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                position, new Vector2(580f, 140f));
+
+            TextMeshProUGUI heading = UIFactory.Text(card.transform, "Title", title, 30f, UIFactory.Ink,
+                TextAlignmentOptions.Left);
+            UIFactory.Place(heading.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -16f), new Vector2(532f, 38f));
+
+            TextMeshProUGUI detail = UIFactory.Text(card.transform, "Body", body, 23f, UIFactory.Muted,
+                TextAlignmentOptions.Left);
+            UIFactory.Place(detail.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -58f), new Vector2(532f, 68f));
+        }
+
         private void BuildShopCards()
         {
             _shopButtons.Clear();
@@ -516,12 +595,18 @@ namespace ZooChaos.UI
             RefreshShop();
         }
 
+        private void ShowHowToPlay()
+        {
+            SetScreen(_howToPlayScreen);
+        }
+
         private void SetScreen(GameObject screen)
         {
             _homeScreen.SetActive(screen == _homeScreen);
             _levelsScreen.SetActive(screen == _levelsScreen);
             _settingsScreen.SetActive(screen == _settingsScreen);
             _shopScreen.SetActive(screen == _shopScreen);
+            _howToPlayScreen.SetActive(screen == _howToPlayScreen);
             RefreshHeader();
         }
 

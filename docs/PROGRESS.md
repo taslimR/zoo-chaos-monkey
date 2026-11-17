@@ -95,15 +95,30 @@ regression tests.
 - The menu QUIT button now opens a "QUIT GAME?" confirmation with QUIT and CANCEL
   before saving and closing the app.
 
+## How to play and first-run tour
+
+- The home screen has a **HOW TO PLAY** button that opens a one-screen guide:
+  two columns of control cards (move, prank, sneak, jump/throw, pause, staying
+  hidden) plus the chaos-meter goal, with a BACK button.
+- New profiles get a five-step **guided tour** the first time they enter a level.
+  It pauses the level, dims the HUD, and points a yellow callout at the joystick,
+  PRANK, SNEAK, JUMP/THROW, and pause controls as each step is shown.
+- Every step has **SKIP ALL**; finishing the last step or skipping records
+  `SaveData.tutorialComplete` and resumes play. The level banner is shown again
+  once the tour closes.
+- Keyboard shortcuts are included in every tour step and guide card, so the same
+  onboarding works on desktop.
+
 ## Verification log
 
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **87/87 passed** (adds 5 `VirtualJoystickTests`) |
-| PlayMode tests | **8/8 passed** (adds 2 `TouchInputTests`; boot test also checks the hidden quit alert) |
+| EditMode tests | **92/92 passed** (adds 5 `GuidedTourTests`) |
+| PlayMode tests | **9/9 passed** (adds first-run tour + SKIP ALL coverage and 2 `TouchInputTests`) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
+| Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
 | Android player settings | Landscape, ARM64, IL2CPP, API 26+, APK + AAB build entry points |
 | Android release APK smoke test | Menu diorama/UI and level 1 render on an Android 17 x86_64 emulator (ARM64 translation); no ZooChaos exceptions |
 | APK shader audit | `Universal Render Pipeline/Lit`, `Unlit`, `Sprites/Default`, shader templates, and `ShaderReferences` are inside the APK |
@@ -117,11 +132,13 @@ prompt when no target is in range.
 `ComboSystemTests`, `ChaosMeterTests`, `ObjectiveTrackerTests`, `LevelProgressTests`,
 `VisionConeTests`, `NpcBrainTests`, `SaveServiceTests`, `GameStateTests`,
 `ShapeKitTests` (mesh bounds, caching, regeneration, normals, winding, limbs),
-`VirtualJoystickTests` (pivot-centred stick maths and clamping).
+`VirtualJoystickTests` (pivot-centred stick maths and clamping),
+`GuidedTourTests` (first-run gating, step content, control coverage).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
-and queued touch-button presses surviving the frame boundary.
+first-run tour pause/skip, and queued touch-button presses surviving the frame
+boundary.
 
 ## Editor entry points
 

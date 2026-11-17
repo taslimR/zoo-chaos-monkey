@@ -47,6 +47,11 @@ namespace ZooChaos.Tests.PlayMode
             Assert.IsFalse(quitConfirm.gameObject.activeSelf,
                 "The quit confirmation alert should start hidden.");
 
+            Transform howToPlay = canvas.transform.Find("SafeArea/HowToPlayScreen");
+            Assert.IsNotNull(howToPlay, "The HOW TO PLAY screen was not built.");
+            Assert.IsFalse(howToPlay.gameObject.activeSelf,
+                "The HOW TO PLAY screen should start hidden.");
+
             yield return null;
         }
     }

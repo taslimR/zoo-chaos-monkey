@@ -101,6 +101,7 @@ namespace ZooChaos.Levels
         {
             GameManager.Instance?.NotifyLevelReady();
             Hud?.ShowBanner(Definition.displayName, Definition.ObjectiveSummary());
+            Hud?.TryShowFirstRunTour();
         }
 
         private void ResolveDefinition()

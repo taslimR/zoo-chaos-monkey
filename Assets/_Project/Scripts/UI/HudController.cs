@@ -49,6 +49,7 @@ namespace ZooChaos.UI
         private GameObject _winPanel;
         private GameObject _losePanel;
         private GameObject _tutorialPanel;
+        private GuidedTour _tour;
 
         private float _toastTimer;
         private float _bannerTimer;
@@ -83,6 +84,42 @@ namespace ZooChaos.UI
             SetPrompt(string.Empty);
             ShowBanner(level.Definition.displayName, level.Definition.ObjectiveSummary());
             RefreshSettingLabels();
+        }
+
+        /// <summary>
+        /// Shows the one-time controls tour when this profile has never seen it.
+        /// The tour pauses the level, so it is safe to read at the start.
+        /// </summary>
+        public void TryShowFirstRunTour()
+        {
+            if (_tour != null || _safe == null)
+            {
+                return;
+            }
+
+            ZooChaos.SaveSystem.SaveData save = GameManager.Instance?.Save;
+            if (!GuidedTour.ShouldShow(save))
+            {
+                return;
+            }
+
+            GameObject root = new GameObject("GuidedTour", typeof(RectTransform));
+            root.transform.SetParent(_safe, false);
+            _tour = root.AddComponent<GuidedTour>();
+            _tour.Finished += HandleTourFinished;
+            _tour.Build(save);
+        }
+
+        private void HandleTourFinished()
+        {
+            _tour = null;
+
+            // The intro banner runs on unscaled time and will have expired while
+            // the tour was open, so show the level title again before play resumes.
+            if (_level != null && _level.Definition != null)
+            {
+                ShowBanner(_level.Definition.displayName, _level.Definition.ObjectiveSummary());
+            }
         }
 
         private void BuildTopBar()
@@ -574,7 +611,7 @@ namespace ZooChaos.UI
 
             float deltaTime = Time.unscaledDeltaTime;
 
-            if (InputReader.Instance != null && InputReader.Instance.PausePressed &&
+            if (_tour == null && InputReader.Instance != null && InputReader.Instance.PausePressed &&
                 !_level.IsOver && _pausePanel != null)
             {
                 TogglePause();
