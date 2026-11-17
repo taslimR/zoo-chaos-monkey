@@ -89,10 +89,12 @@ namespace ZooChaos.Player
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = palette.Fog;
-            RenderSettings.fogStartDistance = 32f;
-            RenderSettings.fogEndDistance = 95f;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = palette.Sky * 0.65f;
+            RenderSettings.fogStartDistance = 34f;
+            RenderSettings.fogEndDistance = 105f;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = Color.Lerp(palette.Sky, Color.white, 0.12f) * 0.92f;
+            RenderSettings.ambientEquatorColor = Color.Lerp(palette.Sky, palette.Ground, 0.5f) * 0.78f;
+            RenderSettings.ambientGroundColor = palette.Ground * 0.62f;
         }
 
         public void Snap()

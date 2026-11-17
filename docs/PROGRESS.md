@@ -19,8 +19,10 @@ submission) are intentionally **not** implemented in this milestone.
 
 ## What exists
 
-- 58 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+- 59 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
   Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
+- A cached procedural mesh kit (`Levels/ShapeKit.cs`) supplies rounded boxes,
+  lathes, limbs, spheres, foliage blobs, cones, and discs to the whole art pass.
 - 4 editor tools under `Assets/_Project/Editor` that generate every asset, input
   map, and scene from code (no hand-authored YAML).
 - 16 scenes: `Boot`, `MainMenu`, 12 levels, and 2 sandbox scenes, all generated at
@@ -28,12 +30,34 @@ submission) are intentionally **not** implemented in this milestone.
 - 10 prank ScriptableObjects, 12 level ScriptableObjects, plus config and database
   assets under `Assets/_Project/Resources/ZooChaos`.
 
+## Art and presentation pass
+
+A post-phase-4 presentation pass replaced the flat primitive look while keeping
+every asset runtime-generated:
+
+- `ShapeKit` builds and caches rounded boxes, lathes, tapered limbs, spheres,
+  foliage blobs, cones, and discs. Mesh sampling is deterministic so EditMode
+  tests can assert exact sizes, normals, and winding.
+- `PropFactory` rebuilt the zoo kit around it: layered trees and palms, rounded
+  benches, lathed barrels/fountains/topiary/planters/bins, a gabled booth, glass
+  tanks with water and plants, animal silhouettes, a fruit cart, banners, flower
+  patches, and path stones.
+- `MonkeyVisual` rebuilt the hero with a fur/skin split, layered face, eyelids,
+  bent limbs, a five-joint tail, accessories, and a full animation set.
+- `NpcVisual` rebuilt keepers and visitors with tapered shirts, belts, collars,
+  shoes, faces, and deterministic headwear/backpack variants.
+- `LevelBuilder` and `MenuDiorama` use a warm key sun plus cool fill, trilight
+  ambient, and linear fog; the entrance gained path curbs, plaza stones, gate
+  planters, a promo banner, litter bins, and a distant tree/hill backdrop.
+- Scene geometry is built at runtime, so no scene YAML was regenerated for this
+  pass; existing scene and gameplay APIs are unchanged.
+
 ## Verification log
 
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **67/67 passed** |
+| EditMode tests | **80/80 passed** (includes 14 `ShapeKitTests`) |
 | PlayMode tests | **6/6 passed** (async test run) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
@@ -46,7 +70,8 @@ prompt when no target is in range.
 ## EditMode coverage
 
 `ComboSystemTests`, `ChaosMeterTests`, `ObjectiveTrackerTests`, `LevelProgressTests`,
-`VisionConeTests`, `NpcBrainTests`, `SaveServiceTests`, `GameStateTests`.
+`VisionConeTests`, `NpcBrainTests`, `SaveServiceTests`, `GameStateTests`,
+`ShapeKitTests` (mesh bounds, caching, regeneration, normals, winding, limbs).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish.
@@ -72,7 +97,8 @@ unity command test status --project-path /home/hridoy/zoo-chaos-monkey
 ## Known gaps
 
 - No real ad, IAP, or analytics SDKs — stubs are used behind interfaces, as scoped.
-- Art and audio are placeholder: runtime primitives and synthesized clips.
+- Art and audio are placeholder: runtime-generated procedural meshes and
+  synthesized clips. No external art or audio files are imported.
 - Climb and swing routes ship with the levels, but traversal feel has only been
   tuned in Editor playtests; a device tuning pass is pending.
 - Android device profiling (30 FPS on 3 GB RAM) is pending a physical build.

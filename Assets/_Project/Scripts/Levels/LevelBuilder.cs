@@ -28,8 +28,9 @@ namespace ZooChaos.Levels
             ZonePalette palette = ZonePalette.For(definition.zone);
             System.Random rng = new System.Random(definition.seed * 7919 + 17);
 
-            BuildSun(root);
+            BuildSun(root, palette);
             BuildGround(root, palette);
+            BuildPathEdging(root, palette);
             BuildPerimeter(root, palette);
             BuildPlaza(root, palette);
             BuildZoneStructures(root, definition, palette, rng);
@@ -49,23 +50,45 @@ namespace ZooChaos.Levels
             return layout;
         }
 
-        private static void BuildSun(Transform root)
+        private static void BuildSun(Transform root, ZonePalette palette)
         {
-            if (Object.FindAnyObjectByType<Light>() != null)
+            GameObject rig = PropFactory.Root(root, "Lighting");
+
+            if (Object.FindAnyObjectByType<Light>() == null)
             {
-                return;
+                GameObject sun = new GameObject("Sun");
+                sun.transform.SetParent(rig.transform, false);
+                sun.transform.rotation = Quaternion.Euler(52f, -38f, 0f);
+                Light key = sun.AddComponent<Light>();
+                key.type = LightType.Directional;
+                key.color = new Color(1f, 0.94f, 0.82f);
+                key.intensity = 1.25f;
+                key.shadows = LightShadows.Soft;
+                key.shadowStrength = 0.66f;
+                key.shadowBias = 0.045f;
+                RenderSettings.sun = key;
+
+                // A cool bounce fill keeps shadowed props from going flat black
+                // without the cost of a second shadow-casting light.
+                GameObject fill = new GameObject("SkyFill");
+                fill.transform.SetParent(rig.transform, false);
+                fill.transform.rotation = Quaternion.Euler(30f, 148f, 0f);
+                Light bounce = fill.AddComponent<Light>();
+                bounce.type = LightType.Directional;
+                bounce.color = new Color(0.62f, 0.76f, 1f);
+                bounce.intensity = 0.42f;
+                bounce.shadows = LightShadows.None;
             }
 
-            GameObject sun = new GameObject("Sun");
-            sun.transform.SetParent(root, false);
-            sun.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
-            Light light = sun.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.color = new Color(1f, 0.96f, 0.88f);
-            light.intensity = 1.15f;
-            light.shadows = LightShadows.Soft;
-            light.shadowStrength = 0.62f;
-            light.shadowBias = 0.04f;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = Color.Lerp(palette.Sky, Color.white, 0.12f) * 0.92f;
+            RenderSettings.ambientEquatorColor = Color.Lerp(palette.Sky, palette.Ground, 0.5f) * 0.78f;
+            RenderSettings.ambientGroundColor = palette.Ground * 0.62f;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = palette.Fog;
+            RenderSettings.fogStartDistance = 36f;
+            RenderSettings.fogEndDistance = 112f;
         }
 
         private static void BuildGround(Transform root, ZonePalette palette)
@@ -87,6 +110,40 @@ namespace ZooChaos.Levels
                 new Vector3(22f, 0.03f, 4.5f), palette.Path, false).isStatic = true;
             PropFactory.Box(root, "PathWest", new Vector3(-11f, 0.02f, 0f),
                 new Vector3(22f, 0.03f, 4.5f), palette.Path, false).isStatic = true;
+        }
+
+        private static void BuildPathEdging(Transform root, ZonePalette palette)
+        {
+            GameObject edging = PropFactory.Root(root, "PathEdging");
+            Color curb = Color.Lerp(palette.Path, palette.Structure, 0.62f);
+
+            // Long curbs frame the four walkways and stop the path colour from
+            // bleeding into the lawn at grazing camera angles.
+            ShapeKit.RoundedBox(edging.transform, "CurbN_L", new Vector3(-2.42f, 0.06f, 13f),
+                new Vector3(0.22f, 0.18f, 17.6f), curb, 0.05f, false, 0.22f);
+            ShapeKit.RoundedBox(edging.transform, "CurbN_R", new Vector3(2.42f, 0.06f, 13f),
+                new Vector3(0.22f, 0.18f, 17.6f), curb, 0.05f, false, 0.22f);
+            ShapeKit.RoundedBox(edging.transform, "CurbS_L", new Vector3(-2.42f, 0.06f, -13f),
+                new Vector3(0.22f, 0.18f, 17.6f), curb, 0.05f, false, 0.22f);
+            ShapeKit.RoundedBox(edging.transform, "CurbS_R", new Vector3(2.42f, 0.06f, -13f),
+                new Vector3(0.22f, 0.18f, 17.6f), curb, 0.05f, false, 0.22f);
+            ShapeKit.RoundedBox(edging.transform, "CurbE_L", new Vector3(13f, 0.06f, -2.42f),
+                new Vector3(17.6f, 0.18f, 0.22f), curb, 0.05f, false, 0.22f);
+            ShapeKit.RoundedBox(edging.transform, "CurbE_R", new Vector3(13f, 0.06f, 2.42f),
+                new Vector3(17.6f, 0.18f, 0.22f), curb, 0.05f, false, 0.22f);
+            ShapeKit.RoundedBox(edging.transform, "CurbW_L", new Vector3(-13f, 0.06f, -2.42f),
+                new Vector3(17.6f, 0.18f, 0.22f), curb, 0.05f, false, 0.22f);
+            ShapeKit.RoundedBox(edging.transform, "CurbW_R", new Vector3(-13f, 0.06f, 2.42f),
+                new Vector3(17.6f, 0.18f, 0.22f), curb, 0.05f, false, 0.22f);
+
+            // A ring of worn stones softens the plaza edge.
+            for (int i = 0; i < 14; i++)
+            {
+                float angle = i * (360f / 14f) + 9f;
+                Vector3 point = RingPoint(angle, 4.35f);
+                PropFactory.PathStone(edging.transform, "PlazaStone" + i, point + Vector3.up * 0.05f,
+                    Color.Lerp(curb, palette.Ground, 0.35f));
+            }
         }
 
         private static void BuildPerimeter(Transform root, ZonePalette palette)
@@ -166,6 +223,14 @@ namespace ZooChaos.Levels
             PropFactory.Topiary(parent, "TopiaryB", new Vector3(14f, 0f, -8f), 1.1f, palette.Foliage);
             PropFactory.Bench(parent, "WelcomeBenchA", new Vector3(-8f, 0f, -4f), palette.Structure);
             PropFactory.Bench(parent, "WelcomeBenchB", new Vector3(8f, 0f, -4f), palette.Structure);
+            PropFactory.Banner(parent, "PromoBanner", new Vector3(0f, 0f, 15.5f),
+                "MONKEY BUSINESS", palette.Accent, palette.Structure, 0f);
+            PropFactory.Planter(parent, "GatePlanterA", new Vector3(-4.6f, 0f, -10f), 2.2f,
+                palette.Structure, palette.Foliage, new Color(1f, 0.55f, 0.72f))
+                .transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            PropFactory.Planter(parent, "GatePlanterB", new Vector3(4.6f, 0f, -10f), 2.2f,
+                palette.Structure, palette.Foliage, new Color(1f, 0.78f, 0.32f))
+                .transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
         }
 
         private static void BuildPettingZoo(Transform parent, ZonePalette palette, System.Random rng)
@@ -294,6 +359,55 @@ namespace ZooChaos.Levels
                 float angle = (i * 90f + 45f) * Mathf.Deg2Rad;
                 Vector3 position = new Vector3(Mathf.Cos(angle) * 15f, 0f, Mathf.Sin(angle) * 15f);
                 PropFactory.Palm(dressing.transform, "DressingPalm" + i, position, 0.9f, palette.Foliage, palette.Structure * 0.75f);
+            }
+
+            // Planters and bins sit where visitors would actually idle: at the
+            // path mouths and beside the plaza benches.
+            Color flowerA = new Color(1f, 0.5f, 0.68f);
+            Color flowerB = new Color(1f, 0.82f, 0.3f);
+            PropFactory.Planter(dressing.transform, "PlanterN", new Vector3(-3.5f, 0f, 7.4f), 2f,
+                palette.Structure, palette.Foliage, flowerA).transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            PropFactory.Planter(dressing.transform, "PlanterS", new Vector3(3.5f, 0f, -7.4f), 2f,
+                palette.Structure, palette.Foliage, flowerB).transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            PropFactory.Planter(dressing.transform, "PlanterE", new Vector3(7.4f, 0f, 3.5f), 2f,
+                palette.Structure, palette.Foliage, flowerB);
+            PropFactory.Planter(dressing.transform, "PlanterW", new Vector3(-7.4f, 0f, -3.5f), 2f,
+                palette.Structure, palette.Foliage, flowerA);
+
+            PropFactory.LitterBin(dressing.transform, "BinNE", new Vector3(4.1f, 0f, 5.9f),
+                palette.Secondary, palette.Structure);
+            PropFactory.LitterBin(dressing.transform, "BinSW", new Vector3(-4.1f, 0f, -5.9f),
+                palette.Secondary, palette.Structure);
+            PropFactory.LitterBin(dressing.transform, "BinNW", new Vector3(-4.1f, 0f, 5.9f),
+                palette.Accent, palette.Structure);
+
+            // A distant tree line closes off the horizon so the lawn never ends
+            // in a hard rectangle, without paying for extra playable geometry.
+            for (int i = 0; i < 14; i++)
+            {
+                float angle = i * (360f / 14f) + 11f;
+                Vector3 point = RingPoint(angle, 29f + (i % 3) * 2.4f);
+                ShapeKit.Blob(dressing.transform, "BackdropTree" + i,
+                    new Vector3(point.x, 3.6f + (i % 2) * 0.8f, point.z),
+                    new Vector3(6.5f, 5.2f, 6f) * (0.85f + (i % 4) * 0.09f),
+                    palette.Foliage * (0.82f + (i % 3) * 0.06f), i, false, 0.1f);
+                ShapeKit.Lathe(dressing.transform, "BackdropTrunk" + i, new Vector3(point.x, 0f, point.z),
+                    palette.Structure * 0.6f, new[]
+                    {
+                        new Vector2(0f, 0f),
+                        new Vector2(0.42f, 0f),
+                        new Vector2(0.3f, 2.6f),
+                        new Vector2(0f, 2.6f)
+                    }, 7, false, 0.1f);
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = i * 90f + 25f;
+                Vector3 point = RingPoint(angle, 42f);
+                ShapeKit.Blob(dressing.transform, "DistantHill" + i,
+                    new Vector3(point.x, -2.2f, point.z), new Vector3(30f, 11f, 24f),
+                    Color.Lerp(palette.Foliage, palette.Sky, 0.42f), i + 1, false, 0.06f);
             }
         }
 

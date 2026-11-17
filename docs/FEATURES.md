@@ -120,8 +120,23 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 
 - `AudioManager` synthesizes all clips (click, jump, coin, prank, chaos, splash,
   slip, scream, whoopee, pop, win, lose, monkey jingle, looping music) at runtime.
-- Art is primitive-based: rounded monkey and NPC figures, trees, kiosks, fences,
-  zone palettes, emissive prank markers, and particle effects.
+- `ShapeKit` is a cached procedural mesh kit: rounded boxes, lathed vessels,
+  tapered limbs, smooth spheres, noisy foliage blobs, cones, and discs. Meshes are
+  generated once per shape/size and reused so SRP batching stays effective.
+- Characters are assembled from the kit: the monkey has an egg-shaped torso, fur
+  and skin patches, layered face, ears, eyelids, bent elbows/knees, a five-joint
+  tail, idle/walk/jump/crouch/climb/swing/prank/stun animation, and shop skins
+  (Classic, Banana, Ninja, Royal, Robot, Party). Keepers and visitors have tapered
+  shirts, belts, collars, shoes, faces, and deterministic cap/beanie/sun-hat and
+  backpack variants.
+- Props are built from the same kit: layered trees and palms, rounded benches,
+  lathed barrels/fountains/topiary/planters/bins, booths, glass tanks, animal
+  silhouettes (elephant, giraffe, goat), banners, flower patches, and path stones.
+- Lighting is a two-light rig per scene: a warm soft-shadow key sun plus a cool
+  shadowless bounce fill, with trilight ambient and linear distance fog matched to
+  the zone palette. The menu diorama uses the same rig at a closer fog range.
+- Emissive prank markers and particle effects close the presentation loop; every
+  asset is generated in code and no external art files are imported.
 
 ## Editor tooling
 
