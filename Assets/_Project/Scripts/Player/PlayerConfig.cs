@@ -7,13 +7,15 @@ namespace ZooChaos.Player
     public sealed class PlayerConfig : ScriptableObject
     {
         [Header("Locomotion")]
-        public float walkSpeed = 4.2f;
-        public float sprintSpeed = 6.4f;
-        public float crouchSpeed = 2.2f;
-        public float acceleration = 24f;
-        public float turnSpeed = 14f;
-        public float gravity = -26f;
-        public float jumpHeight = 1.7f;
+        public float walkSpeed = 4.4f;
+        public float sprintSpeed = 7f;
+        public float crouchSpeed = 2.4f;
+        public float acceleration = 18f;
+        public float deceleration = 16f;
+        public float airControl = 0.6f;
+        public float turnSpeed = 16f;
+        public float gravity = -24f;
+        public float jumpHeight = 1.6f;
         public float coyoteTime = 0.12f;
         public float jumpBuffer = 0.14f;
         public float climbSpeed = 3.2f;

@@ -56,6 +56,9 @@ namespace ZooChaos.Player
 
         public Vector3 Position => transform.position;
 
+        /// <summary>Current planar speed in metres per second.</summary>
+        public float CurrentSpeed => _velocity.magnitude;
+
         public Vector3 Checkpoint => _spawnPoint;
 
         public event System.Action<PrankType> PrankPerformed;
@@ -221,8 +224,18 @@ namespace ZooChaos.Player
             }
 
             Vector3 desiredVelocity = desiredDirection * targetSpeed;
-            _velocity = Vector3.Lerp(_velocity, desiredVelocity,
-                Mathf.Clamp01(_config.acceleration * deltaTime));
+            bool steering = desiredDirection.sqrMagnitude > 0.01f;
+            if (_grounded || steering)
+            {
+                // Stopping uses its own rate so the monkey glides to a halt
+                // instead of snapping, while air steering stays deliberately
+                // softer than ground acceleration.
+                float rate = _grounded
+                    ? (steering ? _config.acceleration : _config.deceleration)
+                    : _config.acceleration * _config.airControl;
+                _velocity = Vector3.Lerp(_velocity, desiredVelocity,
+                    Mathf.Clamp01(rate * deltaTime));
+            }
 
             if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
             {
@@ -492,7 +505,8 @@ namespace ZooChaos.Player
                 return;
             }
 
-            _visual.Animate(speed, _grounded, _crouching, _climbing, _swinging, _prankTimer, _hidden, _stunTimer > 0f);
+            _visual.Animate(speed, _grounded, _crouching, _climbing, _swinging, _prankTimer, _hidden,
+                _stunTimer > 0f, _verticalSpeed);
         }
 
         /// <summary>Freezes input and plays the comedy stun.</summary>

@@ -352,6 +352,140 @@ namespace ZooChaos.Levels
             return mesh;
         }
 
+        /// <summary>
+        /// Adds a smooth tapered tube through local-space points. This keeps the
+        /// monkey's tail one continuous curl instead of a chain of capsule caps.
+        /// </summary>
+        public static GameObject Tube(
+            Transform parent,
+            string name,
+            Vector3[] points,
+            float[] radii,
+            Color color,
+            int segments = 8,
+            bool collider = false)
+        {
+            GameObject go = Create(parent, name, Vector3.zero, Vector3.one);
+            go.AddComponent<MeshFilter>().sharedMesh = TubeMesh(points, radii, segments);
+            AddRenderer(go, color, 0.22f, 0f);
+            if (collider)
+            {
+                MeshFilter filter = go.GetComponent<MeshFilter>();
+                Bounds bounds = filter.sharedMesh != null ? filter.sharedMesh.bounds : new Bounds();
+                BoxCollider box = go.AddComponent<BoxCollider>();
+                box.center = bounds.center;
+                box.size = bounds.size;
+            }
+
+            return go;
+        }
+
+        /// <summary>Builds a capped, tapered tube mesh through the supplied points.</summary>
+        public static Mesh TubeMesh(Vector3[] points, float[] radii, int segments = 8)
+        {
+            if (points == null || radii == null || points.Length < 2 || points.Length != radii.Length)
+            {
+                return SphereMesh();
+            }
+
+            segments = Mathf.Clamp(segments, 3, 16);
+            int rings = points.Length;
+            List<Vector3> vertices = new List<Vector3>(rings * segments + 2);
+            List<Vector3> normals = new List<Vector3>(rings * segments + 2);
+            List<int> triangles = new List<int>((rings - 1) * segments * 6 + segments * 6);
+
+            Vector3 previousNormal = Vector3.up;
+            for (int i = 0; i < rings; i++)
+            {
+                Vector3 tangent = points[Mathf.Min(rings - 1, i + 1)] - points[Mathf.Max(0, i - 1)];
+                if (tangent.sqrMagnitude < 1e-8f)
+                {
+                    tangent = Vector3.forward;
+                }
+
+                tangent.Normalize();
+                Vector3 reference = Mathf.Abs(Vector3.Dot(tangent, Vector3.up)) > 0.9f
+                    ? Vector3.right
+                    : Vector3.up;
+                Vector3 normal = Vector3.ProjectOnPlane(reference, tangent);
+                if (normal.sqrMagnitude < 1e-6f)
+                {
+                    normal = Vector3.ProjectOnPlane(previousNormal, tangent);
+                }
+
+                if (normal.sqrMagnitude < 1e-6f)
+                {
+                    normal = Vector3.right;
+                }
+
+                normal.Normalize();
+                Vector3 binormal = Vector3.Cross(tangent, normal).normalized;
+                previousNormal = normal;
+
+                float radius = Mathf.Max(0.001f, radii[i]);
+                for (int s = 0; s < segments; s++)
+                {
+                    float angle = s * Mathf.PI * 2f / segments;
+                    Vector3 offset = (normal * Mathf.Cos(angle) + binormal * Mathf.Sin(angle)) * radius;
+                    vertices.Add(points[i] + offset);
+                    normals.Add(offset.normalized);
+                }
+            }
+
+            for (int i = 0; i < rings - 1; i++)
+            {
+                for (int s = 0; s < segments; s++)
+                {
+                    int next = (s + 1) % segments;
+                    int a = i * segments + s;
+                    int b = i * segments + next;
+                    int c = (i + 1) * segments + s;
+                    int d = (i + 1) * segments + next;
+                    triangles.Add(a);
+                    triangles.Add(c);
+                    triangles.Add(b);
+                    triangles.Add(b);
+                    triangles.Add(c);
+                    triangles.Add(d);
+                }
+            }
+
+            int startCenter = vertices.Count;
+            Vector3 startTangent = points[1] - points[0];
+            startTangent = startTangent.sqrMagnitude > 1e-8f ? startTangent.normalized : Vector3.back;
+            vertices.Add(points[0]);
+            normals.Add(-startTangent);
+            for (int s = 0; s < segments; s++)
+            {
+                int next = (s + 1) % segments;
+                triangles.Add(startCenter);
+                triangles.Add(s);
+                triangles.Add(next);
+            }
+
+            int endCenter = vertices.Count;
+            Vector3 endTangent = points[rings - 1] - points[rings - 2];
+            endTangent = endTangent.sqrMagnitude > 1e-8f ? endTangent.normalized : Vector3.forward;
+            vertices.Add(points[rings - 1]);
+            normals.Add(endTangent);
+            int lastRing = (rings - 1) * segments;
+            for (int s = 0; s < segments; s++)
+            {
+                int next = (s + 1) % segments;
+                triangles.Add(endCenter);
+                triangles.Add(lastRing + next);
+                triangles.Add(lastRing + s);
+            }
+
+            FixWinding(vertices, normals, triangles);
+            Mesh mesh = new Mesh { name = "tube_" + rings + "_" + segments };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         /// <summary>Adds a closed cone, handy for hats, canopies and roofs.</summary>
         public static GameObject Cone(
             Transform parent,
