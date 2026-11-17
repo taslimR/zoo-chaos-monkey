@@ -129,9 +129,10 @@ namespace ZooChaos.Player
 
             for (int side = -1; side <= 1; side += 2)
             {
+                // Shoulder sphere overlaps the upper arm base by 0.02 units
                 GameObject shoulder = ShapeKit.Sphere(Body, "Shoulder" + side,
-                    new Vector3(side * 0.3f, 0.44f, 0.01f),
-                    new Vector3(0.26f, 0.25f, 0.26f), DefaultFur, false, 0.2f);
+                    new Vector3(side * 0.3f, 0.46f, 0.01f),
+                    new Vector3(0.28f, 0.27f, 0.28f), DefaultFur, false, 0.2f);
                 Mark(shoulder, _fur);
             }
         }
@@ -153,6 +154,18 @@ namespace ZooChaos.Player
             GameObject muzzle = ShapeKit.Sphere(Head, "Muzzle", new Vector3(0f, -0.085f, 0.3f),
                 new Vector3(0.33f, 0.27f, 0.22f), DefaultFace, false, 0.28f);
             Mark(muzzle, _skin);
+
+            // Neck bridge: small cylinder that overlaps both head and body
+            // to hide the seam where the two separate meshes meet.
+            GameObject neck = ShapeKit.Tube(Body, "NeckBridge",
+                new[] {
+                    new Vector3(0f, 0.44f, 0f),     // bottom at body top
+                    new Vector3(0f, 0.58f, 0f)      // top under head
+                },
+                new[] { 0.25f, 0.22f },            // tapering radii
+                DefaultFur, 6, false);
+            neck.transform.localPosition = new Vector3(0f, 0.51f, 0f);
+            Mark(neck, _fur);
 
             BuildEyes();
             BuildNoseAndSmile();
@@ -333,6 +346,12 @@ namespace ZooChaos.Player
                 _elbowRight = elbow;
             }
 
+            // Elbow sphere slightly overlaps the fore limb base
+            GameObject elbowCap = ShapeKit.Sphere(shoulder, "ElbowCap" + side,
+                new Vector3(0f, -0.32f, 0f),
+                new Vector3(0.12f, 0.12f, 0.12f), DefaultFur, false, 0.2f);
+            Mark(elbowCap, _fur);
+
             GameObject fore = ShapeKit.Limb(elbow, "Fore" + name, Vector3.zero,
                 0.27f, 0.095f, 0.08f, DefaultFur, 10);
             Mark(fore, _fur);
@@ -368,6 +387,12 @@ namespace ZooChaos.Player
             GameObject thigh = ShapeKit.Limb(hip, "Thigh" + name, Vector3.zero,
                 0.3f, 0.15f, 0.115f, DefaultFur, 10);
             Mark(thigh, _fur);
+
+            // Thigh sphere slightly overlaps the knee joint base
+            GameObject kneeCap = ShapeKit.Sphere(hip, "KneeCap" + side,
+                new Vector3(0f, -0.32f, 0f),
+                new Vector3(0.13f, 0.13f, 0.13f), DefaultFur, false, 0.2f);
+            Mark(kneeCap, _fur);
 
             knee = new GameObject("Knee" + side).transform;
             knee.SetParent(hip, false);

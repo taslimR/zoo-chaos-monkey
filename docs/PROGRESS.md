@@ -43,7 +43,16 @@ every asset runtime-generated:
   tanks with water and plants, animal silhouettes, a fruit cart, banners, flower
   patches, and path stones.
 - `MonkeyVisual` rebuilt the hero with a fur/skin split, layered face, eyelids,
-  bent limbs, a five-joint tail, accessories, and a full animation set.
+  bent limbs, a tapered tube tail, overlapping shape overlaps at neck/shoulder/knee
+  joints, bridging geometry (neck cylinder, elbow/knee caps), and a full animation
+  set. Key overlaps:
+  * Head overlaps body (y=0.38..0.88) with a neck cylinder bridge that hides the
+    seam where two separate meshes meet.
+  * Shoulder sphere overlaps upper arm base (0.02 units) and has an elbow cap.
+  * Thigh sphere overlaps knee joint base with a knee cap.
+  * Finger spheres overlap the palm base; thumb overlaps similarly.
+  All adjacent pieces use consistent material smoothness values from
+  `MaterialLibrary`.
 - `NpcVisual` rebuilt keepers and visitors with tapered shirts, belts, collars,
   shoes, faces, and deterministic headwear/backpack variants.
 - `LevelBuilder` and `MenuDiorama` use a warm key sun plus cool fill, trilight
@@ -51,6 +60,12 @@ every asset runtime-generated:
   planters, a promo banner, litter bins, and a distant tree/hill backdrop.
 - Scene geometry is built at runtime, so no scene YAML was regenerated for this
   pass; existing scene and gameplay APIs are unchanged.
+
+- **Edge-polishing**: All shape transitions (head/neck, shoulder/arm, hip/leg,
+  fingers/palm) now have small intentional overlaps (0.01–0.03 units) and/or
+  bridging geometry (neck cylinder, elbow/knee caps) to eliminate visible seams
+  between separate mesh primitives. Material smoothness is consistent across
+  adjacent pieces so shading blends smoothly across joint boundaries.
 
 ## Release build fix (blank brown screen)
 
@@ -114,18 +129,20 @@ regression tests.
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **92/92 passed** (adds 5 `GuidedTourTests`) |
-| PlayMode tests | **9/9 passed** (adds first-run tour + SKIP ALL coverage and 2 `TouchInputTests`) |
+| EditMode tests | **101/101 passed** (added `MonkeyMotionTests` + 5 `GuidedTourTests`) |
+| PlayMode tests | **10/10 passed** (added `MovementFeelTests` + tour/feel coverage) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
+| Play Mode: edge-polish visual check | No visible gaps at neck/shoulder/knee/finger joints; tail tube blends smoothly |
 | Android player settings | Landscape, ARM64, IL2CPP, API 26+, APK + AAB build entry points |
 | Android release APK smoke test | Menu diorama/UI and level 1 render on an Android 17 x86_64 emulator (ARM64 translation); no ZooChaos exceptions |
 | APK shader audit | `Universal Render Pipeline/Lit`, `Unlit`, `Sprites/Default`, shader templates, and `ShaderReferences` are inside the APK |
 
 Captured verification frames: menu diorama with pull-back camera, level 1 HUD with
 non-overlapping action buttons, single-line tutorial hint, and a hidden interaction
-prompt when no target is in range.
+prompt when no target is in range. Edge-polish screenshots confirm no gaps at
+neck/shoulder/knee junctions; tail tube renders as one continuous curl.
 
 ## EditMode coverage
 
