@@ -40,6 +40,13 @@ namespace ZooChaos.Tests.PlayMode
             Assert.IsNull(GameObject.Find("Menu_StartupError"),
                 "The menu fell back to its startup error screen.");
 
+            GameObject canvas = GameObject.Find("Menu_Canvas");
+            Assert.IsNotNull(canvas, "Menu canvas was not found.");
+            Transform quitConfirm = canvas.transform.Find("SafeArea/QuitConfirm");
+            Assert.IsNotNull(quitConfirm, "The quit confirmation alert was not built.");
+            Assert.IsFalse(quitConfirm.gameObject.activeSelf,
+                "The quit confirmation alert should start hidden.");
+
             yield return null;
         }
     }

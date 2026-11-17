@@ -75,13 +75,33 @@ aborted before creating its UI.
 - `docs/RELEASE_BUILD.md` documents signing, versioning, build, device test, and
   Play Store preparation.
 
+## Touch input fixes (Android)
+
+Two touch-only bugs came back from the Android build. Both are now covered by
+regression tests.
+
+- **Stick only moved forward-right.** `ScreenPointToLocalPointInRectangle`
+  returns coordinates relative to the rect's pivot, and the joystick area uses a
+  bottom-left pivot. `VirtualJoystick` used those values as if they were centred,
+  so every drag was positive. It now subtracts `rect.center` before clamping, and
+  the maths lives in the public, testable `VirtualJoystick.ToStickValue` helper.
+- **PRANK did nothing.** `EventSystem` dispatches pointer-down after
+  `InputReader.Update` (the reader runs at execution order -200), but
+  `InputReader.LateUpdate` cleared the queued virtual buttons in that same frame.
+  The latch is now cleared at the end of `Update`, after the values have been
+  folded into `JumpPressed`, `PrankPressed`, and the other public properties.
+- Dragging the stick outside its visual circle no longer releases it; only lifting
+  the finger stops movement, so wide turns do not stall the monkey.
+- The menu QUIT button now opens a "QUIT GAME?" confirmation with QUIT and CANCEL
+  before saving and closing the app.
+
 ## Verification log
 
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **82/82 passed** (adds 2 `ShaderReferenceTests`) |
-| PlayMode tests | **6/6 passed** (async test run) |
+| EditMode tests | **87/87 passed** (adds 5 `VirtualJoystickTests`) |
+| PlayMode tests | **8/8 passed** (adds 2 `TouchInputTests`; boot test also checks the hidden quit alert) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Android player settings | Landscape, ARM64, IL2CPP, API 26+, APK + AAB build entry points |
@@ -96,10 +116,12 @@ prompt when no target is in range.
 
 `ComboSystemTests`, `ChaosMeterTests`, `ObjectiveTrackerTests`, `LevelProgressTests`,
 `VisionConeTests`, `NpcBrainTests`, `SaveServiceTests`, `GameStateTests`,
-`ShapeKitTests` (mesh bounds, caching, regeneration, normals, winding, limbs).
+`ShapeKitTests` (mesh bounds, caching, regeneration, normals, winding, limbs),
+`VirtualJoystickTests` (pivot-centred stick maths and clamping).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
-objective progress, prank → NPC reaction, heard noise → suspicion, level finish.
+objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
+and queued touch-button presses surviving the frame boundary.
 
 ## Editor entry points
 

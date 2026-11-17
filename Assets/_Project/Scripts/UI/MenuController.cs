@@ -38,6 +38,7 @@ namespace ZooChaos.UI
         private GameObject _levelsScreen;
         private GameObject _settingsScreen;
         private GameObject _shopScreen;
+        private GameObject _quitPanel;
 
         private TextMeshProUGUI _coinsText;
         private TextMeshProUGUI _starsText;
@@ -144,6 +145,47 @@ namespace ZooChaos.UI
             UIFactory.Place(_toastText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 36f), new Vector2(900f, 52f));
             _toastText.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
+
+            BuildQuitConfirm();
+        }
+
+        /// <summary>
+        /// Confirmation shown before leaving the app, so a stray tap on QUIT
+        /// cannot close the game by accident.
+        /// </summary>
+        private void BuildQuitConfirm()
+        {
+            Image backdrop = UIFactory.ModalBackdrop(_safe, "QuitConfirm");
+            _quitPanel = backdrop.gameObject;
+            backdrop.rectTransform.anchorMin = Vector2.zero;
+            backdrop.rectTransform.anchorMax = Vector2.one;
+            backdrop.rectTransform.offsetMin = Vector2.zero;
+            backdrop.rectTransform.offsetMax = Vector2.zero;
+
+            Image card = UIFactory.Panel(backdrop.transform, "QuitCard", UIFactory.Card);
+            UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(780f, 520f));
+
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "QUIT GAME?", 56f, UIFactory.Ink);
+            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -44f), new Vector2(680f, 76f));
+
+            TextMeshProUGUI body = UIFactory.Text(card.transform, "Body",
+                "Your progress is saved.\nLeave Zoo Chaos?", 30f, UIFactory.Muted);
+            UIFactory.Place(body.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -176f), new Vector2(660f, 110f));
+
+            Button confirm = UIFactory.Button(card.transform, "ConfirmQuit", "QUIT",
+                new Color(0.85f, 0.3f, 0.28f), Color.white, ConfirmQuit, 34f);
+            UIFactory.Place(confirm.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(-132f, 56f), new Vector2(240f, 86f));
+
+            Button cancel = UIFactory.Button(card.transform, "CancelQuit", "CANCEL", UIFactory.Muted, Color.white,
+                HideQuitConfirm, 32f);
+            UIFactory.Place(cancel.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(132f, 56f), new Vector2(240f, 86f));
+
+            _quitPanel.SetActive(false);
         }
 
         private GameObject BuildHome()
@@ -199,7 +241,7 @@ namespace ZooChaos.UI
             BuildMenuButton(home, "LEVELS", UIFactory.Orange, 132f, ShowLevels);
             BuildMenuButton(home, "SHOP", UIFactory.Blue, 14f, ShowShop);
             BuildMenuButton(home, "SETTINGS", UIFactory.Muted, -104f, ShowSettings);
-            BuildMenuButton(home, "QUIT", new Color(0.62f, 0.6f, 0.56f), -222f, QuitGame);
+            BuildMenuButton(home, "QUIT", new Color(0.62f, 0.6f, 0.56f), -222f, RequestQuit);
 
             Button adButton = UIFactory.Button(home, "FreeCoins", "FREE COINS (AD)", new Color(0.95f, 0.65f, 0.2f),
                 Color.white, WatchAdForCoins, 26f);
@@ -851,8 +893,30 @@ namespace ZooChaos.UI
             Toast("Save service unavailable.");
         }
 
-        private void QuitGame()
+        private void RequestQuit()
         {
+            if (_quitPanel == null)
+            {
+                ConfirmQuit();
+                return;
+            }
+
+            _toastText.text = string.Empty;
+            _toastTimer = 0f;
+            _quitPanel.SetActive(true);
+        }
+
+        private void HideQuitConfirm()
+        {
+            if (_quitPanel != null)
+            {
+                _quitPanel.SetActive(false);
+            }
+        }
+
+        private void ConfirmQuit()
+        {
+            GameManager.Instance?.SaveNow();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

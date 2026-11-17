@@ -12,7 +12,7 @@ namespace ZooChaos.UI
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class VirtualJoystick : MonoBehaviour,
-        IPointerDownHandler, IDragHandler, IPointerUpHandler, IPointerExitHandler
+        IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         private RectTransform _area;
         private RectTransform _handle;
@@ -50,14 +50,6 @@ namespace ZooChaos.UI
             Release();
         }
 
-        public void OnPointerExit(PointerEventData eventData)
-        {
-            if (_dragging)
-            {
-                Release();
-            }
-        }
-
         private void OnDisable()
         {
             Release();
@@ -79,16 +71,33 @@ namespace ZooChaos.UI
                 return;
             }
 
-            Vector2 clamped = Vector2.ClampMagnitude(local, _radius);
-            Value = clamped / _radius;
+            Value = ToStickValue(local, _area.rect.center, _radius);
 
             if (_handle != null)
             {
-                _handle.anchoredPosition = clamped;
+                _handle.anchoredPosition = Value * _radius;
             }
 
             InputReader.Instance?.SetVirtualMove(Value);
             InputReader.Instance?.SetVirtualSprint(Value.magnitude > 0.92f);
+        }
+
+        /// <summary>
+        /// Turns a point in the stick area's local space into a normalized stick
+        /// value. <see cref="RectTransformUtility.ScreenPointToLocalPointInRectangle"/>
+        /// reports positions relative to the rect's pivot, and the touch area uses
+        /// a bottom-left pivot, so the rect centre has to be removed before the
+        /// value can be read as direction. Skipping this made every drag positive,
+        /// which is why the monkey could only walk forward-right.
+        /// </summary>
+        public static Vector2 ToStickValue(Vector2 localPoint, Vector2 rectCenter, float radius)
+        {
+            if (radius <= 0f)
+            {
+                return Vector2.zero;
+            }
+
+            return Vector2.ClampMagnitude(localPoint - rectCenter, radius) / radius;
         }
 
         private void Release()

@@ -110,15 +110,20 @@ namespace ZooChaos.Player
             SprintHeld = canPlay && ((_sprintAction != null && _sprintAction.IsPressed()) || _virtualSprint);
 
             LookDelta = ReadLook(canPlay);
-        }
 
-        private void LateUpdate()
-        {
+            // One-shot virtual presses are queued by UI pointer events, which
+            // EventSystem dispatches after Update. Fold them into the public
+            // properties above, then clear the latch. Clearing in LateUpdate
+            // would swallow a press queued by the same frame's touch handler.
             _virtualJump = false;
             _virtualPrank = false;
             _virtualThrow = false;
             _virtualInteract = false;
             _virtualPause = false;
+        }
+
+        private void LateUpdate()
+        {
             LookDelta = Vector2.zero;
         }
 
