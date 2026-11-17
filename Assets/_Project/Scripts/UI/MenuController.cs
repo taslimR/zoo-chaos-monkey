@@ -359,19 +359,20 @@ namespace ZooChaos.UI
                 UIFactory.Place(item.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                     new Vector2(x, y), new Vector2(380f, 268f));
 
-                UIFactory.CircleImage(item.transform, "Swatch", SkinColors[i], 92f)
-                    .rectTransform.anchoredPosition = new Vector2(-124f, 54f);
+                // Icon sits in the upper-left of the card; the name and price form
+                // a column to its right so nothing overlaps.
+                BuildSkinBadge(item.transform, "Badge", SkinColors[i]);
 
                 TextMeshProUGUI name = UIFactory.Text(item.transform, "Name", SkinNames[i], 32f, UIFactory.Ink,
                     TextAlignmentOptions.Left);
                 UIFactory.Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(24f, -28f), new Vector2(200f, 44f));
+                    new Vector2(148f, -30f), new Vector2(210f, 44f));
 
                 TextMeshProUGUI price = UIFactory.Text(item.transform, "Price",
                     SkinPrices[i] <= 0 ? "STARTER" : SkinPrices[i] + " coins", 24f, UIFactory.Muted,
                     TextAlignmentOptions.Left);
                 UIFactory.Place(price.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(24f, -74f), new Vector2(200f, 32f));
+                    new Vector2(148f, -82f), new Vector2(210f, 32f));
 
                 Button action = UIFactory.Button(item.transform, "Action", "BUY", UIFactory.Green, Color.white,
                     () => BuySkin(index), 28f);
@@ -381,6 +382,38 @@ namespace ZooChaos.UI
                 _shopButtons.Add(action);
                 _shopButtonLabels.Add(action.GetComponentInChildren<TextMeshProUGUI>());
             }
+        }
+
+        /// <summary>
+        /// Draws the per-skin shop logo: a monkey head tinted in the skin colour.
+        /// Built from UI circles so it needs no sprite assets.
+        /// </summary>
+        private static void BuildSkinBadge(Transform parent, string name, Color skin)
+        {
+            Image head = UIFactory.CircleImage(parent, name, skin, 100f);
+            UIFactory.Place(head.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f),
+                new Vector2(78f, -78f), new Vector2(100f, 100f));
+
+            Color ear = Color.Lerp(skin, Color.black, 0.18f);
+            Image leftEar = UIFactory.CircleImage(head.transform, "EarLeft", ear, 34f);
+            UIFactory.Place(leftEar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-47f, 13f), new Vector2(34f, 34f));
+
+            Image rightEar = UIFactory.CircleImage(head.transform, "EarRight", ear, 34f);
+            UIFactory.Place(rightEar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(47f, 13f), new Vector2(34f, 34f));
+
+            Image muzzle = UIFactory.CircleImage(head.transform, "Muzzle", new Color(1f, 0.91f, 0.8f), 50f);
+            UIFactory.Place(muzzle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -16f), new Vector2(50f, 50f));
+
+            Image leftEye = UIFactory.CircleImage(head.transform, "EyeLeft", UIFactory.Ink, 10f);
+            UIFactory.Place(leftEye.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-16f, 14f), new Vector2(10f, 10f));
+
+            Image rightEye = UIFactory.CircleImage(head.transform, "EyeRight", UIFactory.Ink, 10f);
+            UIFactory.Place(rightEye.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(16f, 14f), new Vector2(10f, 10f));
         }
 
         private void ShowHome()

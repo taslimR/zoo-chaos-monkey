@@ -545,7 +545,12 @@ namespace ZooChaos.Levels
             GameObject go = new GameObject("Burst");
             go.transform.position = position;
             ParticleSystem ps = go.AddComponent<ParticleSystem>();
+
+            // A freshly added system auto-plays; duration can only be set while stopped.
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
             ParticleSystem.MainModule main = ps.main;
+            main.playOnAwake = false;
             main.duration = 0.15f;
             main.loop = false;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.85f);
