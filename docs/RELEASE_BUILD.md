@@ -1,0 +1,123 @@
+# Zoo Chaos — Release Build Guide (Android)
+
+Target: Unity 6 LTS `6000.0.85f2`, URP, Android 8.0+ (API 26), ARM64, IL2CPP,
+landscape. Package: `com.zoochaos.monkeyprank`.
+
+## Why the previous release showed a blank brown screen
+
+The game creates every material at runtime, so no serialized material in the build
+referenced `Universal Render Pipeline/Lit` or `Universal Render Pipeline/Unlit`.
+Unity stripped both shaders from the player. In the Editor `Shader.Find` still
+worked, but on device it returned `null`, `new Material(null)` failed, and the menu
+stopped building before it created any UI — leaving the default camera clear colour
+(the brown frame).
+
+The fix:
+
+- `Resources/ZooChaos/ShaderReferences.asset` keeps serialized references to the
+  four shaders the game needs.
+- `Resources/ZooChaos/ShaderTemplates/*.mat` are template materials. Materials in
+  Resources guarantee the shaders **and the variants the game actually uses**
+  survive stripping, without putting the shaders in Always Included Shaders (which
+  would compile the whole variant space and make builds dramatically slower).
+- `MaterialLibrary` clones the templates, falls back to `Shader.Find`, then to the
+  always-present internal error shader. It logs an error instead of throwing.
+- `MenuController` catches construction errors and shows a readable fallback screen
+  instead of a blank camera.
+- `ReleaseBuildGuard` validates every Android build (menu items and Build Profiles)
+  and stops it with a clear message if scenes, shaders, templates, signing, or
+  architecture settings are wrong.
+
+## One-time setup
+
+1. Install Unity `6000.0.85f2` with **Android Build Support** (SDK, NDK, OpenJDK).
+2. Open the project and run **Tools > Zoo Chaos > Build All**. This regenerates
+   input actions, data assets, shader references/templates, scenes, player settings,
+   and the build scene list.
+3. Run **Tools > Zoo Chaos > Validate Release Build** and fix anything it reports.
+
+## Signing
+
+Open **Project Settings > Player > Publishing Settings**:
+
+- **Custom Keystore**: enabled.
+- **Keystore**: `/home/hridoy/user.keystore` (back this file up; losing it blocks
+  updates to an already-published app).
+- **Project Key Alias**: `taslim`.
+- Enter the keystore and alias passwords. Unity does not keep them across Editor
+  restarts, so the first build in a new session asks for them again.
+
+For a command-line build you can pass the passwords as arguments; do not commit
+them to the repository:
+
+```bash
+unity projects open --batchmode --args \
+  "-executeMethod ZooChaos.EditorTools.BuildTools.BuildAndroidAppBundle \
+   -keystorePass <keystore-password> -keyaliasPass <alias-password>"
+```
+
+## Versioning
+
+Before every store upload:
+
+- `PlayerSettings.bundleVersion` (currently `1.0.0`) is the user-visible version.
+- `PlayerSettings.Android.bundleVersionCode` (currently `1`) **must increase** for
+  every uploaded AAB. `BuildTools.ConfigureProjectSettings` writes `1`, so bump it
+  manually after running Build All.
+
+## Build
+
+Use the menu items:
+
+| Command | Output | Use |
+| --- | --- | --- |
+| **Tools > Zoo Chaos > Build Android APK** | `Builds/Android/ZooChaos.apk` | Device testing |
+| **Tools > Zoo Chaos > Build Android AAB** | `Builds/Android/ZooChaos.aab` | Google Play upload |
+
+Both run the release validation first. The APK is a non-development release build;
+the AAB is the store artifact. The AAB is signed with the keystore above.
+
+For a quick local test when you do not want to enter the keystore password, an
+Editor script can set `BuildTools.AllowUnsignedTestBuilds = true` and
+`PlayerSettings.Android.useCustomKeystore = false` for that session. That produces a
+debug-signed APK which is fine for device smoke tests but **must never be uploaded**.
+
+If you build from the **Build Profiles** window instead, the same guard runs. Keep
+the profile's scene override in sync with the 14 scenes (Boot, MainMenu, 12 levels).
+
+## Verify on a device
+
+```bash
+adb install -r Builds/Android/ZooChaos.apk
+adb shell am start -n com.zoochaos.monkeyprank/com.unity3d.player.appui.AppUIGameActivity
+adb logcat -s Unity | grep -i "ZooChaos\|Exception\|Shader"
+```
+
+A healthy launch shows the menu diorama and UI, and no `ZooChaos:` error lines.
+If you see `one or more art shaders are missing`, the build was made without the
+Resources shader assets — run **Build All** and rebuild.
+
+Also check: landscape orientation, touch movement, one prank in level 1, pause,
+settings toggles, and audio. Capture a logcat while playing to catch device-only
+exceptions.
+
+## Google Play checklist
+
+- AAB signed with the upload key; keep the keystore and passwords in a safe place.
+- Package `com.zoochaos.monkeyprank`, version code increased.
+- Target API 36 (Unity default), minimum API 26, ARM64 only.
+- App icon, feature graphic, screenshots, short/full description.
+- Content rating questionnaire and Data safety form.
+- Privacy policy URL (the game saves progress locally, uses no account, and ships
+  no ad/IAP/analytics SDKs).
+- Test on an internal testing track before a production rollout.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Brown/blank screen on device | URP shaders or templates absent from the build | Run **Build All**, then rebuild; confirm validation passes |
+| Pink props | Shader variants stripped | Regenerate templates with **Build All**; do not delete `Resources/ZooChaos/ShaderTemplates` |
+| Build stops with "release validation failed" | Missing scene, shader asset, keystore, ARM64, or IL2CPP | Read the list in the Console and fix each item |
+| "Unable to sign the application" | Keystore/alias passwords not entered in this Editor session | Enter them in Publishing Settings and rebuild |
+| Menu shows "The menu could not be built" | A construction exception was caught | Check the preceding `Exception` in logcat; report it with the device model |

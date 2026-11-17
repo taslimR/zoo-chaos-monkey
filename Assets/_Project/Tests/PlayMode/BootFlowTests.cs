@@ -37,6 +37,8 @@ namespace ZooChaos.Tests.PlayMode
             Assert.IsNotNull(SceneLoader.Instance, "SceneLoader is missing.");
             Assert.IsNotNull(Object.FindAnyObjectByType<MenuController>(), "Main menu UI did not spawn.");
             Assert.IsNotNull(Object.FindAnyObjectByType<Canvas>(), "Main menu has no Canvas.");
+            Assert.IsNull(GameObject.Find("Menu_StartupError"),
+                "The menu fell back to its startup error screen.");
 
             yield return null;
         }

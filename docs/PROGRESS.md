@@ -19,11 +19,11 @@ submission) are intentionally **not** implemented in this milestone.
 
 ## What exists
 
-- 59 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+- 60 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
   Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
 - A cached procedural mesh kit (`Levels/ShapeKit.cs`) supplies rounded boxes,
   lathes, limbs, spheres, foliage blobs, cones, and discs to the whole art pass.
-- 4 editor tools under `Assets/_Project/Editor` that generate every asset, input
+- 5 editor tools under `Assets/_Project/Editor` that generate every asset, input
   map, and scene from code (no hand-authored YAML).
 - 16 scenes: `Boot`, `MainMenu`, 12 levels, and 2 sandbox scenes, all generated at
   `Assets/_Project/Scenes`.
@@ -52,16 +52,41 @@ every asset runtime-generated:
 - Scene geometry is built at runtime, so no scene YAML was regenerated for this
   pass; existing scene and gameplay APIs are unchanged.
 
+## Release build fix (blank brown screen)
+
+The first Android release opened to an empty brown frame because every material is
+created at runtime and no serialized build asset referenced the URP shaders. Unity
+stripped `Universal Render Pipeline/Lit` and `Universal Render Pipeline/Unlit`, so
+`Shader.Find` returned `null` on device, `new Material(null)` failed, and the menu
+aborted before creating its UI.
+
+- `Resources/ZooChaos/ShaderReferences.asset` now stores the four shader handles.
+- `Resources/ZooChaos/ShaderTemplates/*.mat` are serialized template materials.
+  They keep the shaders and the exact variants the runtime materials use without
+  adding the shaders to Always Included Shaders (which compiled ~24,000 particle
+  variants and stalled the build).
+- `MaterialLibrary` clones the templates, falls back to `Shader.Find`, then to
+  `Hidden/InternalErrorShader`; it logs instead of throwing.
+- `MenuController.Start` catches construction failures and displays a readable
+  error screen rather than leaving a blank camera.
+- `ReleaseBuildGuard` runs for every Android build (menu items and Build Profiles)
+  and blocks builds with missing scenes, shaders, templates, signing, ARM64, or
+  IL2CPP settings.
+- `docs/RELEASE_BUILD.md` documents signing, versioning, build, device test, and
+  Play Store preparation.
+
 ## Verification log
 
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **80/80 passed** (includes 14 `ShapeKitTests`) |
+| EditMode tests | **82/82 passed** (adds 2 `ShaderReferenceTests`) |
 | PlayMode tests | **6/6 passed** (async test run) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
-| Android player settings | Landscape, ARM64, IL2CPP, API 26+, AAB build entry point present |
+| Android player settings | Landscape, ARM64, IL2CPP, API 26+, APK + AAB build entry points |
+| Android release APK smoke test | Menu diorama/UI and level 1 render on an Android 17 x86_64 emulator (ARM64 translation); no ZooChaos exceptions |
+| APK shader audit | `Universal Render Pipeline/Lit`, `Unlit`, `Sprites/Default`, shader templates, and `ShaderReferences` are inside the APK |
 
 Captured verification frames: menu diorama with pull-back camera, level 1 HUD with
 non-overlapping action buttons, single-line tutorial hint, and a hidden interaction
@@ -80,10 +105,12 @@ objective progress, prank → NPC reaction, heard noise → suspicion, level fin
 
 `Tools/Zoo Chaos/…` menu items (all idempotent):
 
-1. **Build All** — input actions → data assets → scenes → player settings → build scene list.
+1. **Build All** — input actions → data assets → shader references/templates → scenes → player settings → build scene list.
 2. Build Input Actions / Build Data Assets / Build Scenes — individual steps.
 3. Configure Project Settings / Apply Build Settings.
-4. Build Android AAB — signed bundle at `Builds/Android/ZooChaos.aab`.
+4. **Validate Release Build** — checks scenes, shaders, templates, signing, ARM64, IL2CPP, package name.
+5. **Build Android APK** — signed APK at `Builds/Android/ZooChaos.apk` for device testing.
+6. **Build Android AAB** — signed bundle at `Builds/Android/ZooChaos.aab` for Google Play.
 
 Equivalent CLI verification used during development:
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -63,19 +64,53 @@ namespace ZooChaos.UI
 
         private void Start()
         {
-            GameSystems.Ensure();
-
-            GameManager manager = GameManager.Instance;
-            if (manager != null && manager.State != GameState.MainMenu)
+            try
             {
-                manager.States.Force(GameState.MainMenu);
-            }
+                GameSystems.Ensure();
 
-            _database = Resources.Load<LevelDatabase>("ZooChaos/Levels/LevelDatabase");
-            BuildDiorama();
-            BuildUi();
-            ShowHome();
-            RefreshAll();
+                GameManager manager = GameManager.Instance;
+                if (manager != null && manager.State != GameState.MainMenu)
+                {
+                    manager.States.Force(GameState.MainMenu);
+                }
+
+                _database = Resources.Load<LevelDatabase>("ZooChaos/Levels/LevelDatabase");
+                BuildDiorama();
+                BuildUi();
+                ShowHome();
+                RefreshAll();
+            }
+            catch (Exception exception)
+            {
+                // A construction failure must never leave a silent blank screen.
+                // Log the real error for logcat and show something the player can
+                // report instead of the empty skybox.
+                Debug.LogException(exception);
+                ShowStartupError(exception);
+            }
+        }
+
+        /// <summary>Last-resort screen when the menu cannot be constructed.</summary>
+        private void ShowStartupError(Exception exception)
+        {
+            try
+            {
+                Canvas canvas = UIFactory.CreateCanvas("Menu_StartupError", 50);
+                canvas.transform.SetParent(transform, false);
+                UIFactory.Fullscreen(canvas.transform, "Backdrop", new Color(0.08f, 0.07f, 0.06f, 1f));
+
+                TextMeshProUGUI message = UIFactory.Text(canvas.transform, "Message",
+                    "ZOO CHAOS\n\nThe menu could not be built.\n" +
+                    "Please reinstall the game from the store.\n\n" +
+                    exception.GetType().Name + ": " + exception.Message,
+                    34f, UIFactory.Cream);
+                UIFactory.Place(message.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(1500f, 520f));
+            }
+            catch (Exception fallbackException)
+            {
+                Debug.LogError($"ZooChaos: could not draw the startup error screen: {fallbackException}");
+            }
         }
 
         private void BuildDiorama()

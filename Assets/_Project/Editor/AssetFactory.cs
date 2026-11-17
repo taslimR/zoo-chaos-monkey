@@ -29,6 +29,8 @@ namespace ZooChaos.EditorTools
         public const string ConfigPath = ResourcesRoot + "/GameConfig.asset";
         public const string PlayerPath = ResourcesRoot + "/PlayerConfig.asset";
         public const string AiPath = ResourcesRoot + "/AIConfig.asset";
+        public const string ShaderReferencesPath = ResourcesRoot + "/ShaderReferences.asset";
+        public const string ShaderTemplatesPath = ResourcesRoot + "/ShaderTemplates";
         public const string LevelsPath = ResourcesRoot + "/Levels";
         public const string LevelDatabasePath = LevelsPath + "/LevelDatabase.asset";
         public const string PranksPath = ResourcesRoot + "/Pranks";
@@ -71,6 +73,7 @@ namespace ZooChaos.EditorTools
             GameConfig config = BuildGameConfig();
             BuildPlayerConfig();
             BuildAiConfig();
+            BuildShaderReferences();
             PrankDatabase prankDatabase = BuildPrankDatabase();
             BuildLevels(prankDatabase, config);
 
@@ -156,6 +159,137 @@ namespace ZooChaos.EditorTools
             config.showVisionCones = false;
             Save(config);
             return config;
+        }
+
+        /// <summary>
+        /// Creates the serialized shader table and the template materials that keep
+        /// URP shaders and their variants in player builds. Nothing else in the
+        /// build references these shaders because all materials are created at
+        /// runtime, so without this asset the shaders are stripped and Shader.Find
+        /// returns null on device.
+        /// </summary>
+        public static ShaderReferences BuildShaderReferences()
+        {
+            ShaderReferences references = LoadOrCreate<ShaderReferences>(ShaderReferencesPath);
+
+            AssignIfFound(ref references.lit, "lit", "Universal Render Pipeline/Lit",
+                "Universal Render Pipeline/Simple Lit", "Standard");
+            AssignIfFound(ref references.unlit, "unlit", "Universal Render Pipeline/Unlit",
+                "Unlit/Color", "Sprites/Default");
+            AssignIfFound(ref references.transparent, "transparent", "Sprites/Default",
+                "Universal Render Pipeline/Unlit");
+            AssignIfFound(ref references.particle, "particle", "Universal Render Pipeline/Particles/Unlit",
+                "Particles/Standard Unlit", "Universal Render Pipeline/Unlit");
+
+            references.litTemplate = BuildTemplate("Mat_Lit", references.lit, false);
+            references.emissiveTemplate = BuildTemplate("Mat_Emissive", references.lit, true);
+            references.unlitTemplate = BuildTemplate("Mat_Unlit", references.unlit, false);
+            references.transparentTemplate = BuildTemplate("Mat_Transparent", references.transparent, false);
+            references.particleTemplate = BuildTemplate("Mat_Particle", references.particle, false);
+
+            if (!references.IsComplete)
+            {
+                Debug.LogError(
+                    "ZooChaos: ShaderReferences is incomplete. A required URP shader or template could not " +
+                    "be created; player builds may render pink or blank. Check the URP package.");
+            }
+
+            Save(references);
+            return references;
+        }
+
+        /// <summary>
+        /// Creates or refreshes a template material in Resources. Template materials
+        /// make the build keep the exact shader variants the runtime materials use,
+        /// without adding the shader to Always Included Shaders (which would compile
+        /// the entire variant space on every build).
+        /// </summary>
+        private static Material BuildTemplate(string name, Shader shader, bool emissive)
+        {
+            string path = ShaderTemplatesPath + "/" + name + ".mat";
+            EnsureFolder(ShaderTemplatesPath);
+
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                if (shader == null)
+                {
+                    return null;
+                }
+
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else if (shader != null && material.shader != shader)
+            {
+                material.shader = shader;
+            }
+
+            if (material.shader == null)
+            {
+                return null;
+            }
+
+            material.name = name;
+            material.enableInstancing = true;
+            if (material.HasProperty("_BaseColor"))
+            {
+                material.SetColor("_BaseColor", Color.white);
+            }
+
+            if (material.HasProperty("_Color"))
+            {
+                material.SetColor("_Color", Color.white);
+            }
+
+            if (emissive)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", Color.white);
+            }
+            else if (material.HasProperty("_EmissionColor"))
+            {
+                material.DisableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", Color.black);
+            }
+
+            if (name == "Mat_Particle" || name == "Mat_Transparent")
+            {
+                material.renderQueue = 3000;
+            }
+
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>Assigns the first shader name that resolves, keeping an existing value otherwise.</summary>
+        private static void AssignIfFound(ref Shader target, string label, params string[] names)
+        {
+            Shader found = FindShader(names);
+            if (found != null)
+            {
+                target = found;
+                return;
+            }
+
+            if (target == null)
+            {
+                Debug.LogWarning($"ZooChaos: no shader found for the '{label}' slot ({string.Join(", ", names)}).");
+            }
+        }
+
+        private static Shader FindShader(params string[] names)
+        {
+            foreach (string name in names)
+            {
+                Shader shader = Shader.Find(name);
+                if (shader != null)
+                {
+                    return shader;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Creates the ten prank assets and the lookup database.</summary>
