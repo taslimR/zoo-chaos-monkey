@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using ZooChaos.Core;
 
@@ -47,6 +49,7 @@ namespace ZooChaos.Player
         private bool _virtualSprint;
 
         private int _lookTouchId = -1;
+        private readonly List<RaycastResult> _uiHits = new List<RaycastResult>();
 
         private void Awake()
         {
@@ -122,15 +125,23 @@ namespace ZooChaos.Player
             _virtualPause = false;
         }
 
-        private void LateUpdate()
+        /// <summary>
+        /// Returns the look delta accumulated since the last call and clears it.
+        /// The camera consumes this in LateUpdate; clearing here instead of in
+        /// LateUpdate keeps the value alive long enough for the camera to read it.
+        /// </summary>
+        public Vector2 ConsumeLook()
         {
+            Vector2 look = LookDelta;
             LookDelta = Vector2.zero;
+            return look;
         }
 
         private Vector2 ReadLook(bool canPlay)
         {
             if (!canPlay)
             {
+                _lookTouchId = -1;
                 return Vector2.zero;
             }
 
@@ -142,7 +153,9 @@ namespace ZooChaos.Player
             }
 
             Mouse mouse = Mouse.current;
-            if (mouse != null && mouse.rightButton.isPressed)
+            if (mouse != null &&
+                (mouse.leftButton.isPressed || mouse.rightButton.isPressed) &&
+                !IsOverUi(mouse.position.ReadValue()))
             {
                 look += mouse.delta.ReadValue() * 0.08f;
             }
@@ -150,24 +163,77 @@ namespace ZooChaos.Player
             Touchscreen touch = Touchscreen.current;
             if (touch != null)
             {
-                UnityEngine.InputSystem.Controls.TouchControl primary = touch.primaryTouch;
-                if (primary.press.wasPressedThisFrame)
-                {
-                    _lookTouchId = primary.position.ReadValue().x > Screen.width * 0.45f ? primary.touchId.ReadValue() : -1;
-                }
-
-                if (_lookTouchId >= 0 && primary.press.isPressed && primary.touchId.ReadValue() == _lookTouchId)
-                {
-                    look += primary.delta.ReadValue() * 0.06f;
-                }
-
-                if (!primary.press.isPressed)
-                {
-                    _lookTouchId = -1;
-                }
+                look += ReadTouchLook(touch);
             }
 
             return look;
+        }
+
+        /// <summary>
+        /// Tracks a single free-space touch for camera orbit. Any touch that did
+        /// not begin over UI can drive the camera, so the player can look around
+        /// while the other thumb holds the joystick.
+        /// </summary>
+        private Vector2 ReadTouchLook(Touchscreen touchscreen)
+        {
+            var touches = touchscreen.touches;
+
+            if (_lookTouchId >= 0)
+            {
+                for (int i = 0; i < touches.Count; i++)
+                {
+                    var active = touches[i];
+                    if (active.touchId.ReadValue() != _lookTouchId)
+                    {
+                        continue;
+                    }
+
+                    if (!active.press.isPressed)
+                    {
+                        _lookTouchId = -1;
+                        return Vector2.zero;
+                    }
+
+                    return active.delta.ReadValue() * 0.1f;
+                }
+
+                _lookTouchId = -1;
+                return Vector2.zero;
+            }
+
+            for (int i = 0; i < touches.Count; i++)
+            {
+                var candidate = touches[i];
+                if (!candidate.press.wasPressedThisFrame)
+                {
+                    continue;
+                }
+
+                if (IsOverUi(candidate.position.ReadValue()))
+                {
+                    continue;
+                }
+
+                _lookTouchId = candidate.touchId.ReadValue();
+                return candidate.delta.ReadValue() * 0.1f;
+            }
+
+            return Vector2.zero;
+        }
+
+        /// <summary>True when the point lands on a UI element such as the stick or an action button.</summary>
+        private bool IsOverUi(Vector2 screenPosition)
+        {
+            EventSystem eventSystem = EventSystem.current;
+            if (eventSystem == null)
+            {
+                return false;
+            }
+
+            PointerEventData data = new PointerEventData(eventSystem) { position = screenPosition };
+            _uiHits.Clear();
+            eventSystem.RaycastAll(data, _uiHits);
+            return _uiHits.Count > 0;
         }
 
         public void SetVirtualMove(Vector2 move)

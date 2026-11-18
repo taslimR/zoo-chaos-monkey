@@ -145,7 +145,7 @@ namespace ZooChaos.Player
             _input = _input != null ? _input : InputReader.Instance;
             if (_input != null)
             {
-                AddLook(_input.LookDelta * 60f * Time.deltaTime);
+                AddLook(_input.ConsumeLook() * 60f * Time.deltaTime);
             }
 
             Quaternion orbit = Quaternion.Euler(_pitch, _yaw, 0f);

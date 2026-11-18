@@ -23,11 +23,9 @@ namespace ZooChaos.Pranks
         [SerializeField] private float _cooldownSeconds = 10f;
         [SerializeField] private float _effectRadius = 6f;
         [SerializeField] private NpcReactionType _reaction = NpcReactionType.Slip;
-        [SerializeField] private bool _singleUse;
         [SerializeField] private Color _effectColor = new Color(1f, 0.85f, 0.2f);
 
         private float _readyAt;
-        private bool _used;
         private GameObject _marker;
 
         /// <summary>Display name for the HUD toast line.</summary>
@@ -37,7 +35,7 @@ namespace ZooChaos.Pranks
 
         public NpcReactionType Reaction => _reaction;
 
-        public bool CanBePranked => !_used && Time.time >= _readyAt;
+        public bool CanBePranked => Time.time >= _readyAt;
 
         public PrankType PrankType => _type;
 
@@ -82,7 +80,6 @@ namespace ZooChaos.Pranks
             float cooldownSeconds,
             float effectRadius,
             NpcReactionType reaction,
-            bool singleUse,
             Color color)
         {
             _type = type;
@@ -92,7 +89,6 @@ namespace ZooChaos.Pranks
             _cooldownSeconds = Mathf.Max(0f, cooldownSeconds);
             _effectRadius = Mathf.Max(1f, effectRadius);
             _reaction = reaction;
-            _singleUse = singleUse;
             _effectColor = color;
         }
 
@@ -104,10 +100,6 @@ namespace ZooChaos.Pranks
             }
 
             _readyAt = Time.time + _cooldownSeconds;
-            if (_singleUse)
-            {
-                _used = true;
-            }
 
             Vector3 direction = transform.position - from;
             direction.y = 0f;
@@ -123,19 +115,6 @@ namespace ZooChaos.Pranks
 
             AudioManager.Instance?.Play("prank", 0.7f, Random.Range(0.92f, 1.1f));
             SetFocused(false);
-
-            if (_used)
-            {
-                Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
-                for (int i = 0; i < renderers.Length; i++)
-                {
-                    if (renderers[i] != null)
-                    {
-                        renderers[i].enabled = false;
-                    }
-                }
-            }
-
             GameManager.Instance?.TrackPrank(_type);
             return true;
         }
@@ -178,8 +157,16 @@ namespace ZooChaos.Pranks
             }
         }
 
-        /// <summary>Finds the closest available target inside range.</summary>
-        public static bool TryFindNearest(Vector3 position, float range, out PrankTarget target)
+        /// <summary>
+        /// Finds the closest target inside range. Pass <paramref name="readyOnly"/>
+        /// as false to also find props that are still cooling down, which lets the
+        /// player be told why a press did nothing.
+        /// </summary>
+        public static bool TryFindNearest(
+            Vector3 position,
+            float range,
+            out PrankTarget target,
+            bool readyOnly = true)
         {
             target = null;
             float best = range * range;
@@ -187,7 +174,7 @@ namespace ZooChaos.Pranks
             for (int i = 0; i < Registry.Count; i++)
             {
                 PrankTarget candidate = Registry[i];
-                if (candidate == null || !candidate.CanBePranked)
+                if (candidate == null || (readyOnly && !candidate.CanBePranked))
                 {
                     continue;
                 }

@@ -110,6 +110,22 @@ regression tests.
 - The menu QUIT button now opens a "QUIT GAME?" confirmation with QUIT and CANCEL
   before saving and closing the app.
 
+## Prank reuse and banana peel fixes
+
+- **PRANK seemed to work only once.** The button was fine: some props were flagged
+  single-use, and after the first prank they were permanently spent while the
+  remaining props were out of reach. Every prop now cools down and comes back, so
+  the button keeps working for the whole level. The now-dead `SingleUse` tuning
+  was removed from `PrankTarget` and `LevelBuilder`.
+- Pressing PRANK next to a prop that is still cooling down now says "That prop is
+  resting. Try another one!" instead of "Move closer to a prank prop."
+- **Banana peels vanished instantly.** Peels, the whoopee cushion, and the fake
+  snake were parented to the per-prank effect root, which destroys itself about
+  0.1 s after the prank. They now spawn in world space and clean themselves up on
+  their own timers (peels 10 s, cushion 4 s, snake 16 s).
+- New `PrankButtonTests` PlayMode coverage drives the HUD button twice, waits out a
+  prop cooldown, and checks the peel survives the effect root.
+
 ## How to play and first-run tour
 
 - The home screen has a **HOW TO PLAY** button that opens a one-screen guide:
@@ -130,7 +146,7 @@ regression tests.
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
 | EditMode tests | **101/101 passed** (added `MonkeyMotionTests` + 5 `GuidedTourTests`) |
-| PlayMode tests | **10/10 passed** (added `MovementFeelTests` + tour/feel coverage) |
+| PlayMode tests | **13/13 passed** (added `PrankButtonTests`: button reuse, prop cooldown, peel lifetime) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |

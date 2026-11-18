@@ -59,6 +59,9 @@ namespace ZooChaos.Player
         /// <summary>Current planar speed in metres per second.</summary>
         public float CurrentSpeed => _velocity.magnitude;
 
+        /// <summary>Y position below which the monkey is considered off the level and will auto-respawn.</summary>
+        public float deathZoneY = -10f;
+
         public Vector3 Checkpoint => _spawnPoint;
 
         public event System.Action<PrankType> PrankPerformed;
@@ -161,6 +164,12 @@ namespace ZooChaos.Player
 
             CollectCoins(deltaTime);
             Animate(_velocity.magnitude);
+
+            // Auto-respawn if the monkey falls off the level.
+            if (transform.position.y < deathZoneY)
+            {
+                Respawn(Checkpoint);
+            }
         }
 
         private void UpdateTimers(float deltaTime)
@@ -461,6 +470,14 @@ namespace ZooChaos.Player
                     AudioManager.Instance?.Play("monkey", 0.5f);
                 }
 
+                return;
+            }
+
+            // A prop in range but still cooling down is the common "nothing
+            // happened" case; say so instead of telling the player to move closer.
+            if (PrankTarget.TryFindNearest(transform.position, _config.interactRange, out _, false))
+            {
+                GameManager.Instance?.Toast("That prop is resting. Try another one!");
                 return;
             }
 

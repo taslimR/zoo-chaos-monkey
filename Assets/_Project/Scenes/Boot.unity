@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &2104939052
+--- !u!1 &1060297861
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2104939054}
-  - component: {fileID: 2104939053}
+  - component: {fileID: 1060297863}
+  - component: {fileID: 1060297862}
   m_Layer: 0
   m_Name: ZooChaosSystems
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2104939053
+--- !u!114 &1060297862
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2104939052}
+  m_GameObject: {fileID: 1060297861}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaf7c3d05a9d15c73b067133fca50a4e, type: 3}
@@ -151,13 +151,13 @@ MonoBehaviour:
   _config: {fileID: 11400000, guid: c293b0491e48b580db59ec05960beacf, type: 2}
   _playerConfig: {fileID: 11400000, guid: e2939ad5446b4b5d7a55c2d4d3ce9404, type: 2}
   _autoLoadMenu: 1
---- !u!4 &2104939054
+--- !u!4 &1060297863
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2104939052}
+  m_GameObject: {fileID: 1060297861}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -170,4 +170,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 2104939054}
+  - {fileID: 1060297863}

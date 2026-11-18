@@ -76,12 +76,27 @@ namespace ZooChaos.Pranks
 
         private IEnumerator BananaPeel(Color color)
         {
+            // Peels live in world space: the effect root destroys itself right
+            // after this coroutine, so parenting them here made them vanish in
+            // the same frame they appeared.
             for (int i = 0; i < 3; i++)
             {
-                GameObject peel = PropFactory.Sphere(transform, "Peel" + i,
-                    new Vector3(0f, 0.03f, 0.6f + i * 0.16f),
+                Vector3 local = new Vector3(0f, 0.03f, 0.6f + i * 0.16f);
+                GameObject peel = PropFactory.Sphere(null, "BananaPeel" + i,
+                    transform.TransformPoint(local),
                     new Vector3(0.18f, 0.05f, 0.36f), color, false);
-                peel.transform.localRotation = Quaternion.Euler(0f, i * 40f - 30f, 0f);
+                peel.transform.rotation = transform.rotation * Quaternion.Euler(0f, i * 40f - 30f, 0f);
+                peel.AddComponent<TimedDestroy>().seconds = 10f;
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 local = new Vector3(Random.Range(-0.45f, 0.45f), 0.18f, Random.Range(0.3f, 1.1f));
+                GameObject bit = PropFactory.Sphere(null, "PeelBit" + i,
+                    transform.TransformPoint(local), Vector3.one * 0.1f, color, true);
+                Rigidbody body = bit.AddComponent<Rigidbody>();
+                body.mass = 0.05f;
+                bit.AddComponent<TimedDestroy>().seconds = 10f;
             }
 
             PropFactory.Burst(transform.position + Vector3.up * 0.2f, color, 12, 2.6f, 0.12f);
@@ -134,8 +149,8 @@ namespace ZooChaos.Pranks
         private IEnumerator FakeSnake(Color color)
         {
             GameObject snake = new GameObject("FakeSnake");
-            snake.transform.SetParent(transform, false);
-            snake.transform.localPosition = new Vector3(0f, 0.12f, 0.7f);
+            snake.transform.SetPositionAndRotation(
+                transform.TransformPoint(new Vector3(0f, 0.12f, 0.7f)), transform.rotation);
 
             for (int i = 0; i < 5; i++)
             {
@@ -225,8 +240,11 @@ namespace ZooChaos.Pranks
 
         private IEnumerator WhoopeeCushion(Color color)
         {
-            GameObject cushion = PropFactory.Sphere(transform, "Cushion",
-                new Vector3(0f, 0.02f, 0.55f), new Vector3(0.5f, 0.08f, 0.42f), color, false);
+            GameObject cushion = PropFactory.Sphere(null, "WhoopeeCushion",
+                transform.TransformPoint(new Vector3(0f, 0.02f, 0.55f)),
+                new Vector3(0.5f, 0.08f, 0.42f), color, false);
+            cushion.transform.rotation = transform.rotation;
+            cushion.AddComponent<TimedDestroy>().seconds = 4f;
 
             float time = 0f;
             while (time < 0.6f)

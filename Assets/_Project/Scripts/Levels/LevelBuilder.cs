@@ -529,7 +529,7 @@ namespace ZooChaos.Levels
 
             PrankTuning tuning = Tuning(type, database);
             target.Configure(type, tuning.DisplayName, tuning.Prompt, tuning.Chaos, tuning.Cooldown,
-                tuning.Radius, tuning.Reaction, tuning.SingleUse, tuning.Color);
+                tuning.Radius, tuning.Reaction, tuning.Color);
 
             // A base pad makes each target readable from a distance.
             GameObject pad = PropFactory.Cylinder(prop.transform, "TargetPad", new Vector3(0f, 0.03f, 0f),
@@ -551,7 +551,6 @@ namespace ZooChaos.Levels
             public float Cooldown;
             public float Radius;
             public NpcReactionType Reaction;
-            public bool SingleUse;
             public Color Color;
         }
 
@@ -579,25 +578,25 @@ namespace ZooChaos.Levels
             switch (type)
             {
                 case PrankType.BananaPeel:
-                    return New("Banana Peel", "Drop a banana peel", 20f, 8f, 6f, NpcReactionType.Slip, true, 0xFFD22B);
+                    return New("Banana Peel", "Drop a banana peel", 20f, 8f, 6f, NpcReactionType.Slip, 0xFFD22B);
                 case PrankType.SignSwap:
-                    return New("Sign Swap", "Swap the sign", 24f, 12f, 5f, NpcReactionType.Scream, false, 0xFF9F43);
+                    return New("Sign Swap", "Swap the sign", 24f, 12f, 5f, NpcReactionType.Scream, 0xFF9F43);
                 case PrankType.WaterSplash:
-                    return New("Water Splash", "Splash the fountain", 26f, 14f, 7f, NpcReactionType.Soaked, false, 0x57C7FF);
+                    return New("Water Splash", "Splash the fountain", 26f, 14f, 7f, NpcReactionType.Soaked, 0x57C7FF);
                 case PrankType.FakeSnake:
-                    return New("Fake Snake", "Plant the fake snake", 22f, 11f, 6f, NpcReactionType.Scream, true, 0x6FBF3B);
+                    return New("Fake Snake", "Plant the fake snake", 22f, 11f, 6f, NpcReactionType.Scream, 0x6FBF3B);
                 case PrankType.NoiseMaker:
-                    return New("Noise Maker", "Honk the speaker", 18f, 9f, 9f, NpcReactionType.Dizzy, false, 0xF25C54);
+                    return New("Noise Maker", "Honk the speaker", 18f, 9f, 9f, NpcReactionType.Dizzy, 0xF25C54);
                 case PrankType.BucketDrop:
-                    return New("Bucket Drop", "Tip the bucket", 28f, 15f, 6f, NpcReactionType.Soaked, true, 0x8D6E63);
+                    return New("Bucket Drop", "Tip the bucket", 28f, 15f, 6f, NpcReactionType.Soaked, 0x8D6E63);
                 case PrankType.WhoopeeCushion:
-                    return New("Whoopee Cushion", "Plant the cushion", 20f, 10f, 5f, NpcReactionType.Dizzy, true, 0xE84393);
+                    return New("Whoopee Cushion", "Plant the cushion", 20f, 10f, 5f, NpcReactionType.Dizzy, 0xE84393);
                 case PrankType.FoodCartTip:
-                    return New("Food Cart Tip", "Tip the food cart", 30f, 16f, 7f, NpcReactionType.Slip, false, 0xE17055);
+                    return New("Food Cart Tip", "Tip the food cart", 30f, 16f, 7f, NpcReactionType.Slip, 0xE17055);
                 case PrankType.Sprinkler:
-                    return New("Sprinkler", "Trigger the sprinkler", 24f, 13f, 8f, NpcReactionType.Soaked, false, 0x00CEC9);
+                    return New("Sprinkler", "Trigger the sprinkler", 24f, 13f, 8f, NpcReactionType.Soaked, 0x00CEC9);
                 default:
-                    return New("Balloon Pop", "Pop the balloons", 22f, 12f, 6f, NpcReactionType.Scream, true, 0xFD79A8);
+                    return New("Balloon Pop", "Pop the balloons", 22f, 12f, 6f, NpcReactionType.Scream, 0xFD79A8);
             }
         }
 
@@ -608,7 +607,6 @@ namespace ZooChaos.Levels
             float cooldown,
             float radius,
             NpcReactionType reaction,
-            bool singleUse,
             int rgb)
         {
             return new PrankTuning
@@ -619,7 +617,6 @@ namespace ZooChaos.Levels
                 Cooldown = cooldown,
                 Radius = radius,
                 Reaction = reaction,
-                SingleUse = singleUse,
                 Color = new Color(
                     ((rgb >> 16) & 0xFF) / 255f,
                     ((rgb >> 8) & 0xFF) / 255f,
