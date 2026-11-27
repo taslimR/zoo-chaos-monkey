@@ -138,6 +138,15 @@ namespace ZooChaos.SaveSystem
                 }
             }
 
+            if (data.schemaVersion < 3)
+            {
+                // Reduce motion is new in v3. Profiles from before the toggle
+                // existed keep the traditional animated presentation.
+                data.reduceMotion = false;
+            }
+
+            data.sensitivity = Mathf.Clamp(data.sensitivity <= 0f ? 1f : data.sensitivity, 0.5f, 1.55f);
+            data.quality = Mathf.Clamp(data.quality, 0, 2);
             data.schemaVersion = SaveData.CurrentSchemaVersion;
         }
     }

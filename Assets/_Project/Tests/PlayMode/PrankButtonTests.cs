@@ -96,6 +96,10 @@ namespace ZooChaos.Tests.PlayMode
             yield return null;
             Assert.IsFalse(target.CanBePranked, "The prop did not enter cooldown.");
 
+            Transform ring = target.transform.Find("RestRing");
+            Assert.IsNotNull(ring, "A cooling-down prop should show a rest ring.");
+            Assert.IsTrue(ring.gameObject.activeSelf, "The rest ring should be visible while cooling down.");
+
             // Advance Time.time past the cooldown without slowing the suite down.
             Time.timeScale = 25f;
             yield return new WaitForSecondsRealtime(1f);
@@ -103,6 +107,7 @@ namespace ZooChaos.Tests.PlayMode
             yield return null;
 
             Assert.IsTrue(target.CanBePranked, "The prop never became prankable again after its cooldown.");
+            Assert.IsFalse(ring.gameObject.activeSelf, "The rest ring should hide once the prop is ready again.");
             Assert.IsTrue(target.ExecutePrank(target.transform.position),
                 "The prop stayed permanently spent after one prank.");
         }

@@ -1,4 +1,5 @@
 using UnityEngine;
+using ZooChaos.Core;
 using ZooChaos.Levels;
 
 namespace ZooChaos.Player
@@ -77,9 +78,29 @@ namespace ZooChaos.Player
 
         public void AddLook(Vector2 delta)
         {
-            float sensitivity = _config != null ? _config.cameraSensitivity : 1f;
+            float sensitivity = CombineSensitivity(
+                _config != null ? _config.cameraSensitivity : 1f,
+                ProfileSensitivity());
             _yaw += delta.x * sensitivity;
             _pitch = Mathf.Clamp(_pitch - delta.y * sensitivity, -25f, 62f);
+        }
+
+        /// <summary>
+        /// Combines the per-level camera tuning with the player's live sensitivity
+        /// setting. Kept pure so the settings maths is testable without a scene.
+        /// </summary>
+        public static float CombineSensitivity(float configSensitivity, float profileSensitivity)
+        {
+            float config = configSensitivity > 0f ? configSensitivity : 1f;
+            float profile = profileSensitivity > 0f ? profileSensitivity : 1f;
+            return Mathf.Clamp(config * profile, 0.1f, 6f);
+        }
+
+        /// <summary>Reads the profile each frame so changing it applies immediately.</summary>
+        private static float ProfileSensitivity()
+        {
+            GameManager manager = GameManager.Instance;
+            return manager != null && manager.Save != null ? manager.Save.sensitivity : 1f;
         }
 
         public void ApplyZone(ZonePalette palette)

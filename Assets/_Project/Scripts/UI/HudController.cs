@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -50,6 +51,95 @@ namespace ZooChaos.UI
         private GameObject _losePanel;
         private GameObject _tutorialPanel;
         private GuidedTour _tour;
+
+        private RectTransform _joystickArea;
+        private RectTransform _hiddenRect;
+        private readonly List<ActionPlacement> _actionPlacements = new List<ActionPlacement>();
+        private bool _leftHanded;
+        private bool _layoutBuilt;
+
+        private struct ActionPlacement
+        {
+            public RectTransform Rect;
+            public Vector2 Position;
+        }
+
+        /// <summary>
+        /// Touch cluster anchors for one handedness. Right-handed play keeps the
+        /// stick bottom-left and actions bottom-right; left-handed play mirrors
+        /// both to the opposite corners.
+        /// </summary>
+        public readonly struct TouchControlsLayout
+        {
+            public TouchControlsLayout(
+                Vector2 joystickAnchor,
+                Vector2 joystickPivot,
+                Vector2 joystickPosition,
+                Vector2 actionAnchor,
+                Vector2 actionPivot,
+                bool mirrored)
+            {
+                JoystickAnchor = joystickAnchor;
+                JoystickPivot = joystickPivot;
+                JoystickPosition = joystickPosition;
+                ActionAnchor = actionAnchor;
+                ActionPivot = actionPivot;
+                Mirrored = mirrored;
+            }
+
+            public Vector2 JoystickAnchor { get; }
+
+            public Vector2 JoystickPivot { get; }
+
+            public Vector2 JoystickPosition { get; }
+
+            public Vector2 ActionAnchor { get; }
+
+            public Vector2 ActionPivot { get; }
+
+            public bool Mirrored { get; }
+
+            /// <summary>Applies handedness to a right-handed action button offset.</summary>
+            public Vector2 ActionPosition(Vector2 rightHandedPosition)
+            {
+                return Mirrored ? new Vector2(-rightHandedPosition.x, rightHandedPosition.y) : rightHandedPosition;
+            }
+        }
+
+        /// <summary>Layout maths behind the left-handed setting, exposed for tests.</summary>
+        public static TouchControlsLayout GetTouchLayout(bool leftHanded)
+        {
+            return new TouchControlsLayout(
+                leftHanded ? new Vector2(1f, 0f) : new Vector2(0f, 0f),
+                leftHanded ? new Vector2(1f, 0f) : new Vector2(0f, 0f),
+                leftHanded ? new Vector2(-58f, 58f) : new Vector2(58f, 58f),
+                leftHanded ? new Vector2(0f, 0f) : new Vector2(1f, 0f),
+                new Vector2(0.5f, 0.5f),
+                leftHanded);
+        }
+
+        /// <summary>Places a rect at a corner anchor, mirrored horizontally when needed.</summary>
+        public static void PlaceMirrored(
+            RectTransform rect,
+            Vector2 anchor,
+            Vector2 pivot,
+            Vector2 position,
+            bool leftHanded)
+        {
+            if (rect == null)
+            {
+                return;
+            }
+
+            Vector2 resolvedAnchor = leftHanded ? new Vector2(1f - anchor.x, anchor.y) : anchor;
+            Vector2 resolvedPivot = leftHanded ? new Vector2(1f - pivot.x, pivot.y) : pivot;
+            Vector2 resolvedPosition = leftHanded ? new Vector2(-position.x, position.y) : position;
+
+            rect.anchorMin = resolvedAnchor;
+            rect.anchorMax = resolvedAnchor;
+            rect.pivot = resolvedPivot;
+            rect.anchoredPosition = resolvedPosition;
+        }
 
         private float _toastTimer;
         private float _bannerTimer;
@@ -204,7 +294,10 @@ namespace ZooChaos.UI
 
         private void BuildTouchControls()
         {
+            _leftHanded = IsLeftHanded();
+
             RectTransform area = UIFactory.CreateRect(_safe, "Joystick");
+            _joystickArea = area;
             UIFactory.Place(area, new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(58f, 58f), new Vector2(310f, 310f));
 
@@ -243,6 +336,10 @@ namespace ZooChaos.UI
             UIFactory.Place(_hiddenText.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(62f, 388f), new Vector2(220f, 40f));
             _hiddenText.gameObject.SetActive(false);
+            _hiddenRect = _hiddenText.rectTransform;
+
+            _layoutBuilt = true;
+            ApplyTouchLayout();
         }
 
         private void CreateActionButton(
@@ -279,6 +376,33 @@ namespace ZooChaos.UI
             text.rectTransform.offsetMin = new Vector2(8f, 6f);
             text.rectTransform.offsetMax = new Vector2(-8f, -6f);
             text.textWrappingMode = TextWrappingModes.NoWrap;
+
+            _actionPlacements.Add(new ActionPlacement { Rect = rect, Position = position });
+        }
+
+        /// <summary>Repositions the stick, action cluster, and hidden label for the profile's handedness.</summary>
+        private void ApplyTouchLayout()
+        {
+            if (!_layoutBuilt)
+            {
+                return;
+            }
+
+            PlaceMirrored(_joystickArea, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(58f, 58f), _leftHanded);
+            PlaceMirrored(_hiddenRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(62f, 388f), _leftHanded);
+
+            for (int i = 0; i < _actionPlacements.Count; i++)
+            {
+                ActionPlacement placement = _actionPlacements[i];
+                PlaceMirrored(placement.Rect, new Vector2(1f, 0f), new Vector2(0.5f, 0.5f),
+                    placement.Position, _leftHanded);
+            }
+        }
+
+        private static bool IsLeftHanded()
+        {
+            GameManager manager = GameManager.Instance;
+            return manager != null && manager.Save != null && manager.Save.leftHanded;
         }
 
         private void BuildPrompt()
@@ -610,6 +734,13 @@ namespace ZooChaos.UI
             }
 
             float deltaTime = Time.unscaledDeltaTime;
+
+            bool leftHanded = IsLeftHanded();
+            if (leftHanded != _leftHanded)
+            {
+                _leftHanded = leftHanded;
+                ApplyTouchLayout();
+            }
 
             if (_tour == null && InputReader.Instance != null && InputReader.Instance.PausePressed &&
                 !_level.IsOver && _pausePanel != null)

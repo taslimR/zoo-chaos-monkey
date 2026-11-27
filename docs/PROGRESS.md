@@ -126,6 +126,28 @@ regression tests.
 - New `PrankButtonTests` PlayMode coverage drives the HUD button twice, waits out a
   prop cooldown, and checks the peel survives the effect root.
 
+## Settings that actually do something
+
+- **Camera sensitivity is live.** `ThirdPersonCamera` multiplies the level's
+  `cameraSensitivity` by `Save.sensitivity` on every look input, so moving the
+  slider applies immediately and survives restarts.
+- **Vibration is real.** New `Haptics` helper gates `Handheld.Vibrate` on both the
+  `vibrationEnabled` setting and `Application.isMobilePlatform`; desktop and
+  Editor calls are silent no-ops. Pranks and coins use a light pulse, wins a
+  medium one, catches and losses a heavy one.
+- **Left-handed mode mirrors the HUD.** `HudController.GetTouchLayout` computes the
+  joystick and action-cluster anchors, and the HUD re-applies them when the
+  setting changes mid-level. The stick and hidden label close with one corner,
+  the action buttons with the other.
+- **Reduce motion** is a new persisted setting (`schemaVersion 3`, migrated to
+  `false` for older profiles) that will gate camera shake and other animated
+  feedback.
+- Cooling-down prank props now show a rotating dashed ring at their base; the
+  shape, not the colour, is the cue. The pulse stops when reduce motion is on.
+- New coverage: `SettingsTests` (anchor maths, haptics gating, sensitivity
+  clamping), two `SaveServiceTests` migration/clamp cases, and a PlayMode test
+  that flips handedness and asserts the live HUD anchors.
+
 ## How to play and first-run tour
 
 - The home screen has a **HOW TO PLAY** button that opens a one-screen guide:
@@ -145,8 +167,8 @@ regression tests.
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **101/101 passed** (added `MonkeyMotionTests` + 5 `GuidedTourTests`) |
-| PlayMode tests | **13/13 passed** (added `PrankButtonTests`: button reuse, prop cooldown, peel lifetime) |
+| EditMode tests | **110/110 passed** (added `SettingsTests` + save-migration coverage) |
+| PlayMode tests | **14/14 passed** (added live left-handed layout coverage) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
@@ -166,12 +188,14 @@ neck/shoulder/knee junctions; tail tube renders as one continuous curl.
 `VisionConeTests`, `NpcBrainTests`, `SaveServiceTests`, `GameStateTests`,
 `ShapeKitTests` (mesh bounds, caching, regeneration, normals, winding, limbs),
 `VirtualJoystickTests` (pivot-centred stick maths and clamping),
-`GuidedTourTests` (first-run gating, step content, control coverage).
+`GuidedTourTests` (first-run gating, step content, control coverage),
+`SettingsTests` (touch anchors per handedness, haptics gating, sensitivity maths).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
-first-run tour pause/skip, and queued touch-button presses surviving the frame
-boundary.
+first-run tour pause/skip, queued touch-button presses surviving the frame
+boundary, live left/right-handed HUD mirroring, and the cooldown ring on a
+resting prop.
 
 ## Editor entry points
 

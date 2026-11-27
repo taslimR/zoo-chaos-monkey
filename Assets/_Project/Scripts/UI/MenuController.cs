@@ -60,6 +60,7 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _leftHandText;
         private TextMeshProUGUI _sensitivityText;
         private TextMeshProUGUI _qualityText;
+        private TextMeshProUGUI _reduceMotionText;
 
         private LevelDatabase _database;
         private float _toastTimer;
@@ -350,7 +351,7 @@ namespace ZooChaos.UI
 
             Image card = UIFactory.Panel(backdrop.transform, "SettingsCard", UIFactory.Card);
             UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(1000f, 860f));
+                Vector2.zero, new Vector2(1000f, 960f));
 
             TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "SETTINGS", 54f, UIFactory.Ink);
             UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
@@ -362,16 +363,17 @@ namespace ZooChaos.UI
             _leftHandText = SettingRow(card.transform, "Controls", -384f, ToggleLeftHanded);
             _sensitivityText = SettingRow(card.transform, "Sensitivity", -472f, CycleSensitivity);
             _qualityText = SettingRow(card.transform, "Graphics", -560f, CycleQuality);
+            _reduceMotionText = SettingRow(card.transform, "ReduceMotion", -648f, ToggleReduceMotion);
 
             Button reset = UIFactory.Button(card.transform, "Reset", "RESET PROGRESS", new Color(0.85f, 0.3f, 0.28f),
                 Color.white, ResetProgress, 26f);
             UIFactory.Place(reset.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -664f), new Vector2(420f, 70f));
+                new Vector2(0f, -744f), new Vector2(420f, 70f));
 
             Button back = UIFactory.Button(card.transform, "Back", "BACK", UIFactory.Muted, Color.white,
                 ShowHome, 30f);
             UIFactory.Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -756f), new Vector2(300f, 72f));
+                new Vector2(0f, -836f), new Vector2(300f, 72f));
 
             backdrop.gameObject.SetActive(false);
             return backdrop.gameObject;
@@ -705,6 +707,7 @@ namespace ZooChaos.UI
             SetLabel(_leftHandText, "CONTROLS: " + (save.leftHanded ? "LEFT HANDED" : "RIGHT HANDED"));
             SetLabel(_sensitivityText, $"SENSITIVITY: {save.sensitivity:0.0}x");
             SetLabel(_qualityText, "GRAPHICS: " + QualityName(save.quality));
+            SetLabel(_reduceMotionText, "REDUCE MOTION: " + (save.reduceMotion ? "ON" : "OFF"));
         }
 
         private void RefreshShop()
@@ -917,6 +920,19 @@ namespace ZooChaos.UI
             }
 
             manager.Save.leftHanded = !manager.Save.leftHanded;
+            manager.SaveNow();
+            RefreshSettings();
+        }
+
+        private void ToggleReduceMotion()
+        {
+            GameManager manager = GameManager.Instance;
+            if (manager == null)
+            {
+                return;
+            }
+
+            manager.Save.reduceMotion = !manager.Save.reduceMotion;
             manager.SaveNow();
             RefreshSettings();
         }

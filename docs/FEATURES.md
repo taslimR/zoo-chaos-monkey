@@ -7,7 +7,7 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 
 | Action | Keyboard / gamepad | Touch |
 | --- | --- | --- |
-| Move | WASD / arrows / left stick | Left virtual joystick |
+| Move | WASD / arrows / left stick | Left virtual joystick (mirrors in left-handed mode) |
 | Look | Gamepad right stick | Drag anywhere on open screen |
 | Jump | Space / south button | JUMP |
 | Sprint | Shift / left-stick press | Auto when stick is pushed far |
@@ -35,7 +35,11 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 - Migration clamps legacy values; `EnsureShape` resizes per-level arrays and
   repairs the owned-skins list after content changes.
 - Persists coins, XP, unlocked levels, stars, best chaos, skins, audio toggles,
-  haptics, touch layout, handedness, sensitivity, quality, tutorial and ad flags.
+  haptics, touch layout, handedness, sensitivity, quality, reduce motion,
+  tutorial and ad flags.
+- Settings apply live: camera sensitivity scales look input each frame, the HUD
+  mirrors its touch clusters when handedness changes, and vibration is gated by
+  the profile and platform.
 
 ## Player
 
@@ -44,6 +48,8 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 - Climbing (`Climbable`) and a timed swing across `SwingPoint` gaps.
 - Hiding (`HideSpot`) makes the monkey undetectable while inside.
 - Stun on catch, respawn at the last checkpoint, coin magnet, throwable props.
+- Haptics pulse on pranks, coins, catches, wins, and losses; the profile setting
+  and platform are checked before every pulse.
 - Custom third-person camera: orbit, collision pull-in, snap-on-respawn, plus a
   diorama mode used behind the main menu.
 
@@ -52,8 +58,9 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 Ten data-driven prank types: Banana Peel, Sign Swap, Water Splash, Fake Snake,
 Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop.
 
-- `PrankTarget` props advertise themselves for the nearest-target prompt, support
-  cooldowns and single-use variants, and play a visual effect burst.
+- `PrankTarget` props advertise themselves for the nearest-target prompt, cool
+  down between uses, and play a visual effect burst. Cooling-down props show a
+  dashed ring so the state does not rely on colour.
 - `PrankEffectsRunner` spawns the matching particle/flash placeholder per type.
 - `ComboSystem` rewards chained pranks with up to a 4× multiplier inside a 4 s
   window; `ChaosMeter` fills toward the level requirement and decays over time.

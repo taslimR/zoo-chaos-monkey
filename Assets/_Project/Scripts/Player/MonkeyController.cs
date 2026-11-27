@@ -512,6 +512,7 @@ namespace ZooChaos.Player
             CoinsCollected?.Invoke(collected);
             LevelController.Instance?.AddCoins(collected);
             AudioManager.Instance?.Play("coin", 0.5f, Random.Range(0.98f, 1.08f));
+            Haptics.Light();
             PropFactory.Burst(transform.position + Vector3.up * 1.1f, new Color(1f, 0.85f, 0.2f), 8, 3f, 0.08f);
         }
 

@@ -10,7 +10,7 @@ namespace ZooChaos.SaveSystem
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
         public const int DefaultLevelCount = 12;
 
         public int schemaVersion = CurrentSchemaVersion;
@@ -30,6 +30,7 @@ namespace ZooChaos.SaveSystem
         public bool vibrationEnabled = true;
         public bool touchControls = true;
         public bool leftHanded;
+        public bool reduceMotion;
         public bool removeAds;
         public float sensitivity = 1f;
         public int quality = 2;

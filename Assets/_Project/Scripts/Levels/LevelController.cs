@@ -8,6 +8,7 @@ using ZooChaos.Core;
 using ZooChaos.Player;
 using ZooChaos.Pranks;
 using ZooChaos.UI;
+using ZooChaos.Utils;
 
 namespace ZooChaos.Levels
 {
@@ -350,6 +351,7 @@ namespace ZooChaos.Levels
             Hud?.ShowCaught($"{name} caught you! -1 heart");
             GameManager.Instance?.Toast($"{name} scolded you. Find a hiding spot!");
             AudioManager.Instance?.Play("scream", 0.6f, 0.9f);
+            Haptics.Heavy();
 
             if (Lives <= 0)
             {
@@ -391,12 +393,14 @@ namespace ZooChaos.Levels
                 int reward = Definition.rewardCoins + LevelCoins;
                 GameManager.Instance?.CompleteLevel(stars, Chaos.Score, reward);
                 AudioManager.Instance?.Play("win", 0.75f);
+                Haptics.Medium();
                 Hud?.ShowWin(stars, Chaos.Score, reward, CaughtCount);
             }
             else
             {
                 GameManager.Instance?.FailLevel();
                 AudioManager.Instance?.Play("lose", 0.7f);
+                Haptics.Heavy();
                 Hud?.ShowLose(Chaos.Score, ObjectiveProgressText());
             }
 

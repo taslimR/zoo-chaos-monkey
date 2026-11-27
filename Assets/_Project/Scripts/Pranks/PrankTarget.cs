@@ -4,6 +4,7 @@ using ZooChaos.AI;
 using ZooChaos.Audio;
 using ZooChaos.Core;
 using ZooChaos.Levels;
+using ZooChaos.Utils;
 
 namespace ZooChaos.Pranks
 {
@@ -27,6 +28,7 @@ namespace ZooChaos.Pranks
 
         private float _readyAt;
         private GameObject _marker;
+        private GameObject _restRing;
 
         /// <summary>Display name for the HUD toast line.</summary>
         public string DisplayName => _displayName;
@@ -68,6 +70,77 @@ namespace ZooChaos.Pranks
             if (_marker != null)
             {
                 _marker.transform.Rotate(0f, 90f * Time.deltaTime, 0f, Space.World);
+            }
+
+            UpdateRestRing();
+        }
+
+        /// <summary>
+        /// Shows a dashed ring around props that are cooling down. The shape is the
+        /// cue, so the state does not depend on colour alone; it is static when
+        /// the player has reduce-motion enabled.
+        /// </summary>
+        private void UpdateRestRing()
+        {
+            bool resting = !CanBePranked;
+
+            if (resting && _restRing == null)
+            {
+                BuildRestRing();
+            }
+
+            if (_restRing == null)
+            {
+                return;
+            }
+
+            if (_restRing.activeSelf != resting)
+            {
+                _restRing.SetActive(resting);
+            }
+
+            if (!resting)
+            {
+                return;
+            }
+
+            bool reduceMotion = GameManager.Instance != null &&
+                                GameManager.Instance.Save != null &&
+                                GameManager.Instance.Save.reduceMotion;
+            if (reduceMotion)
+            {
+                _restRing.transform.localScale = Vector3.one;
+                return;
+            }
+
+            _restRing.transform.Rotate(0f, 55f * Time.deltaTime, 0f, Space.World);
+            float pulse = 1f + Mathf.Sin(Time.time * 3.5f) * 0.05f;
+            _restRing.transform.localScale = new Vector3(pulse, 1f, pulse);
+        }
+
+        private void BuildRestRing()
+        {
+            const int segments = 10;
+            const float radius = 0.82f;
+
+            _restRing = new GameObject("RestRing");
+            _restRing.transform.SetParent(transform, false);
+            _restRing.transform.localPosition = new Vector3(0f, 0.06f, 0f);
+
+            Color ringColor = new Color(1f, 0.78f, 0.32f);
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i * Mathf.PI * 2f / segments;
+                Vector3 position = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
+                GameObject segment = PropFactory.Box(_restRing.transform, "RestSegment" + i, position,
+                    new Vector3(0.24f, 0.03f, 0.07f), ringColor, false);
+                segment.transform.localRotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
+
+                Renderer renderer = segment.GetComponent<Renderer>();
+                if (renderer != null)
+                {
+                    renderer.sharedMaterial = MaterialLibrary.Instance.GetEmissive(ringColor, 0.55f);
+                }
             }
         }
 
@@ -114,6 +187,7 @@ namespace ZooChaos.Pranks
             PrankEvents.ShowReaction(ReactionLine(_reaction));
 
             AudioManager.Instance?.Play("prank", 0.7f, Random.Range(0.92f, 1.1f));
+            Haptics.Light();
             SetFocused(false);
             GameManager.Instance?.TrackPrank(_type);
             return true;

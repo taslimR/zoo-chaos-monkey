@@ -53,6 +53,7 @@ namespace ZooChaos.Tests.EditMode
             writer.Data.tutorialComplete = true;
             writer.Data.totalPranks = 88;
             writer.Data.sensitivity = 1.4f;
+            writer.Data.reduceMotion = true;
             writer.Save();
 
             JsonSaveService reader = new JsonSaveService(_directory, 12);
@@ -69,6 +70,7 @@ namespace ZooChaos.Tests.EditMode
             Assert.IsTrue(reader.Data.tutorialComplete);
             Assert.AreEqual(88, reader.Data.totalPranks);
             Assert.AreEqual(1.4f, reader.Data.sensitivity, 0.0001f);
+            Assert.IsTrue(reader.Data.reduceMotion);
         }
 
         [Test]
@@ -143,6 +145,36 @@ namespace ZooChaos.Tests.EditMode
             Assert.AreEqual(90, service.Data.bestChaos[0]);
             Assert.AreEqual(12, service.Data.stars.Length);
             Assert.AreEqual(12, service.Data.unlockedLevels);
+        }
+
+        [Test]
+        public void Version2ProfileDefaultsReduceMotionToOff()
+        {
+            string legacy = "{\"schemaVersion\":2,\"coins\":500,\"sensitivity\":0.0," +
+                            "\"tutorialComplete\":true}";
+            File.WriteAllText(Path.Combine(_directory, "zoo_chaos_save.json"), legacy);
+
+            JsonSaveService service = new JsonSaveService(_directory, 12);
+            service.Load();
+
+            Assert.AreEqual(SaveData.CurrentSchemaVersion, service.Data.schemaVersion);
+            Assert.AreEqual(500, service.Data.coins);
+            Assert.IsTrue(service.Data.tutorialComplete);
+            Assert.IsFalse(service.Data.reduceMotion, "Profiles from before the toggle should keep full motion.");
+            Assert.AreEqual(1f, service.Data.sensitivity, 0.0001f);
+        }
+
+        [Test]
+        public void OutOfRangeSettingsAreClampedOnLoad()
+        {
+            string profile = "{\"schemaVersion\":3,\"sensitivity\":9.0,\"quality\":7}";
+            File.WriteAllText(Path.Combine(_directory, "zoo_chaos_save.json"), profile);
+
+            JsonSaveService service = new JsonSaveService(_directory, 12);
+            service.Load();
+
+            Assert.AreEqual(1.55f, service.Data.sensitivity, 0.0001f);
+            Assert.AreEqual(2, service.Data.quality);
         }
 
         [Test]
