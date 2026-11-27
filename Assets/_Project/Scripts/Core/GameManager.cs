@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using ZooChaos.Levels;
 using ZooChaos.SaveSystem;
 
 namespace ZooChaos.Core
@@ -234,6 +235,34 @@ namespace ZooChaos.Core
 
             Save.coins = Mathf.Max(0, Save.coins + amount);
             CoinsChanged?.Invoke(Save.coins);
+        }
+
+        /// <summary>
+        /// Marks a Golden Banana as found and writes the profile immediately so
+        /// the level-select badge survives a crash or a quick app exit.
+        /// </summary>
+        /// <returns>True only when this call discovered the banana for the first time.</returns>
+        public bool CollectGoldenBanana(int levelIndex)
+        {
+            if (Config == null || levelIndex < 0)
+            {
+                return false;
+            }
+
+            Save.EnsureShape(Config.totalLevels);
+            if (levelIndex >= Save.goldenBananas.Length)
+            {
+                return false;
+            }
+
+            bool alreadyFound = Save.goldenBananas[levelIndex];
+            Save.goldenBananas[levelIndex] = true;
+            if (!alreadyFound)
+            {
+                SaveNow();
+            }
+
+            return !alreadyFound;
         }
 
         /// <summary>Spends coins if affordable. Returns false without changing state otherwise.</summary>

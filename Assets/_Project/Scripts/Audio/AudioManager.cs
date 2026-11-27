@@ -186,6 +186,7 @@ namespace ZooChaos.Audio
             _clips["whoopee"] = Tone("whoopee", 140f, 0.35f, Wave.Saw, 0.4f, 90f);
             _clips["pop"] = Noise("pop", 0.12f, 0.4f, 2400f);
             _clips["win"] = Arpeggio("win", new[] { 523f, 659f, 784f, 1047f }, 0.13f, 0.3f);
+            _clips["golden"] = Arpeggio("golden", new[] { 784f, 988f, 1175f, 1568f }, 0.1f, 0.28f);
             _clips["lose"] = Arpeggio("lose", new[] { 392f, 330f, 262f, 196f }, 0.18f, 0.3f);
             _clips["monkey"] = Arpeggio("monkey", new[] { 880f, 1120f, 940f }, 0.09f, 0.22f);
             _clips["music"] = BuildMusic();

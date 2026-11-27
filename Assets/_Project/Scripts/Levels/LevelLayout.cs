@@ -13,5 +13,6 @@ namespace ZooChaos.Levels
         public readonly List<NpcSpawn> Npcs = new List<NpcSpawn>();
         public readonly List<PrankTarget> Targets = new List<PrankTarget>();
         public int Coins;
+        public GoldenBanana GoldenBanana;
     }
 }

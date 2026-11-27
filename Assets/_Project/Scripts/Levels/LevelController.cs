@@ -170,6 +170,14 @@ namespace ZooChaos.Levels
             _geometryRoot = new GameObject("LevelGeometry");
             _geometryRoot.transform.SetParent(transform, false);
             _layout = LevelBuilder.Build(Definition, _geometryRoot.transform, pranks);
+            if (_layout.GoldenBanana != null)
+            {
+                _layout.GoldenBanana.Configure(LevelIndex);
+            }
+            if (_layout.GoldenBanana != null)
+            {
+                _layout.GoldenBanana.Configure(LevelIndex);
+            }
 
             BakeNavMesh(_geometryRoot);
 

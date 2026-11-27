@@ -36,6 +36,7 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _tutorialText;
         private TextMeshProUGUI _winScoreText;
         private TextMeshProUGUI _winCoinsText;
+        private TextMeshProUGUI _winRulesText;
         private TextMeshProUGUI _loseText;
         private TextMeshProUGUI _soundLabel;
         private TextMeshProUGUI _musicLabel;
@@ -553,10 +554,15 @@ namespace ZooChaos.UI
             UIFactory.Place(_winCoinsText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -288f), new Vector2(600f, 46f));
 
+            _winRulesText = UIFactory.Text(card.transform, "StarRules", string.Empty, 22f, UIFactory.Muted);
+            UIFactory.Place(_winRulesText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -328f), new Vector2(740f, 34f));
+            _winRulesText.textWrappingMode = TextWrappingModes.NoWrap;
+
             Button next = UIFactory.Button(card.transform, "Next", "NEXT LEVEL", UIFactory.Green, Color.white,
                 () => _level?.LoadNextLevel());
             UIFactory.Place(next.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -386f), new Vector2(480f, 84f));
+                new Vector2(0f, -390f), new Vector2(480f, 84f));
 
             Button replay = UIFactory.Button(card.transform, "Replay", "REPLAY", UIFactory.Orange, Color.white,
                 RestartLevel);
@@ -808,6 +814,12 @@ namespace ZooChaos.UI
             }
         }
 
+        /// <summary>Shows the Golden Banana pickup toast.</summary>
+        public void ShowGoldenBanana()
+        {
+            ShowToast("Golden Banana found!");
+        }
+
         /// <summary>Shows the caught message and a negative tone toast.</summary>
         public void ShowCaught(string message)
         {
@@ -819,6 +831,12 @@ namespace ZooChaos.UI
         {
             _winScoreText.text = $"Chaos score  {chaos}";
             _winCoinsText.text = $"+{coins} coins  ·  caught {caught}x";
+            if (_winRulesText != null && _level != null && _level.Definition != null)
+            {
+                _winRulesText.text = LevelProgress.StarRuleText(
+                    _level.Definition.star2Chaos, _level.Definition.star3Chaos);
+            }
+
             for (int i = 0; i < _winStars.Length; i++)
             {
                 _winStars[i].color = i < stars ? UIFactory.Yellow : new Color(0.8f, 0.78f, 0.72f);

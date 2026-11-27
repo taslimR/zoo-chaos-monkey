@@ -145,6 +145,13 @@ namespace ZooChaos.SaveSystem
                 data.reduceMotion = false;
             }
 
+            if (data.schemaVersion < 4)
+            {
+                // Golden bananas are new in v4. EnsureShape sizes the array;
+                // this only makes sure a legacy profile never carries a null list.
+                data.goldenBananas = data.goldenBananas ?? new bool[SaveData.DefaultLevelCount];
+            }
+
             data.sensitivity = Mathf.Clamp(data.sensitivity <= 0f ? 1f : data.sensitivity, 0.5f, 1.55f);
             data.quality = Mathf.Clamp(data.quality, 0, 2);
             data.schemaVersion = SaveData.CurrentSchemaVersion;

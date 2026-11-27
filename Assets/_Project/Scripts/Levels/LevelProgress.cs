@@ -50,6 +50,36 @@ namespace ZooChaos.Levels
             return Mathf.Max(0, levelCount) * 3;
         }
 
+        /// <summary>Exact star-rule line shared by level select and the win panel.</summary>
+        public static string StarRuleText(int star2Chaos, int star3Chaos)
+        {
+            return $"2 stars: chaos {star2Chaos} - 3 stars: chaos {star3Chaos} and never caught";
+        }
+
+        /// <summary>Counts the Golden Banana flags, optionally capped to the level count.</summary>
+        public static int TotalGoldenBananas(bool[] goldenBananas, int levelCount = -1)
+        {
+            if (goldenBananas == null)
+            {
+                return 0;
+            }
+
+            int count = levelCount >= 0
+                ? Mathf.Min(levelCount, goldenBananas.Length)
+                : goldenBananas.Length;
+
+            int total = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (goldenBananas[i])
+                {
+                    total += 1;
+                }
+            }
+
+            return total;
+        }
+
         public static int NextLevelIndex(int currentIndex, int levelCount)
         {
             int next = currentIndex + 1;

@@ -247,7 +247,7 @@ PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos a
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
 first-run tour pause/skip, queued touch-button presses surviving the frame
 boundary, live left/right-handed HUD mirroring, the cooldown ring on a resting
-prop, and two isolated props chaining from one press with bonus chaos.
+prop, and two isolated props chaining from one press with bonus chaos, collecting a Golden Banana and persisting the badge to the profile.
 
 ## Editor entry points
 

@@ -755,6 +755,49 @@ namespace ZooChaos.Levels
             return root;
         }
 
+        /// <summary>Builds the hidden Golden Banana pickup from procedural kit pieces.</summary>
+        public static GameObject GoldenBananaPickup(Transform parent, string name, Vector3 position)
+        {
+            GameObject root = Root(parent, name, position);
+            Color gold = new Color(1f, 0.82f, 0.16f);
+            Color light = new Color(1f, 0.93f, 0.5f);
+            Color stem = new Color(0.38f, 0.25f, 0.08f);
+
+            const int segments = 6;
+            for (int i = 0; i < segments; i++)
+            {
+                float t = i / (float)(segments - 1);
+                float bend = Mathf.Lerp(-0.22f, 0.22f, t);
+                float lift = 0.22f + Mathf.Sin(t * Mathf.PI) * 0.14f;
+                float thickness = 0.09f + Mathf.Sin(t * Mathf.PI) * 0.06f;
+                Color color = i % 2 == 0 ? gold : light;
+
+                GameObject piece = ShapeKit.Sphere(root.transform, "Fruit" + i,
+                    new Vector3(bend, lift, 0f),
+                    new Vector3(thickness * 2f, thickness * 2f, thickness * 1.7f),
+                    color, false, 0.42f);
+                Renderer renderer = piece.GetComponent<Renderer>();
+                if (renderer != null)
+                {
+                    renderer.sharedMaterial = MaterialLibrary.Instance.GetEmissive(color, 0.8f);
+                }
+            }
+
+            ShapeKit.Sphere(root.transform, "Stem", new Vector3(0.22f, 0.38f, 0f),
+                new Vector3(0.07f, 0.11f, 0.07f), stem, false, 0.2f);
+
+            GameObject halo = ShapeKit.Disc(root.transform, "Halo", new Vector3(0f, -0.5f, 0f),
+                0.44f, 0.03f, gold, 18, false, 0.35f);
+            Renderer haloRenderer = halo.GetComponent<Renderer>();
+            if (haloRenderer != null)
+            {
+                haloRenderer.sharedMaterial = MaterialLibrary.Instance.GetEmissive(gold * 0.8f, 0.55f);
+            }
+
+            root.AddComponent<GoldenBanana>();
+            return root;
+        }
+
         /// <summary>Builds a swing frame with a hanging beam.</summary>
         public static GameObject SwingBeam(Transform parent, string name, Vector3 position, Color color)
         {

@@ -37,6 +37,7 @@ namespace ZooChaos.Levels
             BuildDressing(root, palette, rng);
             BuildPranks(root, definition, palette, prankDatabase, rng, layout);
             BuildCoins(root, definition, rng, layout);
+            BuildGoldenBanana(root, definition, layout);
             BuildRoutes(definition, rng, layout);
 
             Vector3 spawn = definition.playerSpawn;
@@ -637,6 +638,95 @@ namespace ZooChaos.Levels
                 Vector3 position = new Vector3(Mathf.Cos(angle) * radius, 0.9f, Mathf.Sin(angle) * radius);
                 PropFactory.Coin(coins.transform, "Coin" + i, position);
             }
+        }
+
+        /// <summary>
+        /// Hides exactly one Golden Banana per level. Candidates come from real
+        /// geometry (climbable feet, hide spots, and the ticket booth) and the
+        /// level seed picks which one, so replays put it in the same place.
+        /// </summary>
+        private static void BuildGoldenBanana(Transform root, LevelDefinition definition, LevelLayout layout)
+        {
+            GameObject group = PropFactory.Root(root, "GoldenBanana");
+            List<GoldenBananaPlacement.Candidate> candidates =
+                new List<GoldenBananaPlacement.Candidate>();
+
+            Climbable[] climbables = root.GetComponentsInChildren<Climbable>(true);
+            for (int i = 0; i < climbables.Length; i++)
+            {
+                Climbable climbable = climbables[i];
+                if (climbable == null)
+                {
+                    continue;
+                }
+
+                Vector3 position = GoldenBananaPlacement.Behind(
+                    climbable.transform.position,
+                    climbable.transform.position,
+                    climbable.radius + 0.85f);
+                candidates.Add(new GoldenBananaPlacement.Candidate(
+                    GoldenBananaAnchorKind.ClimbRoute, ClampToPlayArea(position)));
+            }
+
+            HideSpot[] hideSpots = root.GetComponentsInChildren<HideSpot>(true);
+            for (int i = 0; i < hideSpots.Length; i++)
+            {
+                HideSpot spot = hideSpots[i];
+                if (spot == null)
+                {
+                    continue;
+                }
+
+                Vector3 position = GoldenBananaPlacement.Behind(
+                    spot.transform.position,
+                    spot.transform.position,
+                    spot.radius + 0.8f);
+                candidates.Add(new GoldenBananaPlacement.Candidate(
+                    GoldenBananaAnchorKind.HideSpot, ClampToPlayArea(position)));
+            }
+
+            Transform booth = FindDeep(root, "TicketBooth");
+            if (booth != null)
+            {
+                Vector3 position = GoldenBananaPlacement.Behind(
+                    booth.position, booth.forward, 1.95f);
+                candidates.Add(new GoldenBananaPlacement.Candidate(
+                    GoldenBananaAnchorKind.Booth, ClampToPlayArea(position)));
+            }
+
+            if (!GoldenBananaPlacement.TrySelect(definition.seed, candidates, out GoldenBananaPlacement.Candidate selected))
+            {
+                return;
+            }
+
+            GameObject prop = PropFactory.GoldenBananaPickup(
+                group.transform, "GoldenBananaPickup", selected.Position);
+            layout.GoldenBanana = prop.GetComponent<GoldenBanana>();
+            if (layout.GoldenBanana != null)
+            {
+                layout.GoldenBanana.Configure(Mathf.Max(0, definition.levelNumber - 1));
+            }
+        }
+
+        private static Vector3 ClampToPlayArea(Vector3 point)
+        {
+            point.x = Mathf.Clamp(point.x, -HalfSize + 2f, HalfSize - 2f);
+            point.z = Mathf.Clamp(point.z, -HalfSize + 2f, HalfSize - 2f);
+            return point;
+        }
+
+        private static Transform FindDeep(Transform root, string name)
+        {
+            Transform[] all = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i].name == name)
+                {
+                    return all[i];
+                }
+            }
+
+            return null;
         }
 
         private static void BuildRoutes(LevelDefinition definition, System.Random rng, LevelLayout layout)

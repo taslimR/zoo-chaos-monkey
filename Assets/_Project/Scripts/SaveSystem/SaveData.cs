@@ -10,7 +10,7 @@ namespace ZooChaos.SaveSystem
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentSchemaVersion = 3;
+        public const int CurrentSchemaVersion = 4;
         public const int DefaultLevelCount = 12;
 
         public int schemaVersion = CurrentSchemaVersion;
@@ -21,6 +21,7 @@ namespace ZooChaos.SaveSystem
 
         public int[] stars = new int[DefaultLevelCount];
         public int[] bestChaos = new int[DefaultLevelCount];
+        public bool[] goldenBananas = new bool[DefaultLevelCount];
 
         public string selectedSkin = "Classic";
         public List<string> ownedSkins = new List<string> { "Classic" };
@@ -45,6 +46,7 @@ namespace ZooChaos.SaveSystem
             levelCount = Math.Max(1, levelCount);
             stars = Resize(stars, levelCount);
             bestChaos = Resize(bestChaos, levelCount);
+            goldenBananas = Resize(goldenBananas, levelCount);
 
             if (ownedSkins == null)
             {
@@ -67,6 +69,22 @@ namespace ZooChaos.SaveSystem
             }
 
             int[] result = new int[size];
+            if (source != null)
+            {
+                Array.Copy(source, result, Math.Min(source.Length, size));
+            }
+
+            return result;
+        }
+
+        private static bool[] Resize(bool[] source, int size)
+        {
+            if (source != null && source.Length == size)
+            {
+                return source;
+            }
+
+            bool[] result = new bool[size];
             if (source != null)
             {
                 Array.Copy(source, result, Math.Min(source.Length, size));

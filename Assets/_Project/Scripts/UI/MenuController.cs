@@ -43,13 +43,16 @@ namespace ZooChaos.UI
 
         private TextMeshProUGUI _coinsText;
         private TextMeshProUGUI _starsText;
+        private TextMeshProUGUI _bananaText;
         private TextMeshProUGUI _playerText;
         private TextMeshProUGUI _toastText;
         private Image _xpFill;
 
         private readonly List<Button> _levelButtons = new List<Button>();
         private readonly List<TextMeshProUGUI> _levelLabels = new List<TextMeshProUGUI>();
+        private readonly List<TextMeshProUGUI> _levelRules = new List<TextMeshProUGUI>();
         private readonly List<Image[]> _levelStars = new List<Image[]>();
+        private readonly List<Image> _levelBananas = new List<Image>();
 
         private readonly List<Button> _shopButtons = new List<Button>();
         private readonly List<TextMeshProUGUI> _shopButtonLabels = new List<TextMeshProUGUI>();
@@ -213,12 +216,17 @@ namespace ZooChaos.UI
 
             Image progressCard = UIFactory.Panel(home, "ProgressCard", new Color(1f, 0.976f, 0.929f, 0.94f));
             UIFactory.Place(progressCard.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(40f, -276f), new Vector2(800f, 130f));
+                new Vector2(40f, -276f), new Vector2(800f, 170f));
 
             _starsText = UIFactory.Text(progressCard.transform, "Stars", "STARS 0/36", 28f, UIFactory.Ink,
                 TextAlignmentOptions.Left);
             UIFactory.Place(_starsText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(28f, -16f), new Vector2(400f, 34f));
+
+            _bananaText = UIFactory.Text(progressCard.transform, "GoldenBananas", "GOLDEN BANANAS 0/12",
+                24f, new Color(0.72f, 0.55f, 0.06f), TextAlignmentOptions.Left);
+            UIFactory.Place(_bananaText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -54f), new Vector2(500f, 30f));
 
             _playerText = UIFactory.Text(progressCard.transform, "PlayerLevel", "LEVEL 1", 28f, UIFactory.Muted,
                 TextAlignmentOptions.Right);
@@ -322,9 +330,28 @@ namespace ZooChaos.UI
                 Image background = button.GetComponent<Image>();
                 background.color = new Color(0.99f, 0.95f, 0.87f);
 
-                TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
+                TextMeshProUGUI label = UIFactory.Text(button.transform, "Label", string.Empty, 28f, UIFactory.Ink);
                 label.textWrappingMode = TextWrappingModes.Normal;
-                label.fontSize = 28f;
+                UIFactory.Place(label.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0f, -4f), new Vector2(252f, 56f));
+
+                // Golden Banana badge (hidden until collected)
+                Image banana = UIFactory.Panel(button.transform, "GoldenBananaBadge",
+                    new Color(1f, 0.82f, 0.16f));
+                UIFactory.Place(banana.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                    new Vector2(-36f, -28f), new Vector2(50f, 20f));
+                banana.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -26f);
+                Image bananaTip = UIFactory.CircleImage(banana.transform, "Tip",
+                    new Color(0.42f, 0.28f, 0.1f), 7f);
+                bananaTip.rectTransform.anchoredPosition = new Vector2(-22f, 0f);
+                banana.gameObject.SetActive(false);
+
+                TextMeshProUGUI rules = UIFactory.Text(button.transform, "StarRules", string.Empty,
+                    16f, UIFactory.Muted);
+                UIFactory.Place(rules.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0f, -58f), new Vector2(248f, 76f));
+                rules.textWrappingMode = TextWrappingModes.Normal;
+                rules.fontSize = 16f;
 
                 Image[] stars = new Image[3];
                 for (int s = 0; s < 3; s++)
@@ -337,7 +364,9 @@ namespace ZooChaos.UI
 
                 _levelButtons.Add(button);
                 _levelLabels.Add(label);
+                _levelRules.Add(rules);
                 _levelStars.Add(stars);
+                _levelBananas.Add(banana);
             }
         }
 
@@ -631,6 +660,7 @@ namespace ZooChaos.UI
             SaveData save = manager.Save;
             int levelCount = manager.Config.totalLevels;
             int totalStars = LevelProgress.TotalStars(save.stars);
+            int totalGoldenBananas = LevelProgress.TotalGoldenBananas(save.goldenBananas, levelCount);
 
             if (_coinsText != null)
             {
@@ -640,6 +670,11 @@ namespace ZooChaos.UI
             if (_starsText != null)
             {
                 _starsText.text = $"STARS {totalStars}/{LevelProgress.MaxStars(levelCount)}";
+            }
+
+            if (_bananaText != null)
+            {
+                _bananaText.text = $"GOLDEN BANANAS {totalGoldenBananas}/{levelCount}";
             }
 
             if (_playerText != null)
@@ -688,6 +723,20 @@ namespace ZooChaos.UI
                     _levelStars[i][s].color = s < stars
                         ? UIFactory.Yellow
                         : new Color(0.82f, 0.8f, 0.76f, 0.9f);
+                }
+
+                bool collected = save.goldenBananas != null && i < save.goldenBananas.Length && save.goldenBananas[i];
+                Image banana = _levelBananas[i];
+                if (banana != null)
+                {
+                    banana.gameObject.SetActive(collected);
+                    _levelBananas[i].gameObject.SetActive(collected);
+                }
+
+                TextMeshProUGUI rules = _levelRules[i];
+                if (rules != null && definition != null)
+                {
+                    rules.text = LevelProgress.StarRuleText(definition.star2Chaos, definition.star3Chaos);
                 }
             }
         }

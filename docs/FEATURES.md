@@ -30,8 +30,9 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 
 ## Save and settings
 
-- Versioned JSON profile (`schemaVersion 3`) with atomic temp-file replace and a
-  rolling `.bak` fallback.
+- Versioned JSON profile (`schemaVersion 4`) with atomic temp-file replace and a
+  rolling `.bak` fallback. Migration on load ensures legacy profiles have a
+  correctly-sized bool[] goldenBananas array.
 - Migration clamps legacy values; `EnsureShape` resizes per-level arrays and
   repairs the owned-skins list after content changes.
 - Persists coins, XP, unlocked levels, stars, best chaos, skins, audio toggles,
@@ -81,6 +82,22 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
   chained hop adds +25% chaos, draws a brief procedural arc from the source, and
   shows `CHAIN xN` in the HUD. Chains stop after two hops, never fire the same
   prop twice in one burst, and reset the burst set after 1 s.
+
+## Golden Banana Collectibles
+
+- A **Golden Banana** is hidden in every level, deterministically placed by
+  `LevelBuilder.BuildGoldenBanana` using the level's `seed` and candidate anchors
+  (climb-route end, hide-spot behind bush/barrel, or ticket booth).
+- Collect radius **1.2 m**. A sparkle burst of golden particles plays and a
+  short high-pitched "golden" jingle sounds when collected.
+- Toast **`"Golden Banana found!"`** and HUD `ShowGoldenBanana()` call.
+- The banana's save flag is stored in the profile via
+  `GameManager.CollectGoldenBanana(index)` and persisted immediately.
+- Menu level buttons show a **golden banana badge** in the top-left corner; the
+  header reads **`"Golden Bananas X/12"`**; the win panel shows the star rule
+  line **`"2 stars: chaos N - 3 stars: chaos M and never caught"**`.
+- SaveData schema version bumped to **4**; migration on load ensures legacy
+  profiles have a correctly-sized `bool[] goldenBananas` array.
 
 ## AI and stealth
 
