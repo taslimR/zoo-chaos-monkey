@@ -178,6 +178,26 @@ audio assets.
 - New `GameFeelTests` cover trauma accumulation/clamping, decay rate and
   non-negative floor, the quadratic shake curve, and chaos-intensity clamping.
 
+## Prank chain reactions
+
+- `PrankChainRunner` is added to the level root by `LevelController`. It listens
+  for `PrankEvents.PrankExecuted`; while it is resolving, chained events are
+  ignored so the reaction cannot recurse through the event bus.
+- On an external prank it records the source, starts a 0.2 s unscaled delay, and
+  selects up to two nearest `CanBePranked` props within 4.5 m. Each selected prop
+  is pranked with `ExecutePrank(originalPosition)`, enters its normal cooldown,
+  and contributes a +25% chaos bonus on top of its base award.
+- A chained prank may trigger one more hop; depth 2 is the cap. A per-burst
+  `HashSet<int>` of instance IDs prevents a prop firing twice, and the set plus
+  the chain counter reset after 1 s.
+- Each hop draws a short quadratic arc between source and target from
+  procedural emissive box segments, then destroys the arc after 0.45 s. The HUD
+  shows the cumulative `CHAIN xN` toast with the bonus percentage.
+- `PrankChainRules` holds the pure range/depth/duplicate selection logic.
+  `PrankChainTests` covers radius, depth cap, duplicate guard, and nearest-first
+  ordering; `PrankChainPlayModeTests` isolates two adjacent props and verifies
+  one press pranks both and awards more chaos than a single prank.
+
 ## How to play and first-run tour
 
 - The home screen has a **HOW TO PLAY** button that opens a one-screen guide:
@@ -197,8 +217,8 @@ audio assets.
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **116/116 passed** (added `GameFeelTests` for trauma and intensity maths) |
-| PlayMode tests | **14/14 passed** (unchanged; existing suites stay green) |
+| EditMode tests | **120/120 passed** (added `PrankChainTests` for range/depth/duplicates) |
+| PlayMode tests | **15/15 passed** (added a two-prop chain-reaction test) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
@@ -220,13 +240,14 @@ neck/shoulder/knee junctions; tail tube renders as one continuous curl.
 `VirtualJoystickTests` (pivot-centred stick maths and clamping),
 `GuidedTourTests` (first-run gating, step content, control coverage),
 `SettingsTests` (touch anchors per handedness, haptics gating, sensitivity maths),
-`GameFeelTests` (trauma accumulate/decay/clamp, shake curve, chaos intensity clamp).
+`GameFeelTests` (trauma accumulate/decay/clamp, shake curve, chaos intensity clamp),
+`PrankChainTests` (chain radius, depth cap, duplicate guard, nearest-first order).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
 first-run tour pause/skip, queued touch-button presses surviving the frame
-boundary, live left/right-handed HUD mirroring, and the cooldown ring on a
-resting prop.
+boundary, live left/right-handed HUD mirroring, the cooldown ring on a resting
+prop, and two isolated props chaining from one press with bonus chaos.
 
 ## Editor entry points
 

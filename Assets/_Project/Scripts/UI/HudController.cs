@@ -709,6 +709,21 @@ namespace ZooChaos.UI
         }
 
         /// <summary>
+        /// Announces a chain reaction in the HUD. Called once per hop with the
+        /// cumulative number of chained props.
+        /// </summary>
+        public void ShowChain(int length)
+        {
+            if (length <= 0)
+            {
+                return;
+            }
+
+            int bonusPercent = Mathf.RoundToInt(PrankChainRules.ChaosBonus * 100f);
+            ShowToast($"CHAIN x{length}  ·  +{bonusPercent}% chaos");
+        }
+
+        /// <summary>
         /// Spawns a short-lived popup in the HUD layer. The world position is
         /// kept so the label stays anchored to the prop while it rises.
         /// </summary>

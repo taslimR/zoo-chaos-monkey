@@ -204,6 +204,11 @@ namespace ZooChaos.Levels
             }
 
             Hud.Build(this);
+
+            if (GetComponent<PrankChainRunner>() == null)
+            {
+                gameObject.AddComponent<PrankChainRunner>();
+            }
         }
 
         private void SpawnNpcs()

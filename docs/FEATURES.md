@@ -76,6 +76,11 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
   the previous time scale (including when the level ends mid-freeze).
 - Impact audio varies by picking a short synthesized clip and pitch-shifting it
   with the combo chain, so repeated pranks do not sound identical.
+- Chain reactions: a prank spawns a `PrankChainRunner` (created by the level
+  root) that waits 0.2 s, then pranks up to two ready props within 4.5 m. Each
+  chained hop adds +25% chaos, draws a brief procedural arc from the source, and
+  shows `CHAIN xN` in the HUD. Chains stop after two hops, never fire the same
+  prop twice in one burst, and reset the burst set after 1 s.
 
 ## AI and stealth
 
