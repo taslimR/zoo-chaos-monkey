@@ -58,6 +58,18 @@ namespace ZooChaos.UI
         private bool _leftHanded;
         private bool _layoutBuilt;
 
+        private const float FloatingChaosLifetime = 0.8f;
+        private const float ComboPunchDuration = 0.3f;
+        private readonly List<FloatingChaos> _floatingChaos = new List<FloatingChaos>();
+        private float _comboPunch;
+
+        private sealed class FloatingChaos
+        {
+            public TextMeshProUGUI Text;
+            public Vector3 World;
+            public float Age;
+        }
+
         private struct ActionPlacement
         {
             public RectTransform Rect;
@@ -678,15 +690,106 @@ namespace ZooChaos.UI
             _bannerGroup.alpha = 1f;
         }
 
-        /// <summary>Shows a prank toast and refreshes the combo badge.</summary>
-        public void ShowPrank(PrankType type, float multiplier, int chaos)
+        /// <summary>
+        /// Shows a prank toast, spawns the world-anchored "+chaos" popup at the
+        /// pranked prop, and refreshes/punches the combo badge.
+        /// </summary>
+        public void ShowPrank(PrankType type, float multiplier, int chaos, Vector3 worldPosition)
         {
             ShowToast($"{Label(type)}  +{chaos} chaos");
+            SpawnFloatingChaos(chaos, multiplier, worldPosition);
+
             if (multiplier > 1.05f)
             {
                 _comboText.text = $"COMBO x{multiplier:0.00}";
                 _comboTimer = 2.2f;
                 _comboBackground.gameObject.SetActive(true);
+                _comboPunch = ComboPunchDuration;
+            }
+        }
+
+        /// <summary>
+        /// Spawns a short-lived popup in the HUD layer. The world position is
+        /// kept so the label stays anchored to the prop while it rises.
+        /// </summary>
+        private void SpawnFloatingChaos(int chaos, float multiplier, Vector3 worldPosition)
+        {
+            if (_safe == null)
+            {
+                return;
+            }
+
+            string label = multiplier > 1.05f
+                ? $"+{chaos} x{multiplier:0.##}"
+                : $"+{chaos}";
+
+            TextMeshProUGUI text = UIFactory.Text(_safe, "ChaosPopup", label, 44f, UIFactory.Yellow);
+            text.fontStyle = FontStyles.Bold;
+            text.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+            text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            text.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            text.rectTransform.sizeDelta = new Vector2(360f, 74f);
+            text.gameObject.AddComponent<Outline>().effectColor = new Color(0.08f, 0.05f, 0f, 0.8f);
+
+            FloatingChaos item = new FloatingChaos { Text = text, World = worldPosition, Age = 0f };
+            _floatingChaos.Add(item);
+            PositionFloatingChaos(item);
+        }
+
+        private void PositionFloatingChaos(FloatingChaos item)
+        {
+            Camera camera = ThirdPersonCamera.Instance != null
+                ? ThirdPersonCamera.Instance.Camera
+                : Camera.main;
+
+            if (camera == null || item.Text == null)
+            {
+                return;
+            }
+
+            Vector3 world = item.World + Vector3.up * (0.45f + item.Age * 1.7f);
+            Vector3 screen = camera.WorldToScreenPoint(world);
+            if (screen.z <= 0f)
+            {
+                item.Text.gameObject.SetActive(false);
+                return;
+            }
+
+            item.Text.gameObject.SetActive(true);
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _safe, screen, null, out Vector2 local))
+            {
+                item.Text.rectTransform.anchoredPosition = local;
+            }
+        }
+
+        private void UpdateFloatingChaos(float deltaTime)
+        {
+            for (int i = _floatingChaos.Count - 1; i >= 0; i--)
+            {
+                FloatingChaos item = _floatingChaos[i];
+                item.Age += deltaTime;
+
+                if (item.Text == null || item.Age >= FloatingChaosLifetime)
+                {
+                    if (item.Text != null)
+                    {
+                        Destroy(item.Text.gameObject);
+                    }
+
+                    _floatingChaos.RemoveAt(i);
+                    continue;
+                }
+
+                float t = item.Age / FloatingChaosLifetime;
+                Color color = item.Text.color;
+                float alpha = t < 0.55f ? 1f : 1f - (t - 0.55f) / 0.45f;
+                item.Text.color = new Color(color.r, color.g, color.b, Mathf.Clamp01(alpha));
+
+                float pop = t < 0.2f ? Mathf.Lerp(1.35f, 1f, t / 0.2f) : 1f;
+                item.Text.rectTransform.localScale = Vector3.one * pop;
+
+                PositionFloatingChaos(item);
             }
         }
 
@@ -831,14 +934,26 @@ namespace ZooChaos.UI
                 _comboTimer -= deltaTime;
                 if (_comboTimer <= 0f)
                 {
+                    _comboTimer = 0f;
+                    _comboPunch = 0f;
                     _comboBackground.gameObject.SetActive(false);
+                    _comboBackground.rectTransform.localScale = Vector3.one;
                 }
                 else
                 {
                     float pop = 1f + Mathf.Sin(Time.unscaledTime * 10f) * 0.03f * Mathf.Clamp01(_comboTimer);
-                    _comboBackground.rectTransform.localScale = Vector3.one * pop;
+                    float punch = 1f;
+                    if (_comboPunch > 0f)
+                    {
+                        _comboPunch = Mathf.Max(0f, _comboPunch - deltaTime);
+                        punch = 1f + Mathf.Sin((_comboPunch / ComboPunchDuration) * Mathf.PI) * 0.34f;
+                    }
+
+                    _comboBackground.rectTransform.localScale = Vector3.one * (pop * punch);
                 }
             }
+
+            UpdateFloatingChaos(deltaTime);
         }
 
         private void TogglePause()

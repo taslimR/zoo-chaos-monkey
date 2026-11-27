@@ -18,9 +18,20 @@ namespace ZooChaos.Audio
 
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
         private AudioSource _music;
+        private AudioSource _musicLayer;
         private AudioSource _sfx;
         private bool _musicEnabled = true;
         private bool _sfxEnabled = true;
+        private float _chaosIntensity;
+        private float _intensityMix;
+
+        private const float IntensityFadePerSecond = 1.6f;
+
+        /// <summary>Last requested chaos intensity, clamped to 0..1.</summary>
+        public float ChaosIntensity => _chaosIntensity;
+
+        /// <summary>Smoothed mix actually applied to the extra music layer.</summary>
+        public float IntensityMix => _intensityMix;
 
         private void Awake()
         {
@@ -41,11 +52,30 @@ namespace ZooChaos.Audio
             _music.playOnAwake = false;
             _music.volume = 0.16f;
 
+            _musicLayer = gameObject.AddComponent<AudioSource>();
+            _musicLayer.loop = true;
+            _musicLayer.playOnAwake = false;
+            _musicLayer.volume = 0f;
+
             _sfx = gameObject.AddComponent<AudioSource>();
             _sfx.playOnAwake = false;
             _sfx.volume = 0.7f;
 
             BuildClips();
+        }
+
+        private void Update()
+        {
+            // Unscaled so the layer keeps fading smoothly during hit-stop and
+            // pause menus instead of snapping with the game clock.
+            float target = _musicEnabled ? _chaosIntensity : 0f;
+            _intensityMix = Mathf.MoveTowards(_intensityMix, target,
+                IntensityFadePerSecond * Time.unscaledDeltaTime);
+
+            if (_musicLayer != null)
+            {
+                _musicLayer.volume = 0.2f * _intensityMix;
+            }
         }
 
         private void Start()
@@ -75,11 +105,33 @@ namespace ZooChaos.Audio
             if (!enabled)
             {
                 _music.Stop();
+                _musicLayer.Stop();
             }
             else if (!_music.isPlaying)
             {
                 PlayMusic();
             }
+        }
+
+        /// <summary>
+        /// Sets how chaotic the soundtrack should feel (0 = quiet baseline,
+        /// 1 = full percussion and bright arpeggio). The mix is faded in
+        /// <see cref="Update"/> so callers can push the value every frame.
+        /// </summary>
+        public void SetChaosIntensity(float intensity)
+        {
+            _chaosIntensity = ClampIntensity(intensity);
+        }
+
+        /// <summary>Clamps an intensity value into the supported 0..1 range.</summary>
+        public static float ClampIntensity(float intensity)
+        {
+            if (float.IsNaN(intensity))
+            {
+                return 0f;
+            }
+
+            return Mathf.Clamp01(intensity);
         }
 
         public void PlayMusic()
@@ -98,6 +150,15 @@ namespace ZooChaos.Audio
             if (!_music.isPlaying)
             {
                 _music.Play();
+            }
+
+            if (_musicLayer != null && _clips.TryGetValue("music_intensity", out AudioClip layer))
+            {
+                _musicLayer.clip = layer;
+                if (!_musicLayer.isPlaying)
+                {
+                    _musicLayer.Play();
+                }
             }
         }
 
@@ -128,6 +189,7 @@ namespace ZooChaos.Audio
             _clips["lose"] = Arpeggio("lose", new[] { 392f, 330f, 262f, 196f }, 0.18f, 0.3f);
             _clips["monkey"] = Arpeggio("monkey", new[] { 880f, 1120f, 940f }, 0.09f, 0.22f);
             _clips["music"] = BuildMusic();
+            _clips["music_intensity"] = BuildIntensityLayer();
         }
 
         private enum Wave
@@ -248,6 +310,49 @@ namespace ZooChaos.Audio
             }
 
             return CreateClip("music", data);
+        }
+
+        /// <summary>
+        /// Extra layer that fades in with chaos: a four-on-the-floor kick, fast
+        /// hat ticks, and an octave-up arpeggio. It uses the same tempo and
+        /// length as <see cref="BuildMusic"/> so the loops stay locked.
+        /// </summary>
+        private static AudioClip BuildIntensityLayer()
+        {
+            const float bpm = 112f;
+            const int bars = 8;
+            float beat = 60f / bpm;
+            int samples = Mathf.RoundToInt(beat * 4f * bars * SampleRate);
+            float[] data = new float[samples];
+
+            float[] arp = { 1046.5f, 1318.51f, 1567.98f, 1318.51f, 1174.66f, 1396.91f, 1760f, 1396.91f };
+            int kickStep = Mathf.RoundToInt(beat * SampleRate);
+            int hatStep = Mathf.RoundToInt(beat * 0.5f * SampleRate);
+            int arpStep = Mathf.RoundToInt(beat * 0.5f * SampleRate);
+
+            for (int i = 0; i < samples; i++)
+            {
+                int kickIndex = i / kickStep;
+                float kickT = (i % kickStep) / (float)kickStep;
+                float kickFrequency = Mathf.Lerp(120f, 48f, kickT);
+                float kickPhase = kickIndex * beat * kickFrequency;
+                kickPhase -= Mathf.Floor(kickPhase);
+                float kick = Mathf.Sin(kickPhase * Mathf.PI * 2f) * Mathf.Exp(-kickT * 9f) * 0.34f;
+
+                int hatIn = i % hatStep;
+                float hatT = hatIn / (float)hatStep;
+                float hat = Random.Range(-1f, 1f) * Mathf.Exp(-hatT * 32f) * 0.1f;
+
+                int arpIn = i % arpStep;
+                float arpT = arpIn / (float)arpStep;
+                float arpPhase = (i / (float)SampleRate) * arp[(i / arpStep) % arp.Length];
+                arpPhase -= Mathf.Floor(arpPhase);
+                float arpSample = Mathf.Sin(arpPhase * Mathf.PI * 2f) * Mathf.Pow(1f - arpT, 3f) * 0.14f;
+
+                data[i] = kick + hat + arpSample;
+            }
+
+            return CreateClip("music_intensity", data);
         }
 
         private static AudioClip CreateClip(string name, float[] data)

@@ -140,13 +140,43 @@ regression tests.
   setting changes mid-level. The stick and hidden label close with one corner,
   the action buttons with the other.
 - **Reduce motion** is a new persisted setting (`schemaVersion 3`, migrated to
-  `false` for older profiles) that will gate camera shake and other animated
-  feedback.
+  `false` for older profiles) that removes camera shake while leaving the HUD
+  feedback readable.
 - Cooling-down prank props now show a rotating dashed ring at their base; the
   shape, not the colour, is the cue. The pulse stops when reduce motion is on.
 - New coverage: `SettingsTests` (anchor maths, haptics gating, sensitivity
   clamping), two `SaveServiceTests` migration/clamp cases, and a PlayMode test
   that flips handedness and asserts the live HUD anchors.
+
+## Procedural game feel
+
+Everything in this pass is generated at runtime; there are no imported art or
+audio assets.
+
+- **Camera trauma.** `ThirdPersonCamera.AddTrauma` accumulates up to 1, drains at
+  1.6/s, and applies a quadratic-strength Perlin yaw/pitch/roll plus sway after
+  the normal camera solve in `LateUpdate`. Pranks add a small hit, catches and
+  losses a larger one, and wins a medium one. The entire effect is skipped (and
+  any queued trauma cleared) when reduce motion is on.
+- **Combo hit-stop.** Pranks at `Combo.Multiplier >= 2` freeze time for 60 ms
+  using `WaitForSecondsRealtime`. The freeze only starts while the game state is
+  `Playing` and never overrides a pause or level end; `CancelHitStop` restores the
+  captured time scale on finish, disable, or destruction.
+- **World-anchored chaos popup.** `HudController.ShowPrank` now receives the
+  pranked world position and spawns `+24` / `+24 x2` text under the safe area. It
+  is projected through the game camera each frame, rises, pops in, and fades over
+  0.8 s using unscaled time. The combo badge scale-punches when the chain grows.
+- **Adaptive music.** `AudioManager.SetChaosIntensity` drives a second looping
+  source built from the same 8-bar/112 BPM grid: kick, fast hats, and a brighter
+  octave-up arpeggio. The mix is smoothed with `Mathf.MoveTowards` on unscaled
+  delta time, so it swells with the chaos meter and falls back to the calm loop
+  when chaos decays. `LevelController` feeds `Chaos.Normalized` every frame and
+  resets the layer on finish/disable.
+- **Impact variation.** Each prank also plays one of the existing short clips
+  (`pop`, `click`, `whoopee`) with a chain-scaled random pitch; no new audio files
+  are involved.
+- New `GameFeelTests` cover trauma accumulation/clamping, decay rate and
+  non-negative floor, the quadratic shake curve, and chaos-intensity clamping.
 
 ## How to play and first-run tour
 
@@ -167,8 +197,8 @@ regression tests.
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **110/110 passed** (added `SettingsTests` + save-migration coverage) |
-| PlayMode tests | **14/14 passed** (added live left-handed layout coverage) |
+| EditMode tests | **116/116 passed** (added `GameFeelTests` for trauma and intensity maths) |
+| PlayMode tests | **14/14 passed** (unchanged; existing suites stay green) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
@@ -189,7 +219,8 @@ neck/shoulder/knee junctions; tail tube renders as one continuous curl.
 `ShapeKitTests` (mesh bounds, caching, regeneration, normals, winding, limbs),
 `VirtualJoystickTests` (pivot-centred stick maths and clamping),
 `GuidedTourTests` (first-run gating, step content, control coverage),
-`SettingsTests` (touch anchors per handedness, haptics gating, sensitivity maths).
+`SettingsTests` (touch anchors per handedness, haptics gating, sensitivity maths),
+`GameFeelTests` (trauma accumulate/decay/clamp, shake curve, chaos intensity clamp).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,

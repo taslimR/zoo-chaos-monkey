@@ -27,6 +27,12 @@ namespace ZooChaos.Player
         private Vector3 _menuCenter;
         private bool _menuMode;
         private Vector3 _smoothVelocity;
+        private float _trauma;
+
+        /// <summary>How quickly camera trauma drains per second.</summary>
+        public const float TraumaDecayPerSecond = 1.6f;
+
+        public float Trauma => _trauma;
 
         private void Awake()
         {
@@ -103,6 +109,36 @@ namespace ZooChaos.Player
             return manager != null && manager.Save != null ? manager.Save.sensitivity : 1f;
         }
 
+        /// <summary>
+        /// Adds camera trauma in the 0..1 range. Shake strength is quadratic so
+        /// small hits stay subtle while combo hits really rattle the frame.
+        /// </summary>
+        public void AddTrauma(float amount)
+        {
+            _trauma = AccumulateTrauma(_trauma, amount);
+        }
+
+        /// <summary>Pure accumulation helper, clamped to a full shake at 1.</summary>
+        public static float AccumulateTrauma(float current, float amount)
+        {
+            return Mathf.Clamp01(Mathf.Max(0f, current) + Mathf.Max(0f, amount));
+        }
+
+        /// <summary>Drains trauma and never returns a negative value.</summary>
+        public static float DecayTrauma(float current, float deltaTime, float decayPerSecond = TraumaDecayPerSecond)
+        {
+            float remaining = Mathf.Max(0f, current);
+            float drain = Mathf.Max(0f, deltaTime) * Mathf.Max(0f, decayPerSecond);
+            return Mathf.Max(0f, remaining - drain);
+        }
+
+        /// <summary>Quadratic response curve applied to the trauma value.</summary>
+        public static float ShakeStrength(float trauma)
+        {
+            float clamped = Mathf.Clamp01(trauma);
+            return clamped * clamped;
+        }
+
         public void ApplyZone(ZonePalette palette)
         {
             _camera.clearFlags = CameraClearFlags.SolidColor;
@@ -150,6 +186,7 @@ namespace ZooChaos.Player
 
             if (_menuMode)
             {
+                _trauma = 0f;
                 _yaw += 4f * Time.unscaledDeltaTime;
                 Quaternion rotation = Quaternion.Euler(_pitch, _yaw, 0f);
                 Vector3 position = _menuCenter - rotation * Vector3.forward * 19f + Vector3.up * 7.5f;
@@ -177,6 +214,46 @@ namespace ZooChaos.Player
             float smoothing = 1f - Mathf.Exp(-12f * Time.deltaTime);
             transform.position = Vector3.Lerp(transform.position, resolved, smoothing);
             transform.rotation = Quaternion.LookRotation(pivot - transform.position, Vector3.up);
+
+            ApplyTrauma();
+        }
+
+        /// <summary>
+        /// Post-solve shake layered on top of the normal camera. The profile's
+        /// reduce-motion flag removes the effect entirely, including any trauma
+        /// that was queued before the setting was turned on.
+        /// </summary>
+        private void ApplyTrauma()
+        {
+            if (IsReduceMotion())
+            {
+                _trauma = 0f;
+                return;
+            }
+
+            _trauma = DecayTrauma(_trauma, Time.unscaledDeltaTime);
+            if (_trauma <= 0f)
+            {
+                return;
+            }
+
+            float strength = ShakeStrength(_trauma);
+            float time = Time.unscaledTime;
+
+            float yaw = (Mathf.PerlinNoise(time * 26f, 0.13f) * 2f - 1f) * 2.6f * strength;
+            float pitch = (Mathf.PerlinNoise(0.71f, time * 31f) * 2f - 1f) * 1.8f * strength;
+            float roll = (Mathf.PerlinNoise(time * 22f, 7.3f) * 2f - 1f) * 2.2f * strength;
+            transform.rotation *= Quaternion.Euler(pitch, yaw, roll);
+
+            float sway = (Mathf.PerlinNoise(time * 31f, 3.1f) * 2f - 1f) * 0.16f * strength;
+            float bob = (Mathf.PerlinNoise(4.7f, time * 29f) * 2f - 1f) * 0.12f * strength;
+            transform.position += transform.right * sway + transform.up * bob;
+        }
+
+        private static bool IsReduceMotion()
+        {
+            GameManager manager = GameManager.Instance;
+            return manager != null && manager.Save != null && manager.Save.reduceMotion;
         }
 
         private Vector3 Pivot()

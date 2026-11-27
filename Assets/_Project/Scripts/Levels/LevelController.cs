@@ -34,6 +34,13 @@ namespace ZooChaos.Levels
         private PrankTarget _focused;
         private float _caughtCooldown;
         private bool _built;
+        private Coroutine _hitStopRoutine;
+        private float _hitStopRestoreScale;
+
+        private const float HitStopSeconds = 0.06f;
+        private const float HitStopScale = 0.05f;
+
+        private static readonly string[] ImpactClips = { "pop", "click", "whoopee" };
 
         public int LevelIndex { get; private set; }
 
@@ -88,6 +95,8 @@ namespace ZooChaos.Levels
         private void OnDisable()
         {
             PrankEvents.PrankExecuted -= HandlePrank;
+            CancelHitStop();
+            AudioManager.Instance?.SetChaosIntensity(0f);
         }
 
         private void OnDestroy()
@@ -249,6 +258,8 @@ namespace ZooChaos.Levels
             Objective.SyncChaos(Chaos.Score);
             _caughtCooldown = Mathf.Max(0f, _caughtCooldown - deltaTime);
 
+            AudioManager.Instance?.SetChaosIntensity(Chaos.Normalized);
+
             UpdatePrompt(deltaTime);
 
             if (Objective.IsComplete)
@@ -314,7 +325,86 @@ namespace ZooChaos.Levels
             LevelCoins += coins;
 
             AudioManager.Instance?.Play("chaos", 0.5f, Mathf.Clamp(0.9f + Combo.Chain * 0.06f, 0.9f, 1.5f));
-            Hud?.ShowPrank(type, multiplier, gained);
+            PlayImpactVariation();
+
+            if (multiplier >= 2f)
+            {
+                BeginHitStop();
+            }
+
+            ThirdPersonCamera.Instance?.AddTrauma(0.26f + Mathf.Clamp01(gained / 80f) * 0.22f);
+            Hud?.ShowPrank(type, multiplier, gained, position);
+        }
+
+        /// <summary>
+        /// Reuses the short synthesized hits with a chain-scaled pitch so repeated
+        /// pranks do not sound identical.
+        /// </summary>
+        private void PlayImpactVariation()
+        {
+            string clip = ImpactClips[Random.Range(0, ImpactClips.Length)];
+            float pitch = Mathf.Clamp(0.95f + Combo.Chain * 0.07f + Random.Range(-0.06f, 0.06f), 0.6f, 1.55f);
+            AudioManager.Instance?.Play(clip, 0.3f, pitch);
+        }
+
+        /// <summary>
+        /// Freezes the action for a few unscaled milliseconds on strong combo
+        /// pranks. Ignored outside active play so pausing or ending a level can
+        /// never be overridden by the freeze.
+        /// </summary>
+        private void BeginHitStop()
+        {
+            if (IsOver || Time.timeScale <= 0f)
+            {
+                return;
+            }
+
+            GameManager manager = GameManager.Instance;
+            if (manager != null && manager.State != GameState.Playing)
+            {
+                return;
+            }
+
+            if (_hitStopRoutine != null)
+            {
+                CancelHitStop();
+            }
+
+            _hitStopRoutine = StartCoroutine(HitStopRoutine());
+        }
+
+        private IEnumerator HitStopRoutine()
+        {
+            float restore = Time.timeScale;
+            _hitStopRestoreScale = restore;
+            Time.timeScale = restore * HitStopScale;
+
+            yield return new WaitForSecondsRealtime(HitStopSeconds);
+
+            _hitStopRoutine = null;
+            GameManager manager = GameManager.Instance;
+            if (manager == null || manager.State == GameState.Playing)
+            {
+                Time.timeScale = _hitStopRestoreScale > 0f ? _hitStopRestoreScale : restore;
+            }
+
+            _hitStopRestoreScale = 0f;
+        }
+
+        /// <summary>Restores the timescale if a freeze is still in flight.</summary>
+        private void CancelHitStop()
+        {
+            if (_hitStopRoutine != null)
+            {
+                StopCoroutine(_hitStopRoutine);
+                _hitStopRoutine = null;
+            }
+
+            if (_hitStopRestoreScale > 0f)
+            {
+                Time.timeScale = _hitStopRestoreScale;
+                _hitStopRestoreScale = 0f;
+            }
         }
 
         /// <summary>Adds collected coins to the run and objectives.</summary>
@@ -351,6 +441,7 @@ namespace ZooChaos.Levels
             Hud?.ShowCaught($"{name} caught you! -1 heart");
             GameManager.Instance?.Toast($"{name} scolded you. Find a hiding spot!");
             AudioManager.Instance?.Play("scream", 0.6f, 0.9f);
+            ThirdPersonCamera.Instance?.AddTrauma(0.55f);
             Haptics.Heavy();
 
             if (Lives <= 0)
@@ -385,6 +476,8 @@ namespace ZooChaos.Levels
 
             IsOver = true;
             Combo.Reset();
+            CancelHitStop();
+            AudioManager.Instance?.SetChaosIntensity(0f);
 
             if (won)
             {
@@ -393,6 +486,7 @@ namespace ZooChaos.Levels
                 int reward = Definition.rewardCoins + LevelCoins;
                 GameManager.Instance?.CompleteLevel(stars, Chaos.Score, reward);
                 AudioManager.Instance?.Play("win", 0.75f);
+                ThirdPersonCamera.Instance?.AddTrauma(0.38f);
                 Haptics.Medium();
                 Hud?.ShowWin(stars, Chaos.Score, reward, CaughtCount);
             }
@@ -400,6 +494,7 @@ namespace ZooChaos.Levels
             {
                 GameManager.Instance?.FailLevel();
                 AudioManager.Instance?.Play("lose", 0.7f);
+                ThirdPersonCamera.Instance?.AddTrauma(0.5f);
                 Haptics.Heavy();
                 Hud?.ShowLose(Chaos.Score, ObjectiveProgressText());
             }

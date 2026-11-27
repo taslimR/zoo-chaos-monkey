@@ -30,7 +30,7 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 
 ## Save and settings
 
-- Versioned JSON profile (`schemaVersion 2`) with atomic temp-file replace and a
+- Versioned JSON profile (`schemaVersion 3`) with atomic temp-file replace and a
   rolling `.bak` fallback.
 - Migration clamps legacy values; `EnsureShape` resizes per-level arrays and
   repairs the owned-skins list after content changes.
@@ -52,6 +52,10 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
   and platform are checked before every pulse.
 - Custom third-person camera: orbit, collision pull-in, snap-on-respawn, plus a
   diorama mode used behind the main menu.
+- Procedural trauma shake: pranks, catches, wins, and losses add 0..1 trauma that
+  drains at 1.6/s and drives a quadratic-strength Perlin yaw/pitch/roll plus
+  positional sway in `LateUpdate`. The whole effect is skipped when reduce motion
+  is on.
 
 ## Pranks
 
@@ -67,6 +71,11 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 - Pranks propagate to NPCs through `NpcController.NotifyPrank`: close NPCs react,
   farther ones hear the noise and investigate.
 - Each prank awards coins and feeds level objectives and the combo toast.
+- Combo pranks (multiplier ≥ 2) trigger a 60 ms hit-stop on unscaled time; the
+  freeze is only started while `GameManager.State == Playing` and always restores
+  the previous time scale (including when the level ends mid-freeze).
+- Impact audio varies by picking a short synthesized clip and pitch-shifting it
+  with the combo chain, so repeated pranks do not sound identical.
 
 ## AI and stealth
 
@@ -120,6 +129,8 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 - HUD: mission card, chaos meter, timer, lives, coin counter, combo badge, prank
   toast, contextual prompt (hidden when no target), pause/win/lose panels, and
   safe-area-aware touch buttons.
+- Prank feedback: a world-anchored `+24` / `+24 x2` label rises from the prop and
+  fades over 0.8 s, and the combo badge scale-punches whenever the chain grows.
 - All UI is built at runtime by `UIFactory` with procedural sprites, so no prefab
   YAML is hand-authored.
 
@@ -127,6 +138,9 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 
 - `AudioManager` synthesizes all clips (click, jump, coin, prank, chaos, splash,
   slip, scream, whoopee, pop, win, lose, monkey jingle, looping music) at runtime.
+- Adaptive music: `SetChaosIntensity(0..1)` crossfades a second synchronized loop
+  with a four-on-the-floor kick, fast hats, and an octave-up arpeggio as the chaos
+  meter fills, and fades back to the calm baseline as chaos decays.
 - `ShapeKit` is a cached procedural mesh kit: rounded boxes, lathed vessels,
   tapered limbs, smooth spheres, noisy foliage blobs, cones, and discs. Meshes are
   generated once per shape/size and reused so SRP batching stays effective.
