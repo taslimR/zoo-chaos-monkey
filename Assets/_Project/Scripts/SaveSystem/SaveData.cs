@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ZooChaos.Levels;
 
 namespace ZooChaos.SaveSystem
 {
@@ -10,7 +11,7 @@ namespace ZooChaos.SaveSystem
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
         public const int DefaultLevelCount = 12;
 
         public int schemaVersion = CurrentSchemaVersion;
@@ -22,6 +23,7 @@ namespace ZooChaos.SaveSystem
         public int[] stars = new int[DefaultLevelCount];
         public int[] bestChaos = new int[DefaultLevelCount];
         public bool[] goldenBananas = new bool[DefaultLevelCount];
+        public int[] upgradeLevels = new int[UpgradeCatalog.Count];
 
         public string selectedSkin = "Classic";
         public List<string> ownedSkins = new List<string> { "Classic" };
@@ -47,6 +49,11 @@ namespace ZooChaos.SaveSystem
             stars = Resize(stars, levelCount);
             bestChaos = Resize(bestChaos, levelCount);
             goldenBananas = Resize(goldenBananas, levelCount);
+            upgradeLevels = Resize(upgradeLevels, UpgradeCatalog.Count);
+            for (int i = 0; i < upgradeLevels.Length; i++)
+            {
+                upgradeLevels[i] = Math.Max(0, Math.Min(UpgradeCatalog.MaxTier, upgradeLevels[i]));
+            }
 
             if (ownedSkins == null)
             {

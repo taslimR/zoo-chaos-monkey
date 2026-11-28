@@ -43,6 +43,7 @@ namespace ZooChaos.Player
         private Vector3 _spawnPoint;
         private float _defaultHeight;
         private Vector3 _defaultCenter;
+        private float _sneakVisibilityMultiplier = 1f;
 
         public PlayerConfig Config => _config;
 
@@ -52,7 +53,7 @@ namespace ZooChaos.Player
 
         public bool IsStunned => _stunTimer > 0f;
 
-        public float Visibility => _hidden ? 0f : (_crouching ? 0.5f : 1f);
+        public float Visibility => _hidden ? 0f : (_crouching ? 0.5f * _sneakVisibilityMultiplier : 1f);
 
         public Vector3 Position => transform.position;
 
@@ -486,7 +487,7 @@ namespace ZooChaos.Player
 
         private void Throw()
         {
-            _throwCooldown = 0.35f;
+            _throwCooldown = Mathf.Max(0.05f, _config.throwCooldown);
             Vector3 direction = _cameraTransform != null ? _cameraTransform.forward : transform.forward;
             Vector3 origin = transform.position + Vector3.up * 1.2f + direction * 0.4f;
             Throwable.Spawn(origin, direction, _config.throwForce, PrankType.WaterSplash,
@@ -558,6 +559,15 @@ namespace ZooChaos.Player
         public void SetCheckpoint(Vector3 position)
         {
             _spawnPoint = position;
+        }
+
+        /// <summary>
+        /// Scales how visible a crouching monkey is to keepers. Level setup sets
+        /// this from the Sneak Detection upgrade.
+        /// </summary>
+        public void SetSneakVisibilityMultiplier(float multiplier)
+        {
+            _sneakVisibilityMultiplier = Mathf.Clamp(multiplier, 0.1f, 1f);
         }
     }
 }

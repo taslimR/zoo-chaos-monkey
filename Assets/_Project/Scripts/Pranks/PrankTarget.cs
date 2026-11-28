@@ -30,6 +30,12 @@ namespace ZooChaos.Pranks
         private GameObject _marker;
         private GameObject _restRing;
 
+        /// <summary>
+        /// Multiplier applied to every prop cooldown. LevelController sets this
+        /// from the Prank Cooldown upgrade; 1 is the unmodified design value.
+        /// </summary>
+        public static float CooldownScale { get; set; } = 1f;
+
         /// <summary>Display name for the HUD toast line.</summary>
         public string DisplayName => _displayName;
 
@@ -38,6 +44,16 @@ namespace ZooChaos.Pranks
         public NpcReactionType Reaction => _reaction;
 
         public bool CanBePranked => Time.time >= _readyAt;
+
+        /// <summary>Design cooldown before upgrade scaling.</summary>
+        public float BaseCooldownSeconds => _cooldownSeconds;
+
+        /// <summary>Cooldown this prop will enter with the current upgrade scale.</summary>
+        public float EffectiveCooldownSeconds =>
+            _cooldownSeconds * Mathf.Clamp(CooldownScale, 0.1f, 1f);
+
+        /// <summary>Seconds left before the prop can be pranked again.</summary>
+        public float CooldownRemaining => Mathf.Max(0f, _readyAt - Time.time);
 
         public PrankType PrankType => _type;
 
@@ -172,7 +188,7 @@ namespace ZooChaos.Pranks
                 return false;
             }
 
-            _readyAt = Time.time + _cooldownSeconds;
+            _readyAt = Time.time + EffectiveCooldownSeconds;
 
             Vector3 direction = transform.position - from;
             direction.y = 0f;
@@ -268,6 +284,7 @@ namespace ZooChaos.Pranks
         public static void ClearRegistry()
         {
             Registry.Clear();
+            CooldownScale = 1f;
         }
 
         private static string ReactionLine(NpcReactionType reaction)

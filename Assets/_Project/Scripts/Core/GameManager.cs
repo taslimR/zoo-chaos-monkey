@@ -265,6 +265,39 @@ namespace ZooChaos.Core
             return !alreadyFound;
         }
 
+        /// <summary>
+        /// Buys the next tier of a permanent upgrade after checking the max tier,
+        /// player-level gate, and coin cost. Saves immediately on success.
+        /// </summary>
+        public bool BuyUpgrade(string id)
+        {
+            if (Config == null || !UpgradeCatalog.TryGet(id, out UpgradeDefinition definition))
+            {
+                return false;
+            }
+
+            Save.EnsureShape(Config.totalLevels);
+            int index = UpgradeCatalog.IndexOf(definition.Id);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            int tier = UpgradeCatalog.GetTier(Save.upgradeLevels, index);
+            int playerLevel = LevelProgress.PlayerLevel(Save.xp);
+            if (!UpgradeCatalog.CanBuy(index, tier, playerLevel, Save.coins, out _))
+            {
+                return false;
+            }
+
+            int cost = UpgradeCatalog.CostForTier(tier + 1);
+            Save.coins -= cost;
+            Save.upgradeLevels[index] = tier + 1;
+            CoinsChanged?.Invoke(Save.coins);
+            SaveNow();
+            return true;
+        }
+
         /// <summary>Spends coins if affordable. Returns false without changing state otherwise.</summary>
         public bool SpendCoins(int amount)
         {

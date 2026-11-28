@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using UnityEngine;
 using ZooChaos.Core;
+using ZooChaos.Levels;
 
 namespace ZooChaos.SaveSystem
 {
@@ -150,6 +151,13 @@ namespace ZooChaos.SaveSystem
                 // Golden bananas are new in v4. EnsureShape sizes the array;
                 // this only makes sure a legacy profile never carries a null list.
                 data.goldenBananas = data.goldenBananas ?? new bool[SaveData.DefaultLevelCount];
+            }
+
+            if (data.schemaVersion < 5)
+            {
+                // Permanent upgrades are new in v5. EnsureShape sizes and clamps
+                // the array; this only protects against a null list.
+                data.upgradeLevels = data.upgradeLevels ?? new int[UpgradeCatalog.Count];
             }
 
             data.sensitivity = Mathf.Clamp(data.sensitivity <= 0f ? 1f : data.sensitivity, 0.5f, 1.55f);

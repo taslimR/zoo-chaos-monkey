@@ -30,14 +30,16 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 
 ## Save and settings
 
-- Versioned JSON profile (`schemaVersion 4`) with atomic temp-file replace and a
+- Versioned JSON profile (`schemaVersion 5`) with atomic temp-file replace and a
   rolling `.bak` fallback. Migration on load ensures legacy profiles have a
-  correctly-sized bool[] goldenBananas array.
-- Migration clamps legacy values; `EnsureShape` resizes per-level arrays and
-  repairs the owned-skins list after content changes.
-- Persists coins, XP, unlocked levels, stars, best chaos, skins, audio toggles,
-  haptics, touch layout, handedness, sensitivity, quality, reduce motion,
-  tutorial and ad flags.
+  correctly-sized `bool[] goldenBananas` array and a clamped `int[] upgradeLevels`
+  array.
+- Migration clamps legacy values; `EnsureShape` resizes per-level arrays, clamps
+  each upgrade tier to 0..3, and repairs the owned-skins list after content
+  changes.
+- Persists coins, XP, unlocked levels, stars, best chaos, Golden Bananas,
+  permanent upgrade tiers, skins, audio toggles, haptics, touch layout,
+  handedness, sensitivity, quality, reduce motion, tutorial and ad flags.
 - Settings apply live: camera sensitivity scales look input each frame, the HUD
   mirrors its touch clusters when handedness changes, and vibration is gated by
   the profile and platform.
@@ -45,7 +47,8 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 ## Player
 
 - Camera-relative locomotion with acceleration and turn smoothing.
-- Sprint, crouch (half visibility), jump with coyote time and jump buffering.
+- Sprint, crouch (half visibility before upgrades), jump with coyote time and
+  jump buffering.
 - Climbing (`Climbable`) and a timed swing across `SwingPoint` gaps.
 - Hiding (`HideSpot`) makes the monkey undetectable while inside.
 - Stun on catch, respawn at the last checkpoint, coin magnet, throwable props.
@@ -97,8 +100,40 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
   header reads **`"GOLDEN BANANAS X/12"`**. Each level button and the win
   panel show the explicit star rule line
   **`"2 stars: chaos N - 3 stars: chaos M and never caught"`**.
-- SaveData schema version bumped to **4**; migration on load ensures legacy
-  profiles have a correctly-sized `bool[] goldenBananas` array.
+- Golden Banana flags live in `bool[] goldenBananas`; migration gives legacy
+  profiles a correctly-sized array (the flag arrived in schema 4, and the current
+  profile schema is 5).
+
+## Permanent Upgrade Shop
+
+- The shop has **SKINS** and **UPGRADES** tabs. Upgrade cards show three tier
+  pips, the current effect, the next coin cost, the player-level gate, and a
+  clear lock reason such as **`"Reach player level 3"`** or
+  **`"Need 50 more coins"`**. Buying refreshes the card, coin chip, and header
+  immediately.
+- Six permanent upgrades, each with three tiers costing **200 / 450 / 900**
+  coins and unlocking at player levels **1 / 3 / 5** (`LevelProgress.PlayerLevel`,
+  500 XP per level):
+
+  | Upgrade | Per-tier effect |
+  | --- | --- |
+  | Combo Window | +0.5 s combo window |
+  | Prank Cooldown | -10% prop cooldown |
+  | Coin Magnet | +0.5 m pickup radius |
+  | Throw Cooldown | -15% throw cooldown |
+  | Sneak Detection | -10% crouched visibility |
+  | Extra Life | +1 starting life at tier 2 |
+
+- `GameManager.BuyUpgrade(id)` validates the max tier, player level, and coin
+  cost, then deducts coins, increments `SaveData.upgradeLevels`, and saves
+  immediately.
+- `LevelController.BuildWorld` applies the purchased tiers to runtime copies of
+  the shared config, so bonuses never leak into the project's `PlayerConfig`
+  asset: combo window, coin magnet radius, throw cooldown, a global
+  `PrankTarget.CooldownScale`, crouched visibility, and starting lives.
+- SaveData schema version bumped to **5**; migration gives legacy profiles a
+  zeroed `int[] upgradeLevels` sized to the catalogue, and `EnsureShape` clamps
+  every saved tier to the valid range.
 
 ## AI and stealth
 
@@ -147,8 +182,9 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 
 - Main menu with animated diorama, Play, Levels, Shop, Settings, Quit, coin chip,
   star progress, and rewarded-ad stub.
-- Level select grid with lock/stars; shop with skin cards and coin spending;
-  settings with audio, haptics, sensitivity, handedness, quality, and reset.
+- Level select grid with lock/stars; shop with SKINS / UPGRADES tabs, skin cards,
+  and permanent upgrade cards; settings with audio, haptics, sensitivity,
+  handedness, quality, and reset.
 - HUD: mission card, chaos meter, timer, lives, coin counter, combo badge, prank
   toast, contextual prompt (hidden when no target), pause/win/lose panels, and
   safe-area-aware touch buttons.

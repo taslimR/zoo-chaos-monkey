@@ -7,6 +7,7 @@ using ZooChaos.Audio;
 using ZooChaos.Core;
 using ZooChaos.Player;
 using ZooChaos.Pranks;
+using ZooChaos.SaveSystem;
 using ZooChaos.UI;
 using ZooChaos.Utils;
 
@@ -34,6 +35,7 @@ namespace ZooChaos.Levels
         private PrankTarget _focused;
         private float _caughtCooldown;
         private bool _built;
+        private bool _ownsPlayerConfig;
         private Coroutine _hitStopRoutine;
         private float _hitStopRestoreScale;
 
@@ -105,6 +107,12 @@ namespace ZooChaos.Levels
             {
                 Instance = null;
             }
+
+            if (_ownsPlayerConfig && _playerConfig != null)
+            {
+                Destroy(_playerConfig);
+                _playerConfig = null;
+            }
         }
 
         private void Start()
@@ -158,7 +166,37 @@ namespace ZooChaos.Levels
 
             _built = true;
 
-            _playerConfig = GameSystems.LoadPlayerConfig();
+            // Copy the shared asset so upgrade bonuses never leak into the next
+            // level or back into the project's PlayerConfig resource.
+            PlayerConfig sharedConfig = GameSystems.LoadPlayerConfig();
+            _playerConfig = sharedConfig != null
+                ? Instantiate(sharedConfig)
+                : ScriptableObject.CreateInstance<PlayerConfig>();
+            _playerConfig.name = "PlayerConfig (runtime)";
+            _ownsPlayerConfig = true;
+
+            SaveData save = GameManager.Instance != null ? GameManager.Instance.Save : null;
+            int comboWindowTier = UpgradeCatalog.GetTier(
+                save != null ? save.upgradeLevels : null, UpgradeKind.ComboWindow);
+            int prankCooldownTier = UpgradeCatalog.GetTier(
+                save != null ? save.upgradeLevels : null, UpgradeKind.PrankCooldown);
+            int coinMagnetTier = UpgradeCatalog.GetTier(
+                save != null ? save.upgradeLevels : null, UpgradeKind.CoinMagnet);
+            int throwCooldownTier = UpgradeCatalog.GetTier(
+                save != null ? save.upgradeLevels : null, UpgradeKind.ThrowCooldown);
+            int sneakDetectionTier = UpgradeCatalog.GetTier(
+                save != null ? save.upgradeLevels : null, UpgradeKind.SneakDetection);
+            int extraLifeTier = UpgradeCatalog.GetTier(
+                save != null ? save.upgradeLevels : null, UpgradeKind.ExtraLife);
+
+            _playerConfig.coinMagnetRange += UpgradeCatalog.CoinMagnetBonus(coinMagnetTier);
+            float baseThrowCooldown = _playerConfig.throwCooldown > 0.01f
+                ? _playerConfig.throwCooldown
+                : 0.35f;
+            _playerConfig.throwCooldown = Mathf.Max(0.05f,
+                baseThrowCooldown * UpgradeCatalog.ThrowCooldownMultiplier(throwCooldownTier));
+            PrankTarget.CooldownScale = UpgradeCatalog.PrankCooldownMultiplier(prankCooldownTier);
+
             _aiConfig = Resources.Load<AIConfig>("ZooChaos/AIConfig");
             if (_aiConfig == null)
             {
@@ -179,6 +217,8 @@ namespace ZooChaos.Levels
 
             Player = MonkeyFactory.Create(transform, _layout.PlayerSpawn, _playerConfig);
             Player.SetCheckpoint(_layout.Checkpoint);
+            Player.SetSneakVisibilityMultiplier(
+                UpgradeCatalog.SneakDetectionMultiplier(sneakDetectionTier));
 
             SpawnNpcs();
 
@@ -189,14 +229,14 @@ namespace ZooChaos.Levels
             }
 
             GameConfig config = GameManager.Instance != null ? GameManager.Instance.Config : GameConfig.CreateDefault();
-            Lives = Mathf.Max(1, _lives);
+            Lives = Mathf.Max(1, _lives + UpgradeCatalog.BonusLives(extraLifeTier));
             MaxLives = Lives;
             // Brief grace so the opening banner is not interrupted by a catch.
             _caughtCooldown = 3f;
             TimeLeft = Mathf.Max(20f, Definition.timeLimitSeconds);
             Chaos.Reset(Mathf.Max(Definition.star3Chaos, Definition.requiredChaos));
             Objective.Setup(Definition);
-            Combo.Window = config.comboWindowSeconds;
+            Combo.Window = config.comboWindowSeconds + UpgradeCatalog.ComboWindowBonus(comboWindowTier);
             Combo.Step = config.comboMultiplierStep;
             Combo.MaxMultiplier = config.maxComboMultiplier;
             Chaos.DecayPerSecond = config.chaosDecayPerSecond;

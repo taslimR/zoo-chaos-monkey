@@ -33,6 +33,7 @@ namespace ZooChaos.UI
         private RectTransform _safe;
         private RectTransform _levelGrid;
         private RectTransform _shopGrid;
+        private RectTransform _upgradeGrid;
 
         private GameObject _homeScreen;
         private GameObject _levelsScreen;
@@ -56,6 +57,16 @@ namespace ZooChaos.UI
 
         private readonly List<Button> _shopButtons = new List<Button>();
         private readonly List<TextMeshProUGUI> _shopButtonLabels = new List<TextMeshProUGUI>();
+
+        private readonly List<Button> _upgradeButtons = new List<Button>();
+        private readonly List<TextMeshProUGUI> _upgradeCostLabels = new List<TextMeshProUGUI>();
+        private readonly List<TextMeshProUGUI> _upgradeEffects = new List<TextMeshProUGUI>();
+        private readonly List<TextMeshProUGUI> _upgradeReasons = new List<TextMeshProUGUI>();
+        private readonly List<Image[]> _upgradePips = new List<Image[]>();
+
+        private Button _skinsTab;
+        private Button _upgradesTab;
+        private bool _showUpgrades;
 
         private TextMeshProUGUI _soundText;
         private TextMeshProUGUI _musicText;
@@ -437,9 +448,25 @@ namespace ZooChaos.UI
 
             _shopGrid = UIFactory.CreateRect(card.transform, "ShopGrid");
             UIFactory.Place(_shopGrid, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 0f), new Vector2(1300f, 660f));
+                new Vector2(0f, -10f), new Vector2(1300f, 600f));
+
+            _upgradeGrid = UIFactory.CreateRect(card.transform, "UpgradeGrid");
+            UIFactory.Place(_upgradeGrid, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -10f), new Vector2(1300f, 600f));
+
+            _skinsTab = UIFactory.Button(card.transform, "SkinsTab", "SKINS", UIFactory.Green,
+                Color.white, () => SetShopTab(false), 28f);
+            UIFactory.Place(_skinsTab.GetComponent<RectTransform>(), new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f), new Vector2(-130f, -112f), new Vector2(230f, 56f));
+
+            _upgradesTab = UIFactory.Button(card.transform, "UpgradesTab", "UPGRADES", UIFactory.Muted,
+                Color.white, () => SetShopTab(true), 28f);
+            UIFactory.Place(_upgradesTab.GetComponent<RectTransform>(), new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f), new Vector2(130f, -112f), new Vector2(230f, 56f));
 
             BuildShopCards();
+            BuildUpgradeCards();
+            SetShopTab(false);
 
             Button removeAds = UIFactory.Button(card.transform, "RemoveAds", "REMOVE ADS  ·  $2.99",
                 new Color(0.95f, 0.65f, 0.2f), Color.white, BuyRemoveAds, 30f);
@@ -570,6 +597,74 @@ namespace ZooChaos.UI
 
                 _shopButtons.Add(action);
                 _shopButtonLabels.Add(action.GetComponentInChildren<TextMeshProUGUI>());
+            }
+        }
+
+        /// <summary>
+        /// Builds one card per permanent upgrade. Each card carries tier pips, the
+        /// current effect, the next cost and level gate, and a lock reason line.
+        /// </summary>
+        private void BuildUpgradeCards()
+        {
+            _upgradeButtons.Clear();
+            _upgradeCostLabels.Clear();
+            _upgradeEffects.Clear();
+            _upgradeReasons.Clear();
+            _upgradePips.Clear();
+
+            for (int i = 0; i < UpgradeCatalog.Count; i++)
+            {
+                int index = i;
+                int column = i % 3;
+                int row = i / 3;
+                float x = -430f + column * 430f;
+                float y = 145f - row * 290f;
+
+                Image item = UIFactory.Panel(_upgradeGrid, "Upgrade" + i, new Color(1f, 0.95f, 0.87f));
+                UIFactory.Place(item.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(x, y), new Vector2(400f, 240f));
+
+                UpgradeDefinition definition = UpgradeCatalog.Get(i);
+                TextMeshProUGUI name = UIFactory.Text(item.transform, "Name", definition.DisplayName,
+                    27f, UIFactory.Ink, TextAlignmentOptions.Left);
+                UIFactory.Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(20f, -10f), new Vector2(300f, 32f));
+
+                Image[] pips = new Image[UpgradeCatalog.MaxTier];
+                for (int p = 0; p < pips.Length; p++)
+                {
+                    pips[p] = UIFactory.CircleImage(item.transform, "Pip" + p,
+                        new Color(0.82f, 0.8f, 0.76f), 20f);
+                    UIFactory.Place(pips[p].rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                        new Vector2(-20f - p * 26f, -16f), new Vector2(20f, 20f));
+                }
+
+                _upgradePips.Add(pips);
+
+                TextMeshProUGUI effect = UIFactory.Text(item.transform, "Effect",
+                    UpgradeCatalog.EffectText(i, 0), 21f, UIFactory.Muted, TextAlignmentOptions.Left);
+                UIFactory.Place(effect.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(20f, -46f), new Vector2(360f, 24f));
+
+                TextMeshProUGUI cost = UIFactory.Text(item.transform, "Cost", string.Empty,
+                    20f, UIFactory.Ink, TextAlignmentOptions.Left);
+                UIFactory.Place(cost.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(20f, -74f), new Vector2(360f, 24f));
+
+                TextMeshProUGUI reason = UIFactory.Text(item.transform, "Reason", string.Empty,
+                    18f, UIFactory.Red, TextAlignmentOptions.Left);
+                UIFactory.Place(reason.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(20f, -100f), new Vector2(360f, 22f));
+
+                Button action = UIFactory.Button(item.transform, "Action", "BUY", UIFactory.Green,
+                    Color.white, () => BuyUpgrade(index), 24f);
+                UIFactory.Place(action.GetComponent<RectTransform>(), new Vector2(0.5f, 0f),
+                    new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(360f, 52f));
+
+                _upgradeButtons.Add(action);
+                _upgradeCostLabels.Add(cost);
+                _upgradeEffects.Add(effect);
+                _upgradeReasons.Add(reason);
             }
         }
 
@@ -786,12 +881,18 @@ namespace ZooChaos.UI
         private void RefreshShop()
         {
             GameManager manager = GameManager.Instance;
-            if (manager == null || _shopButtons.Count == 0)
+            if (manager == null)
             {
                 return;
             }
 
-            SaveData save = manager.Save;
+            RefreshSkinCards(manager.Save);
+            RefreshUpgradeCards(manager.Save);
+            RefreshShopTabs();
+        }
+
+        private void RefreshSkinCards(SaveData save)
+        {
             for (int i = 0; i < _shopButtons.Count; i++)
             {
                 string name = SkinNames[i];
@@ -817,6 +918,111 @@ namespace ZooChaos.UI
                     button.interactable = save.coins >= SkinPrices[i];
                 }
             }
+        }
+
+        private void RefreshUpgradeCards(SaveData save)
+        {
+            int playerLevel = LevelProgress.PlayerLevel(save.xp);
+            for (int i = 0; i < _upgradeButtons.Count; i++)
+            {
+                int tier = UpgradeCatalog.GetTier(save.upgradeLevels, i);
+                Image[] pips = _upgradePips[i];
+                for (int p = 0; p < pips.Length; p++)
+                {
+                    pips[p].color = p < tier
+                        ? UIFactory.Yellow
+                        : new Color(0.82f, 0.8f, 0.76f, 0.9f);
+                }
+
+                TextMeshProUGUI effect = _upgradeEffects[i];
+                effect.text = UpgradeCatalog.EffectText(i, tier);
+
+                TextMeshProUGUI cost = _upgradeCostLabels[i];
+                TextMeshProUGUI reason = _upgradeReasons[i];
+                Button button = _upgradeButtons[i];
+                TextMeshProUGUI buttonLabel = button.GetComponentInChildren<TextMeshProUGUI>();
+
+                if (tier >= UpgradeCatalog.MaxTier)
+                {
+                    cost.text = "MAX TIER";
+                    reason.text = "Fully upgraded";
+                    reason.color = UIFactory.Green;
+                    buttonLabel.text = "MAXED";
+                    button.interactable = false;
+                    continue;
+                }
+
+                int nextTier = tier + 1;
+                int nextCost = UpgradeCatalog.CostForTier(nextTier);
+                int requiredLevel = UpgradeCatalog.RequiredLevelForTier(nextTier);
+                cost.text = $"NEXT {nextCost} coins  ·  LEVEL {requiredLevel}";
+
+                string lockReason = UpgradeCatalog.LockReason(i, tier, playerLevel, save.coins);
+                bool canBuy = string.IsNullOrEmpty(lockReason);
+                reason.text = canBuy ? "READY TO BUY" : lockReason;
+                reason.color = canBuy ? UIFactory.Green : UIFactory.Red;
+                buttonLabel.text = "BUY  " + nextCost;
+                button.interactable = canBuy;
+            }
+        }
+
+        private void RefreshShopTabs()
+        {
+            if (_skinsTab != null)
+            {
+                _skinsTab.GetComponent<Image>().color = _showUpgrades ? UIFactory.Muted : UIFactory.Green;
+            }
+
+            if (_upgradesTab != null)
+            {
+                _upgradesTab.GetComponent<Image>().color = _showUpgrades ? UIFactory.Green : UIFactory.Muted;
+            }
+        }
+
+        private void SetShopTab(bool showUpgrades)
+        {
+            _showUpgrades = showUpgrades;
+            if (_shopGrid != null)
+            {
+                _shopGrid.gameObject.SetActive(!showUpgrades);
+            }
+
+            if (_upgradeGrid != null)
+            {
+                _upgradeGrid.gameObject.SetActive(showUpgrades);
+            }
+
+            RefreshShop();
+        }
+
+        private void BuyUpgrade(int index)
+        {
+            GameManager manager = GameManager.Instance;
+            UpgradeDefinition definition = UpgradeCatalog.Get(index);
+            if (manager == null || definition == null)
+            {
+                return;
+            }
+
+            SaveData save = manager.Save;
+            int tier = UpgradeCatalog.GetTier(save.upgradeLevels, index);
+            int playerLevel = LevelProgress.PlayerLevel(save.xp);
+            string lockReason = UpgradeCatalog.LockReason(index, tier, playerLevel, save.coins);
+            if (!string.IsNullOrEmpty(lockReason))
+            {
+                Toast(lockReason);
+                return;
+            }
+
+            if (!manager.BuyUpgrade(definition.Id))
+            {
+                Toast("Could not buy that upgrade.");
+                return;
+            }
+
+            Toast($"{definition.DisplayName} tier {tier + 1} unlocked!");
+            RefreshHeader();
+            RefreshShop();
         }
 
         private void PlayNextLevel()

@@ -31,6 +31,7 @@ namespace ZooChaos.Player
         public float coinMagnetRange = 1.35f;
         public float hideRange = 2.1f;
         public float throwForce = 11f;
+        public float throwCooldown = 0.35f;
 
         [Header("Camera")]
         public float cameraDistance = 5.4f;

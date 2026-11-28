@@ -212,13 +212,43 @@ audio assets.
 - Keyboard shortcuts are included in every tour step and guide card, so the same
   onboarding works on desktop.
 
+## Permanent upgrade shop
+
+- The coin + XP shop now has **SKINS** and **UPGRADES** tabs. Six upgrades each
+  have three tiers costing **200 / 450 / 900** coins and gated at player levels
+  **1 / 3 / 5**.
+- Upgrade cards show three tier pips, the current effect, the next cost, the
+  level requirement, and a lock reason. Level gates are reported before coin
+  shortages, so a level-locked card says **"Reach player level 3"** instead of
+  hiding the real blocker behind a coin message.
+- `UpgradeCatalog` is the single source of truth for ids, names, costs, level
+  gates, effect maths, effect text, and purchase validation. The six effects are
+  combo window +0.5 s/tier, prank cooldown -10%/tier, coin magnet +0.5 m/tier,
+  throw cooldown -15%/tier, crouch visibility -10%/tier, and +1 starting life at
+  tier 2.
+- `GameManager.BuyUpgrade(id)` checks max tier, player level, and coins, then
+  deducts the cost, increments the tier, raises `CoinsChanged`, and saves
+  immediately. Failed purchases leave coins and tiers untouched.
+- `LevelController.BuildWorld` applies the saved tiers to a runtime copy of
+  `PlayerConfig` plus a global `PrankTarget.CooldownScale`, so upgrades affect
+  gameplay without mutating the shared ScriptableObject assets. `MenuController`
+  refreshes the card, coin chip, and header after every purchase.
+- SaveData moved to **schema 5** with `int[] upgradeLevels`; migration creates a
+  zeroed array for older profiles, `EnsureShape` resizes it to the catalogue, and
+  every tier is clamped to 0..3.
+- New coverage: `UpgradeShopTests` (catalogue costs/gates/effects, level-gated
+  and coin-gated purchase failures, max-tier and unknown-id rejection, schema-4
+  migration, tier clamping, save round-trip) and
+  `UpgradeCooldownPlayModeTests` (buy tier 1, reload the level, and verify a
+  prop's effective cooldown is 90% of its design cooldown).
+
 ## Verification log
 
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **135/135 passed** (added `PrankChainTests`; `GoldenBananaPlacementTests` for seed determinism/range/height; `SaveServiceTests` for v4 shape/migration/round-trip; `LevelProgressTests` for banana totals and the exact star-rule line) |
-| PlayMode tests | **16/16 passed** (added a two-prop chain-reaction test and an end-to-end Golden Banana save-and-badge test) |
+| EditMode tests | **146/146 passed** (added `UpgradeShopTests` for catalogue costs/effects, purchase validation, schema-5 migration, and tier clamping) |
+| PlayMode tests | **17/17 passed** (added `UpgradeCooldownPlayModeTests` to buy a cooldown tier, reload the level, and verify the shortened prop cooldown) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
@@ -243,15 +273,19 @@ neck/shoulder/knee junctions; tail tube renders as one continuous curl.
 `GameFeelTests` (trauma accumulate/decay/clamp, shake curve, chaos intensity clamp),
 `PrankChainTests` (chain radius, depth cap, duplicate guard, nearest-first order),
 `GoldenBananaPlacementTests` (seed determinism, candidate range, 1.2 m pickup
-range, spawn height, behind-anchor offset).
+range, spawn height, behind-anchor offset),
+`UpgradeShopTests` (catalogue costs/level gates/effect maths, coin- and
+level-gated purchases, max tier, unknown ids, schema-5 migration, tier clamping,
+save round-trip).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
 first-run tour pause/skip, queued touch-button presses surviving the frame
 boundary, live left/right-handed HUD mirroring, the cooldown ring on a resting
-prop, two isolated props chaining from one press with bonus chaos, and collecting
+prop, two isolated props chaining from one press with bonus chaos, collecting
 the hidden Golden Banana (toast, profile flag, disk persistence, menu badge and
-total, explicit star rules).
+total, explicit star rules), and buying the Prank Cooldown upgrade before
+verifying the next level's props use the shortened cooldown.
 
 ## Editor entry points
 
