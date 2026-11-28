@@ -174,10 +174,6 @@ namespace ZooChaos.Levels
             {
                 _layout.GoldenBanana.Configure(LevelIndex);
             }
-            if (_layout.GoldenBanana != null)
-            {
-                _layout.GoldenBanana.Configure(LevelIndex);
-            }
 
             BakeNavMesh(_geometryRoot);
 

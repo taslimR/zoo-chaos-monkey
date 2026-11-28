@@ -820,6 +820,9 @@ namespace ZooChaos.UI
             ShowToast("Golden Banana found!");
         }
 
+        /// <summary>Current toast line; exposed for PlayMode verification.</summary>
+        public string ToastText => _toastText != null ? _toastText.text : null;
+
         /// <summary>Shows the caught message and a negative tone toast.</summary>
         public void ShowCaught(string message)
         {

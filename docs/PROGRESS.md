@@ -19,7 +19,7 @@ submission) are intentionally **not** implemented in this milestone.
 
 ## What exists
 
-- 60 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+- 67 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
   Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
 - A cached procedural mesh kit (`Levels/ShapeKit.cs`) supplies rounded boxes,
   lathes, limbs, spheres, foliage blobs, cones, and discs to the whole art pass.
@@ -217,8 +217,8 @@ audio assets.
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **120/120 passed** (added `PrankChainTests` for range/depth/duplicates) |
-| PlayMode tests | **15/15 passed** (added a two-prop chain-reaction test) |
+| EditMode tests | **135/135 passed** (added `PrankChainTests`; `GoldenBananaPlacementTests` for seed determinism/range/height; `SaveServiceTests` for v4 shape/migration/round-trip; `LevelProgressTests` for banana totals and the exact star-rule line) |
+| PlayMode tests | **16/16 passed** (added a two-prop chain-reaction test and an end-to-end Golden Banana save-and-badge test) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
@@ -241,13 +241,17 @@ neck/shoulder/knee junctions; tail tube renders as one continuous curl.
 `GuidedTourTests` (first-run gating, step content, control coverage),
 `SettingsTests` (touch anchors per handedness, haptics gating, sensitivity maths),
 `GameFeelTests` (trauma accumulate/decay/clamp, shake curve, chaos intensity clamp),
-`PrankChainTests` (chain radius, depth cap, duplicate guard, nearest-first order).
+`PrankChainTests` (chain radius, depth cap, duplicate guard, nearest-first order),
+`GoldenBananaPlacementTests` (seed determinism, candidate range, 1.2 m pickup
+range, spawn height, behind-anchor offset).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
 first-run tour pause/skip, queued touch-button presses surviving the frame
 boundary, live left/right-handed HUD mirroring, the cooldown ring on a resting
-prop, and two isolated props chaining from one press with bonus chaos, collecting a Golden Banana and persisting the badge to the profile.
+prop, two isolated props chaining from one press with bonus chaos, and collecting
+the hidden Golden Banana (toast, profile flag, disk persistence, menu badge and
+total, explicit star rules).
 
 ## Editor entry points
 

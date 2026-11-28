@@ -57,5 +57,24 @@ namespace ZooChaos.Tests.EditMode
             Assert.AreEqual(3, LevelProgress.PlayerLevel(1000));
             Assert.AreEqual(0.5f, LevelProgress.PlayerLevelProgress(250), 0.0001f);
         }
+
+        [Test]
+        public void TotalGoldenBananasCountsCollectedFlagsOnly()
+        {
+            bool[] bananas = { true, false, true, true };
+
+            Assert.AreEqual(3, LevelProgress.TotalGoldenBananas(bananas));
+            Assert.AreEqual(2, LevelProgress.TotalGoldenBananas(bananas, 3));
+            Assert.AreEqual(0, LevelProgress.TotalGoldenBananas(null));
+            Assert.AreEqual(0, LevelProgress.TotalGoldenBananas(new[] { false, false }));
+        }
+
+        [Test]
+        public void StarRuleTextNamesBothThresholdsAndTheFlawlessCondition()
+        {
+            Assert.AreEqual(
+                "2 stars: chaos 140 - 3 stars: chaos 190 and never caught",
+                LevelProgress.StarRuleText(140, 190));
+        }
     }
 }

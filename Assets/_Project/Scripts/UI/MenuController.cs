@@ -311,7 +311,9 @@ namespace ZooChaos.UI
         {
             _levelButtons.Clear();
             _levelLabels.Clear();
+            _levelRules.Clear();
             _levelStars.Clear();
+            _levelBananas.Clear();
 
             int count = _database != null && _database.Count > 0 ? _database.Count : 12;
             for (int i = 0; i < count; i++)
@@ -730,7 +732,6 @@ namespace ZooChaos.UI
                 if (banana != null)
                 {
                     banana.gameObject.SetActive(collected);
-                    _levelBananas[i].gameObject.SetActive(collected);
                 }
 
                 TextMeshProUGUI rules = _levelRules[i];
@@ -739,6 +740,29 @@ namespace ZooChaos.UI
                     rules.text = LevelProgress.StarRuleText(definition.star2Chaos, definition.star3Chaos);
                 }
             }
+        }
+
+        /// <summary>
+        /// Whether the collected Golden Banana badge is showing for a level.
+        /// Exposed for the PlayMode badge test and future accessibility checks.
+        /// </summary>
+        public bool IsGoldenBananaBadgeVisible(int levelIndex)
+        {
+            return levelIndex >= 0 &&
+                   levelIndex < _levelBananas.Count &&
+                   _levelBananas[levelIndex] != null &&
+                   _levelBananas[levelIndex].gameObject.activeSelf;
+        }
+
+        /// <summary>Header text such as "GOLDEN BANANAS 3/12"; null before the UI is built.</summary>
+        public string GoldenBananaTotalText => _bananaText != null ? _bananaText.text : null;
+
+        /// <summary>Star-rule line under a level button; empty when the level is missing.</summary>
+        public string StarRuleTextForLevel(int levelIndex)
+        {
+            return levelIndex >= 0 && levelIndex < _levelRules.Count && _levelRules[levelIndex] != null
+                ? _levelRules[levelIndex].text
+                : string.Empty;
         }
 
         private void RefreshSettings()

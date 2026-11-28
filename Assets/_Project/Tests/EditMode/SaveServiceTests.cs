@@ -223,5 +223,66 @@ namespace ZooChaos.Tests.EditMode
             Assert.IsTrue(File.Exists(service.SavePath));
             StringAssert.Contains("\"coins\": 321", File.ReadAllText(service.SavePath));
         }
+
+        [Test]
+        public void NewProfileStartsWithAnEmptyGoldenBananaArray()
+        {
+            JsonSaveService service = new JsonSaveService(_directory, 12);
+
+            Assert.AreEqual(SaveData.CurrentSchemaVersion, service.Data.schemaVersion);
+            Assert.AreEqual(12, service.Data.goldenBananas.Length);
+            CollectionAssert.DoesNotContain(service.Data.goldenBananas, true);
+        }
+
+        [Test]
+        public void GoldenBananaFlagsRoundTripThroughSave()
+        {
+            JsonSaveService writer = new JsonSaveService(_directory, 12);
+            writer.Data.goldenBananas[4] = true;
+            writer.Data.goldenBananas[11] = true;
+            writer.Save();
+
+            JsonSaveService reader = new JsonSaveService(_directory, 12);
+            reader.Load();
+
+            Assert.AreEqual(12, reader.Data.goldenBananas.Length);
+            Assert.IsTrue(reader.Data.goldenBananas[4]);
+            Assert.IsTrue(reader.Data.goldenBananas[11]);
+            Assert.IsFalse(reader.Data.goldenBananas[0]);
+        }
+
+        [Test]
+        public void EnsureShapeResizesGoldenBananasAndKeepsCollectedFlags()
+        {
+            SaveData data = new SaveData();
+            data.EnsureShape(4);
+            data.goldenBananas[2] = true;
+
+            data.EnsureShape(6);
+            Assert.AreEqual(6, data.goldenBananas.Length);
+            Assert.IsTrue(data.goldenBananas[2], "Growing the array dropped a collected banana.");
+            Assert.IsFalse(data.goldenBananas[5]);
+
+            data.EnsureShape(3);
+            Assert.AreEqual(3, data.goldenBananas.Length);
+            Assert.IsTrue(data.goldenBananas[2], "Shrinking the array dropped a kept banana.");
+        }
+
+        [Test]
+        public void Version3ProfileMigratesToSizedGoldenBananaArray()
+        {
+            string legacy = "{\"schemaVersion\":3,\"coins\":420,\"stars\":[2],\"bestChaos\":[150]}";
+            File.WriteAllText(Path.Combine(_directory, "zoo_chaos_save.json"), legacy);
+
+            JsonSaveService service = new JsonSaveService(_directory, 12);
+            service.Load();
+
+            Assert.AreEqual(SaveData.CurrentSchemaVersion, service.Data.schemaVersion);
+            Assert.AreEqual(12, service.Data.goldenBananas.Length);
+            CollectionAssert.DoesNotContain(service.Data.goldenBananas, true,
+                "A pre-v4 profile should not inherit collected bananas.");
+            Assert.AreEqual(2, service.Data.stars[0]);
+            Assert.AreEqual(150, service.Data.bestChaos[0]);
+        }
     }
 }

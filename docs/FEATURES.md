@@ -93,9 +93,10 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 - Toast **`"Golden Banana found!"`** and HUD `ShowGoldenBanana()` call.
 - The banana's save flag is stored in the profile via
   `GameManager.CollectGoldenBanana(index)` and persisted immediately.
-- Menu level buttons show a **golden banana badge** in the top-left corner; the
-  header reads **`"Golden Bananas X/12"`**; the win panel shows the star rule
-  line **`"2 stars: chaos N - 3 stars: chaos M and never caught"**`.
+- Menu level buttons show a **golden banana badge** in the top-right corner; the
+  header reads **`"GOLDEN BANANAS X/12"`**. Each level button and the win
+  panel show the explicit star rule line
+  **`"2 stars: chaos N - 3 stars: chaos M and never caught"`**.
 - SaveData schema version bumped to **4**; migration on load ensures legacy
   profiles have a correctly-sized `bool[] goldenBananas` array.
 
