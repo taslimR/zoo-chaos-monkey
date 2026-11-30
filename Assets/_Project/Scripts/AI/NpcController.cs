@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using ZooChaos.Audio;
 using ZooChaos.Core;
 using ZooChaos.Levels;
 using ZooChaos.Pranks;
@@ -44,8 +45,14 @@ namespace ZooChaos.AI
         private bool _initialized;
         private float _repathTimer;
         private int _obstacleMask;
+        private float _visionRange;
+        private float _patrolSpeed;
+        private float _whistleCooldown;
+        private NpcState _lastBrainState = NpcState.Patrol;
 
         public NpcRole Role => _role;
+
+        public bool IsKeeper => _role == NpcRole.Keeper || _role == NpcRole.HeadKeeper;
 
         public NpcState State => _brain != null ? _brain.State : NpcState.Patrol;
 
@@ -54,6 +61,9 @@ namespace ZooChaos.AI
         public bool CanSeeTarget => _canSee;
 
         public AIConfig Config => _config;
+
+        /// <summary>Effective sense range after the Head Keeper multiplier.</summary>
+        public float VisionRange => _visionRange;
 
         /// <summary>Sets the procedural shirt and hair colours before Init.</summary>
         public void ConfigureAppearance(Color shirt, Color hair)
@@ -71,6 +81,9 @@ namespace ZooChaos.AI
             _targetTransform = targetTransform;
             _route = route ?? new Vector3[0];
             _routeIndex = 0;
+            _lastBrainState = NpcState.Patrol;
+            _visionRange = config != null ? EliteKeeperRules.VisionRange(role, config.visionRange) : 0f;
+            _patrolSpeed = config != null ? EliteKeeperRules.PatrolSpeed(role, config.patrolSpeed) : 0f;
 
             _agent = GetComponent<NavMeshAgent>();
             _agent.enabled = false;
@@ -100,10 +113,15 @@ namespace ZooChaos.AI
                 _brain.CatchDistance = config.catchDistance;
             }
 
-            if (config != null && config.showVisionCones && role == NpcRole.Keeper)
+            // Head Keepers always carry a flashlight cone so the elite role is
+            // readable even when the optional keeper debug cones are off.
+            if (config != null && IsKeeper && (role == NpcRole.HeadKeeper || config.showVisionCones))
             {
+                Color color = role == NpcRole.HeadKeeper
+                    ? new Color(1f, 0.86f, 0.36f, 0.22f)
+                    : new Color(1f, 0.9f, 0.2f, 0.16f);
                 VisionCone cone = gameObject.AddComponent<VisionCone>();
-                cone.Build(config.visionRange, config.visionAngle, new Color(1f, 0.9f, 0.2f, 0.16f));
+                cone.Build(_visionRange, config.visionAngle, color);
             }
 
             _obstacleMask = ~((1 << 9) | (1 << 10) | (1 << 2));
@@ -174,6 +192,7 @@ namespace ZooChaos.AI
 
             float distance = FlatDistance(transform.position, _target.Position);
             _brain.Tick(deltaTime, _canSee, heard, distance);
+            UpdateElite(deltaTime);
 
             if (_brain.ConsumeCatch())
             {
@@ -187,6 +206,53 @@ namespace ZooChaos.AI
             _visual.SetAlert(_brain.State);
         }
 
+        /// <summary>
+        /// Elite-only presentation and callouts: the persistent HUD warning
+        /// while the monkey is in sight, plus a whistle on entering Suspicious.
+        /// </summary>
+        private void UpdateElite(float deltaTime)
+        {
+            if (_role != NpcRole.HeadKeeper)
+            {
+                return;
+            }
+
+            LevelController.Instance?.Hud?.SetEliteWarning(_canSee);
+
+            _whistleCooldown = Mathf.Max(0f, _whistleCooldown - deltaTime);
+            bool enteredSuspicious = _brain.State == NpcState.Suspicious &&
+                                    _lastBrainState != NpcState.Suspicious;
+            if (enteredSuspicious && _whistleCooldown <= 0f)
+            {
+                _whistleCooldown = EliteKeeperRules.WhistleCooldownSeconds;
+                Whistle();
+            }
+
+            _lastBrainState = _brain.State;
+        }
+
+        private void Whistle()
+        {
+            AudioManager.Instance?.Play("whistle", 0.75f, 1f);
+
+            for (int i = 0; i < Registry.Count; i++)
+            {
+                NpcController other = Registry[i];
+                if (other == null || other == this || !other.IsKeeper || other._brain == null)
+                {
+                    continue;
+                }
+
+                if (FlatDistance(transform.position, other.transform.position) >
+                    EliteKeeperRules.WhistleAlertRadius)
+                {
+                    continue;
+                }
+
+                other._brain.Alert(EliteKeeperRules.WhistleSuspicion);
+            }
+        }
+
         private void Sense()
         {
             Vector3 targetPosition = _target.Position;
@@ -198,7 +264,7 @@ namespace ZooChaos.AI
                 return;
             }
 
-            float range = _config.visionRange * Mathf.Lerp(0.45f, 1f, visibility);
+            float range = _visionRange * Mathf.Lerp(0.45f, 1f, visibility);
             Vector3 eye = transform.position + Vector3.up * 1.35f;
             Vector3 chest = targetPosition + Vector3.up * 0.9f;
 
@@ -264,7 +330,7 @@ namespace ZooChaos.AI
                 return;
             }
 
-            TravelTo(waypoint, _config.patrolSpeed);
+            TravelTo(waypoint, _patrolSpeed);
         }
 
         private void ReturnToRoute(float deltaTime)
@@ -283,7 +349,7 @@ namespace ZooChaos.AI
                 return;
             }
 
-            TravelTo(waypoint, _config.patrolSpeed * 1.15f);
+            TravelTo(waypoint, _patrolSpeed * 1.15f);
         }
 
         private void ChasePlayer(float deltaTime)
@@ -415,7 +481,7 @@ namespace ZooChaos.AI
                 }
             }
 
-            if (!reacted && nearest != null && nearestDistance <= radius + 7f && nearest._role == NpcRole.Keeper)
+            if (!reacted && nearest != null && nearestDistance <= radius + 7f && nearest.IsKeeper)
             {
                 nearest.React(reaction, position);
             }
@@ -434,10 +500,54 @@ namespace ZooChaos.AI
             _brain.React(reaction, _config.reactionSeconds);
             _visual?.React(reaction, source);
 
-            if (reaction == NpcReactionType.Scream && _role == NpcRole.Keeper)
+            if (reaction == NpcReactionType.Scream && IsKeeper)
             {
                 _brain.HearNoise();
             }
+        }
+
+        /// <summary>
+        /// Stuns a landed-throwable's Head Keeper. The pure brain transition
+        /// clears suspicion so the distraction also creates an escape window.
+        /// </summary>
+        public void Distract(float seconds)
+        {
+            if (_brain == null)
+            {
+                return;
+            }
+
+            _brain.Distract(seconds);
+            _canSee = false;
+            Stop();
+            _visual?.React(NpcReactionType.Dizzy, transform.position + transform.forward * 2f);
+        }
+
+        /// <summary>
+        /// Finds every Head Keeper within <paramref name="radius"/> of a landed
+        /// throwable and stuns them. Returns how many were distracted.
+        /// </summary>
+        public static int Distract(Vector3 position, float radius, float seconds)
+        {
+            int distracted = 0;
+            for (int i = 0; i < Registry.Count; i++)
+            {
+                NpcController npc = Registry[i];
+                if (npc == null || npc._role != NpcRole.HeadKeeper || npc._brain == null)
+                {
+                    continue;
+                }
+
+                if (FlatDistance(npc.transform.position, position) > radius)
+                {
+                    continue;
+                }
+
+                npc.Distract(seconds);
+                distracted += 1;
+            }
+
+            return distracted;
         }
 
         /// <summary>Makes the NPC walk toward a heard noise.</summary>
@@ -449,7 +559,21 @@ namespace ZooChaos.AI
         }
 
         /// <summary>Name shown in HUD reaction lines.</summary>
-        public string DisplayName => _role == NpcRole.Keeper ? "Zookeeper" : "Visitor";
+        public string DisplayName
+        {
+            get
+            {
+                switch (_role)
+                {
+                    case NpcRole.HeadKeeper:
+                        return "Head Keeper";
+                    case NpcRole.Keeper:
+                        return "Zookeeper";
+                    default:
+                        return "Visitor";
+                }
+            }
+        }
 
         /// <summary>Clears the registry. PlayMode tests call this between scenes.</summary>
         public static void ClearRegistry()

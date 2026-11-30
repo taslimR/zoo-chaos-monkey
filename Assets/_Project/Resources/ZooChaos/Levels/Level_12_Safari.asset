@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: Zoo-Wide Chaos
   sceneName: Level_12_Safari
   zone: 5
+  eliteKeeper: 1
   objectiveText: "Prank 10 props \xB7 collect 20 coins"
   targetPranks: 10
   focusPrank: 4

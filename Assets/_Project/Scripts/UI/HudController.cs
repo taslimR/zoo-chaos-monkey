@@ -52,6 +52,8 @@ namespace ZooChaos.UI
         private GameObject _winPanel;
         private GameObject _losePanel;
         private GameObject _tutorialPanel;
+        private GameObject _eliteWarning;
+        private RectTransform _eliteWarningRect;
         private GuidedTour _tour;
 
         private RectTransform _joystickArea;
@@ -298,6 +300,18 @@ namespace ZooChaos.UI
             UIFactory.Place(_toastText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -142f), new Vector2(1000f, 56f));
             _toastText.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
+
+            Image eliteWarning = UIFactory.Panel(_safe, "EliteWarning",
+                new Color(0.72f, 0.12f, 0.1f, 0.94f));
+            UIFactory.Place(eliteWarning.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -216f), new Vector2(580f, 54f));
+            TextMeshProUGUI eliteLabel = UIFactory.Text(eliteWarning.transform, "Label",
+                "!  HEAD KEEPER SPOTTED", 28f, Color.white);
+            eliteLabel.fontStyle = FontStyles.Bold;
+            eliteLabel.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.65f);
+            _eliteWarning = eliteWarning.gameObject;
+            _eliteWarningRect = eliteWarning.rectTransform;
+            _eliteWarning.SetActive(false);
 
             _comboBackground = UIFactory.Panel(_safe, "Combo", new Color(1f, 0.549f, 0.259f, 0.95f));
             UIFactory.Place(_comboBackground.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -844,6 +858,21 @@ namespace ZooChaos.UI
         /// <summary>Current marker visibility, exposed for PlayMode verification.</summary>
         public bool GoatMarkerVisible => _goatMarker != null && _goatMarker.gameObject.activeSelf;
 
+        /// <summary>True while the persistent elite warning is on screen.</summary>
+        public bool EliteWarningVisible => _eliteWarning != null && _eliteWarning.activeSelf;
+
+        /// <summary>
+        /// Persistent "!" warning shown while a Head Keeper can see the monkey.
+        /// Unlike a toast it stays up until the keeper loses sight.
+        /// </summary>
+        public void SetEliteWarning(bool visible)
+        {
+            if (_eliteWarning != null && _eliteWarning.activeSelf != visible)
+            {
+                _eliteWarning.SetActive(visible);
+            }
+        }
+
         /// <summary>
         /// Anchors the floating "!" over the goat while it approaches or has just
         /// stolen. Pass false to hide it.
@@ -986,6 +1015,21 @@ namespace ZooChaos.UI
             UpdateHudValues();
             UpdateTransient(deltaTime);
             UpdateGoatMarker();
+            UpdateEliteWarning();
+        }
+
+        private void UpdateEliteWarning()
+        {
+            if (_eliteWarning == null || !_eliteWarning.activeSelf || _eliteWarningRect == null)
+            {
+                return;
+            }
+
+            bool reduceMotion = GameManager.Instance != null &&
+                                GameManager.Instance.Save != null &&
+                                GameManager.Instance.Save.reduceMotion;
+            float pulse = reduceMotion ? 1f : 1f + Mathf.Sin(Time.unscaledTime * 7f) * 0.035f;
+            _eliteWarningRect.localScale = Vector3.one * pulse;
         }
 
         private void UpdateHudValues()

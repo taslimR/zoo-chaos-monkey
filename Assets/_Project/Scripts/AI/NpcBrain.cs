@@ -7,7 +7,8 @@ namespace ZooChaos.AI
     public enum NpcRole
     {
         Keeper,
-        Visitor
+        Visitor,
+        HeadKeeper
     }
 
     /// <summary>AI states shared by keepers and visitors.</summary>
@@ -29,6 +30,10 @@ namespace ZooChaos.AI
     public sealed class NpcBrain
     {
         public NpcRole Role { get; set; }
+
+        /// <summary>Head Keepers share keeper rules but add elite behaviour.</summary>
+        public bool IsKeeper => Role == NpcRole.Keeper || Role == NpcRole.HeadKeeper;
+
         public NpcState State { get; private set; } = NpcState.Patrol;
         public float Suspicion { get; private set; }
         public float StateTime { get; private set; }
@@ -89,6 +94,34 @@ namespace ZooChaos.AI
             {
                 Enter(NpcState.Suspicious);
             }
+        }
+
+        /// <summary>
+        /// Raises suspicion after another keeper whistles. Chasing NPCs keep
+        /// chasing; patrolling allies turn suspicious.
+        /// </summary>
+        public void Alert(float suspicion)
+        {
+            Suspicion = Mathf.Clamp01(Mathf.Max(Suspicion, suspicion));
+            if (State == NpcState.Patrol || State == NpcState.Return || State == NpcState.Wander)
+            {
+                Enter(NpcState.Suspicious);
+            }
+        }
+
+        /// <summary>
+        /// Stuns the NPC and clears suspicion so the monkey can escape. Used when
+        /// a throwable lands close enough to startle the Head Keeper.
+        /// </summary>
+        public void Distract(float seconds)
+        {
+            State = NpcState.Reacting;
+            StateTime = 0f;
+            _reactionTimer = Mathf.Max(0.2f, seconds);
+            _fleeTimer = 0f;
+            _lostTimer = 0f;
+            _wantsCatch = false;
+            Suspicion = 0f;
         }
 
         public void ArrivedAtRoutePoint()
@@ -166,7 +199,7 @@ namespace ZooChaos.AI
                     {
                         Enter(NpcState.Flee);
                     }
-                    else if (Suspicion >= 1f && Role == NpcRole.Keeper)
+                    else if (Suspicion >= 1f && IsKeeper)
                     {
                         Enter(NpcState.Chase);
                     }
@@ -193,7 +226,7 @@ namespace ZooChaos.AI
                     _reactionTimer -= deltaTime;
                     if (_reactionTimer <= 0f)
                     {
-                        if (Role == NpcRole.Keeper)
+                        if (IsKeeper)
                         {
                             Enter(Suspicion >= 0.4f && _lostTimer < LoseSightSeconds ? NpcState.Chase : NpcState.Return);
                         }
@@ -215,7 +248,7 @@ namespace ZooChaos.AI
                     break;
 
                 case NpcState.Return:
-                    if (Suspicion >= 1f && Role == NpcRole.Keeper)
+                    if (Suspicion >= 1f && IsKeeper)
                     {
                         Enter(NpcState.Chase);
                     }

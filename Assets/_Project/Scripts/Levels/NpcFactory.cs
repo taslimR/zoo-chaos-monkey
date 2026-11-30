@@ -13,7 +13,7 @@ namespace ZooChaos.Levels
             IDetectable target,
             Transform targetTransform)
         {
-            GameObject root = new GameObject(spawn.Role == NpcRole.Keeper ? "Zookeeper" : "Visitor");
+            GameObject root = new GameObject(RootName(spawn.Role));
             root.layer = 10;
             root.transform.SetParent(parent, false);
             root.transform.position = spawn.Position;
@@ -29,6 +29,19 @@ namespace ZooChaos.Levels
             controller.ConfigureAppearance(spawn.Shirt, spawn.Hair);
             controller.Init(spawn.Role, config, spawn.Route, target, targetTransform);
             return controller;
+        }
+
+        private static string RootName(NpcRole role)
+        {
+            switch (role)
+            {
+                case NpcRole.HeadKeeper:
+                    return "HeadKeeper";
+                case NpcRole.Keeper:
+                    return "Zookeeper";
+                default:
+                    return "Visitor";
+            }
         }
     }
 }

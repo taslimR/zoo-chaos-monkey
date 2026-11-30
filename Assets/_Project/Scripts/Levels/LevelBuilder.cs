@@ -800,6 +800,21 @@ namespace ZooChaos.Levels
                 });
             }
 
+            // Zone finales add exactly one elite Head Keeper in addition to the
+            // regular patrols. A slightly wider ring keeps it visible early.
+            if (definition.eliteKeeper)
+            {
+                const float eliteOffset = 342f;
+                layout.Npcs.Add(new NpcSpawn
+                {
+                    Role = NpcRole.HeadKeeper,
+                    Position = RingPoint(eliteOffset, 17f),
+                    Route = RingRoute(eliteOffset, 17f, 4),
+                    Shirt = new Color(0.62f, 0.16f, 0.14f),
+                    Hair = new Color(0.16f, 0.12f, 0.1f)
+                });
+            }
+
             Color[] shirts =
             {
                 new Color(0.32f, 0.56f, 0.86f),

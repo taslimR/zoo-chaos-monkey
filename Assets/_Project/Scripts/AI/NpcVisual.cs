@@ -35,6 +35,7 @@ namespace ZooChaos.AI
         private static readonly Color Khaki = new Color(0.72f, 0.66f, 0.42f);
         private static readonly Color KhakiDark = new Color(0.48f, 0.43f, 0.26f);
         private static readonly Color Belt = new Color(0.27f, 0.2f, 0.14f);
+        private static readonly Color EliteRed = new Color(0.78f, 0.16f, 0.14f);
         private static readonly Color Denim = new Color(0.22f, 0.3f, 0.46f);
         private static readonly Color Shoe = new Color(0.22f, 0.2f, 0.18f);
         private static readonly Color White = new Color(0.96f, 0.95f, 0.91f);
@@ -50,21 +51,22 @@ namespace ZooChaos.AI
 
             GameObject root = PropFactory.Root(transform, "Visual");
             _visual = root.transform;
-            bool keeper = role == NpcRole.Keeper;
+            bool elite = role == NpcRole.HeadKeeper;
+            bool keeper = role == NpcRole.Keeper || elite;
             Color top = keeper ? Khaki : shirt;
             Color bottom = keeper ? KhakiDark : Color.Lerp(Denim, shirt, 0.16f);
             Color skin = SkinTone(hair);
             Color accent = Color.Lerp(top, Color.white, keeper ? 0.12f : 0.42f);
 
-            BuildTorso(root.transform, top, bottom, accent, keeper);
-            BuildHead(root.transform, hair, skin, top, accent, keeper, shirt);
+            BuildTorso(root.transform, top, bottom, accent, keeper, elite);
+            BuildHead(root.transform, hair, skin, top, accent, keeper, shirt, elite);
             BuildArms(root.transform, top, skin, keeper);
             BuildLegs(root.transform, bottom, keeper);
             _torsoBase = _torso.localPosition;
             BuildAlert();
         }
 
-        private void BuildTorso(Transform parent, Color top, Color bottom, Color accent, bool keeper)
+        private void BuildTorso(Transform parent, Color top, Color bottom, Color accent, bool keeper, bool elite)
         {
             _torso = new GameObject("Torso").transform;
             _torso.SetParent(parent, false);
@@ -101,8 +103,21 @@ namespace ZooChaos.AI
 
             if (keeper)
             {
-                ShapeKit.RoundedBox(_torso, "Badge", new Vector3(-0.16f, 0.4f, 0.19f),
-                    new Vector3(0.12f, 0.13f, 0.035f), new Color(1f, 0.82f, 0.2f), 0.02f, false, 0.5f, 0.35f);
+                if (elite)
+                {
+                    // Larger red shield badge with a gold pin so the Head Keeper
+                    // reads before the cap detail is visible at distance.
+                    ShapeKit.RoundedBox(_torso, "EliteBadge", new Vector3(-0.16f, 0.39f, 0.19f),
+                        new Vector3(0.17f, 0.18f, 0.04f), EliteRed, 0.025f, false, 0.45f, 0.35f);
+                    ShapeKit.RoundedBox(_torso, "EliteBadgePin", new Vector3(-0.16f, 0.39f, 0.214f),
+                        new Vector3(0.07f, 0.08f, 0.025f), new Color(1f, 0.82f, 0.2f), 0.018f, false, 0.5f, 0.4f);
+                }
+                else
+                {
+                    ShapeKit.RoundedBox(_torso, "Badge", new Vector3(-0.16f, 0.4f, 0.19f),
+                        new Vector3(0.12f, 0.13f, 0.035f), new Color(1f, 0.82f, 0.2f), 0.02f, false, 0.5f, 0.35f);
+                }
+
                 ShapeKit.RoundedBox(_torso, "Radio", new Vector3(0.16f, 0.3f, 0.2f),
                     new Vector3(0.11f, 0.2f, 0.06f), new Color(0.16f, 0.17f, 0.19f), 0.02f, false, 0.35f);
             }
@@ -120,7 +135,7 @@ namespace ZooChaos.AI
             }
         }
 
-        private void BuildHead(Transform parent, Color hair, Color skin, Color top, Color accent, bool keeper, Color shirt)
+        private void BuildHead(Transform parent, Color hair, Color skin, Color top, Color accent, bool keeper, Color shirt, bool elite)
         {
             ShapeKit.Lathe(_torso, "Neck", new Vector3(0f, 0.6f, 0f), skin,
                 new[]
@@ -166,7 +181,7 @@ namespace ZooChaos.AI
 
             if (keeper)
             {
-                BuildKeeperCap(_head);
+                BuildKeeperCap(_head, elite);
             }
             else
             {
@@ -174,14 +189,15 @@ namespace ZooChaos.AI
             }
         }
 
-        private void BuildKeeperCap(Transform head)
+        private void BuildKeeperCap(Transform head, bool elite)
         {
+            Color cap = elite ? EliteRed : KhakiDark;
             ShapeKit.Sphere(head, "Cap", new Vector3(0f, 0.24f, 0f),
-                new Vector3(0.48f, 0.2f, 0.46f), KhakiDark, false, 0.28f);
+                new Vector3(0.48f, 0.2f, 0.46f), cap, false, 0.28f);
             ShapeKit.RoundedBox(head, "CapBrim", new Vector3(0f, 0.18f, 0.25f),
-                new Vector3(0.44f, 0.045f, 0.26f), KhakiDark * 0.9f, 0.03f, false, 0.3f);
+                new Vector3(0.44f, 0.045f, 0.26f), cap * 0.9f, 0.03f, false, 0.3f);
             ShapeKit.Sphere(head, "CapBadge", new Vector3(0f, 0.22f, 0.215f),
-                Vector3.one * 0.09f, new Color(1f, 0.82f, 0.2f), false, 0.4f);
+                Vector3.one * (elite ? 0.11f : 0.09f), new Color(1f, 0.82f, 0.2f), false, 0.4f);
         }
 
         private void BuildVisitorHeadwear(Transform head, Color top, Color accent, Color shirt)

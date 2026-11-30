@@ -32,6 +32,9 @@ namespace ZooChaos.Levels
         public ZoneTheme zone = ZoneTheme.Entrance;
         public LevelMechanic mechanic = LevelMechanic.None;
 
+        [Header("Elite")]
+        public bool eliteKeeper;
+
         [Header("Objective")]
         [TextArea] public string objectiveText = "Prank 5 targets";
         public int targetPranks = 5;

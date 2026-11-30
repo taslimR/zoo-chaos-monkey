@@ -342,6 +342,7 @@ namespace ZooChaos.EditorTools
                 definition.mechanic = spec.Zone == ZoneTheme.PettingZoo
                     ? LevelMechanic.GoatThief
                     : LevelMechanic.None;
+                definition.eliteKeeper = spec.EliteKeeper;
                 definition.objectiveText = spec.Objective;
                 definition.targetPranks = spec.TargetPranks;
                 definition.focusPrank = spec.FocusPrank;
@@ -449,7 +450,7 @@ namespace ZooChaos.EditorTools
                     false, string.Empty, 140f, 3, 3, 18, 50, 225, 285),
                 new LevelSpec(ZoneTheme.Cafe, "Umbrella Uproar", "Level_06_Cafe",
                     "Prank 7 props · collect 14 coins", 7, PrankType.FoodCartTip, true, 2, 215, 14,
-                    false, string.Empty, 135f, 3, 3, 20, 55, 250, 315),
+                    false, string.Empty, 135f, 3, 3, 20, 55, 250, 315, true),
                 new LevelSpec(ZoneTheme.ReptileHouse, "Reptile Ruckus", "Level_07_ReptileHouse",
                     "Plant 2 fake snakes and prank 7 props", 7, PrankType.FakeSnake, true, 2, 235, 0,
                     false, string.Empty, 135f, 4, 3, 20, 55, 275, 340),
@@ -467,7 +468,7 @@ namespace ZooChaos.EditorTools
                     false, string.Empty, 125f, 5, 5, 24, 65, 355, 435),
                 new LevelSpec(ZoneTheme.Safari, "Zoo-Wide Chaos", "Level_12_Safari",
                     "Prank 10 props · collect 20 coins", 10, PrankType.NoiseMaker, true, 3, 340, 20,
-                    false, string.Empty, 120f, 6, 5, 26, 70, 380, 465)
+                    false, string.Empty, 120f, 6, 5, 26, 70, 380, 465, true)
             };
         }
 
@@ -530,6 +531,7 @@ namespace ZooChaos.EditorTools
             public readonly int RewardCoins;
             public readonly int Star2;
             public readonly int Star3;
+            public readonly bool EliteKeeper;
 
             public LevelSpec(
                 ZoneTheme zone,
@@ -550,7 +552,8 @@ namespace ZooChaos.EditorTools
                 int coins,
                 int rewardCoins,
                 int star2,
-                int star3)
+                int star3,
+                bool eliteKeeper = false)
             {
                 Zone = zone;
                 DisplayName = displayName;
@@ -571,6 +574,7 @@ namespace ZooChaos.EditorTools
                 RewardCoins = rewardCoins;
                 Star2 = star2;
                 Star3 = star3;
+                EliteKeeper = eliteKeeper;
             }
         }
     }

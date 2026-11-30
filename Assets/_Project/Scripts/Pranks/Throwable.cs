@@ -86,6 +86,8 @@ namespace ZooChaos.Pranks
             PropFactory.Burst(transform.position, _color, 22, 5f, 0.14f);
             PropFactory.Burst(transform.position, Color.white, 10, 3f, 0.08f);
             NpcController.NotifyPrank(transform.position, _radius, NpcReactionType.Soaked, _type);
+            NpcController.Distract(transform.position, EliteKeeperRules.DistractRadius,
+                EliteKeeperRules.DistractSeconds);
             PrankEvents.Raise(_type, transform.position, 14f);
             AudioManager.Instance?.Play("splash", 0.7f, 1.15f);
 

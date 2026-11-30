@@ -19,7 +19,7 @@ submission) are intentionally **not** implemented in this milestone.
 
 ## What exists
 
-- 71 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+- 72 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
   Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
 - A cached procedural mesh kit (`Levels/ShapeKit.cs`) supplies rounded boxes,
   lathes, limbs, spheres, foliage blobs, cones, and discs to the whole art pass.
@@ -273,13 +273,41 @@ audio assets.
   past the startup grace, verify no theft, then unhide and verify the theft and
   recoverable pile).
 
+## Zone finale: Head Keeper
+
+- `NpcRole.HeadKeeper` is appended after the existing values, so saved or
+  serialized `Keeper = 0` / `Visitor = 1` roles keep their meaning.
+  `LevelDefinition.eliteKeeper` is enabled on **Level_06_Cafe** and
+  **Level_12_Safari**, and `AssetFactory` carries an `EliteKeeper` field on those
+  two `LevelSpec`s.
+- `EliteKeeperRules` is the pure tuning surface: **1.35×** vision range, **0.8×**
+  patrol speed, **12 m** whistle radius, **0.65** whistle suspicion, **3 m**
+  distraction radius, and **4 s** stun. Non-elite roles keep their base values.
+- `NpcBrain` treats Head Keepers as keepers for chase/catch rules and gained
+  `Alert(suspicion)` for whistles plus `Distract(seconds)`, which enters
+  `Reacting`, clears suspicion, and queues no catch.
+- `NpcController` computes the effective vision/patrol values without mutating
+  the shared `AIConfig`, always builds a warm flashlight `VisionCone` for the
+  elite, drives the persistent HUD `"!"` while the monkey is visible, and
+  whistles once on entering Suspicious (4 s cooldown). Keepers within 12 m are
+  alerted. A throwable impact calls the static `NpcController.Distract`, which
+  finds Head Keepers within 3 m and stuns them for 4 s.
+- `AudioManager` gained a distinct synthesized `whistle` clip. `NpcVisual` draws
+  the red elite cap and the larger red/gold chest badge.
+- `HudController` gained a persistent, pulsing `HEAD KEEPER SPOTTED` banner that
+  stays up only while the elite can see the player; hiding clears it normally.
+- New coverage: `EliteKeeperTests` (enum append, 1.35×/0.8× config, whistle
+  radii, alert transition, 4 s distraction then Return) and
+  `EliteKeeperPlayModeTests` (Level_06 spawns exactly one Head Keeper with the
+  elite vision range and flashlight cone).
+
 ## Verification log
 
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **155/155 passed** (added `GoatThiefRulesTests` for steal clamp, startup/cooldown gates, hidden check, ranges, and drop radius) |
-| PlayMode tests | **18/18 passed** (added `GoatThiefPlayModeTests` to verify a hidden monkey is not robbed and a visible monkey is) |
+| EditMode tests | **161/161 passed** (added `EliteKeeperTests` for enum order, elite config multipliers, whistle alert, and the distraction transition) |
+| PlayMode tests | **19/19 passed** (added `EliteKeeperPlayModeTests` verifying Level_06 spawns exactly one Head Keeper) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
@@ -309,7 +337,10 @@ range, spawn height, behind-anchor offset),
 level-gated purchases, max tier, unknown ids, schema-5 migration, tier clamping,
 save round-trip),
 `GoatThiefRulesTests` (steal clamp, startup/cooldown gates, hidden and tutorial
-checks, notice/contact ranges, empty wallet, prank drop radius, planar distance).
+checks, notice/contact ranges, empty wallet, prank drop radius, planar distance),
+`EliteKeeperTests` (appended role values, 1.35× vision / 0.8× patrol config,
+whistle radii, alert transition, and the four-second distraction returning the
+Head Keeper to its route).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
@@ -318,8 +349,9 @@ boundary, live left/right-handed HUD mirroring, the cooldown ring on a resting
 prop, two isolated props chaining from one press with bonus chaos, collecting
 the hidden Golden Banana (toast, profile flag, disk persistence, menu badge and
 total, explicit star rules), buying the Prank Cooldown upgrade before verifying
-the next level's props use the shortened cooldown, and the Petting Zoo goat
-thief respecting a hidden monkey before stealing from a visible one.
+the next level's props use the shortened cooldown, the Petting Zoo goat thief
+respecting a hidden monkey before stealing from a visible one, and Level_06
+spawning exactly one elite Head Keeper with its flashlight cone.
 
 ## Editor entry points
 

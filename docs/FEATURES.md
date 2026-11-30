@@ -128,6 +128,32 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 - The goat listens to `PrankEvents`, so any prank type (including a chain hop)
   inside 4 m startles it into dropping the loot.
 
+## Zone Finale: Head Keeper
+
+- `NpcRole` gained an appended `HeadKeeper` value (existing `Keeper` and
+  `Visitor` values keep their numbers). `LevelDefinition.eliteKeeper` is enabled
+  on the two zone finales, **Level_06_Cafe** and **Level_12_Safari**, and the
+  asset factory sets the same flag for those specs.
+- `LevelBuilder` adds exactly **one** Head Keeper to an elite level, in addition
+  to the normal keeper patrols. The spawn sits on a wider ring so the elite is
+  visible early.
+- Elite behaviour is tuned by the pure `EliteKeeperRules` class:
+  - **1.35×** vision range (9 m → 12.15 m) and **0.8×** patrol speed
+    (1.8 → 1.44 m/s).
+  - Always carries a warm **flashlight cone** built through the existing
+    `VisionCone` visual path, even when debug cones are disabled.
+  - Shows a persistent **`"!"` HUD warning** (`HEAD KEEPER SPOTTED`) while the
+    monkey is in sight. Hiding fully conceals the player and clears the warning.
+- On entering **Suspicious** the Head Keeper whistles: a distinct synthesized
+  three-note whistle plays and every keeper within **12 m** gets suspicion
+  raised to 0.65 (and turns Suspicious if patrolling). A 4 s cooldown prevents
+  whistle spam when the state re-enters.
+- Counterplay: a **Throwable** landing within **3 m** calls
+  `NpcController.Distract`, stunning the Head Keeper for **4 s** and clearing
+  suspicion so the monkey gets an escape window.
+- The procedural model gives the Head Keeper a **red cap** with a gold badge
+  plus a larger red shield badge on the chest, so the role reads at a glance.
+
 ## Permanent Upgrade Shop
 
 - The shop has **SKINS** and **UPGRADES** tabs. Upgrade cards show three tier
@@ -161,7 +187,8 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 
 ## AI and stealth
 
-- Two roles: keepers (enforce) and visitors (flee, then recover).
+- Three roles: keepers (enforce), visitors (flee, then recover), and elite
+  Head Keepers (stronger senses, whistles, and a flashlight cone).
 - States: Patrol, Suspicious, Chase, Reacting, Return, Wander, Flee.
 - Vision is a range + field-of-view wedge with a flat height tolerance and a
   physics line-of-sight check; hearing has its own radius.
@@ -177,7 +204,8 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
   entrance, petting zoo, cafe, reptile house, aquarium, safari.
 - `LevelBuilder` creates zone-palette geometry, props, coins, hiding spots, climb
   and swing routes, checkpoints, NPC patrol routes, and bakes the NavMesh at
-  runtime. Petting Zoo levels also spawn the Goat Thief signature mechanic.
+  runtime. Petting Zoo levels also spawn the Goat Thief signature mechanic, and
+  the Cafe/Safari finales spawn an elite Head Keeper.
 - Objectives combine: prank count, focus-prank count, chaos threshold, and coin
   collection, with an optional timer.
 - Star rules: 2 stars at the level's second threshold; 3 stars at the top
@@ -203,6 +231,7 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 | 12 | Level_12_Safari | Safari | 10 pranks + 20 coins |
 
 Levels 3 and 4 also run the Petting Zoo **Goat Thief** signature mechanic.
+Levels 6 and 12 are elite finales with exactly one **Head Keeper**.
 
 ## UI
 
