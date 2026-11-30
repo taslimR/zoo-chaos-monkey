@@ -29,6 +29,7 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _coinsText;
         private TextMeshProUGUI _promptText;
         private TextMeshProUGUI _toastText;
+        private TextMeshProUGUI _goatMarker;
         private TextMeshProUGUI _comboText;
         private TextMeshProUGUI _hiddenText;
         private TextMeshProUGUI _bannerTitle;
@@ -163,6 +164,8 @@ namespace ZooChaos.UI
         private string _lastTimer;
         private int _lastCoins = -1;
         private float _chaosTarget;
+        private Vector3 _goatMarkerWorld;
+        private bool _goatMarkerVisible;
 
         /// <summary>Builds the full HUD for the given level.</summary>
         public void Build(LevelController level)
@@ -820,6 +823,99 @@ namespace ZooChaos.UI
             ShowToast("Golden Banana found!");
         }
 
+        /// <summary>Warns that the goat thief noticed the monkey.</summary>
+        public void ShowGoatWarning()
+        {
+            ShowToast("Goat thief! Prank it to make it drop your coins.");
+        }
+
+        /// <summary>Announces a theft and keeps the "!" telegraph alive briefly.</summary>
+        public void ShowGoatTheft(int coins)
+        {
+            ShowToast($"Goat thief stole {coins} coins! Prank it!");
+        }
+
+        /// <summary>Announces coins the goat dropped after being startled.</summary>
+        public void ShowGoatDrop(int coins)
+        {
+            ShowToast($"Goat dropped {coins} coins!");
+        }
+
+        /// <summary>Current marker visibility, exposed for PlayMode verification.</summary>
+        public bool GoatMarkerVisible => _goatMarker != null && _goatMarker.gameObject.activeSelf;
+
+        /// <summary>
+        /// Anchors the floating "!" over the goat while it approaches or has just
+        /// stolen. Pass false to hide it.
+        /// </summary>
+        public void SetGoatMarker(Vector3 worldPosition, bool visible)
+        {
+            _goatMarkerWorld = worldPosition;
+            _goatMarkerVisible = visible;
+
+            if (visible && _goatMarker == null)
+            {
+                BuildGoatMarker();
+            }
+
+            if (_goatMarker != null)
+            {
+                _goatMarker.gameObject.SetActive(visible);
+            }
+        }
+
+        private void BuildGoatMarker()
+        {
+            if (_safe == null)
+            {
+                return;
+            }
+
+            _goatMarker = UIFactory.Text(_safe, "GoatMarker", "!", 76f, new Color(1f, 0.3f, 0.22f));
+            _goatMarker.fontStyle = FontStyles.Bold;
+            _goatMarker.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+            _goatMarker.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            _goatMarker.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            _goatMarker.rectTransform.sizeDelta = new Vector2(90f, 90f);
+            _goatMarker.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.8f);
+        }
+
+        private void UpdateGoatMarker()
+        {
+            if (_goatMarker == null || !_goatMarkerVisible)
+            {
+                return;
+            }
+
+            Camera camera = ThirdPersonCamera.Instance != null
+                ? ThirdPersonCamera.Instance.Camera
+                : Camera.main;
+            if (camera == null)
+            {
+                return;
+            }
+
+            Vector3 screen = camera.WorldToScreenPoint(_goatMarkerWorld);
+            if (screen.z <= 0f)
+            {
+                _goatMarker.gameObject.SetActive(false);
+                return;
+            }
+
+            _goatMarker.gameObject.SetActive(true);
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _safe, screen, null, out Vector2 local))
+            {
+                _goatMarker.rectTransform.anchoredPosition = local;
+            }
+
+            bool reduceMotion = GameManager.Instance != null &&
+                                GameManager.Instance.Save != null &&
+                                GameManager.Instance.Save.reduceMotion;
+            float pulse = reduceMotion ? 1f : 1f + Mathf.Sin(Time.unscaledTime * 9f) * 0.08f;
+            _goatMarker.rectTransform.localScale = Vector3.one * pulse;
+        }
+
         /// <summary>Current toast line; exposed for PlayMode verification.</summary>
         public string ToastText => _toastText != null ? _toastText.text : null;
 
@@ -889,6 +985,7 @@ namespace ZooChaos.UI
 
             UpdateHudValues();
             UpdateTransient(deltaTime);
+            UpdateGoatMarker();
         }
 
         private void UpdateHudValues()

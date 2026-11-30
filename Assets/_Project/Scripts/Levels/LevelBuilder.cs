@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using ZooChaos.AI;
+using ZooChaos.Levels.Mechanics;
 using ZooChaos.Pranks;
 
 namespace ZooChaos.Levels
@@ -39,6 +40,7 @@ namespace ZooChaos.Levels
             BuildCoins(root, definition, rng, layout);
             BuildGoldenBanana(root, definition, layout);
             BuildRoutes(definition, rng, layout);
+            BuildGoatThieves(root, definition, layout);
 
             Vector3 spawn = definition.playerSpawn;
             spawn.x = Mathf.Clamp(spawn.x, -HalfSize + 2f, HalfSize - 2f);
@@ -623,6 +625,57 @@ namespace ZooChaos.Levels
                     ((rgb >> 8) & 0xFF) / 255f,
                     (rgb & 0xFF) / 255f)
             };
+        }
+
+        /// <summary>
+        /// Spawns 1-2 goat thieves in Petting Zoo signature levels. Spawns sit on
+        /// the far side of the plaza from the player, with a small nearby wander
+        /// loop so the goat is readable before it notices the monkey.
+        /// </summary>
+        private static void BuildGoatThieves(Transform root, LevelDefinition definition, LevelLayout layout)
+        {
+            if (definition.mechanic != LevelMechanic.GoatThief)
+            {
+                return;
+            }
+
+            GameObject group = PropFactory.Root(root, "GoatThieves");
+            int count = Mathf.Clamp(1 + Mathf.Abs(definition.seed) % 2, 1, 2);
+            Vector3 spawn = definition.playerSpawn;
+            float awayAngle = Mathf.Atan2(spawn.z, spawn.x) * Mathf.Rad2Deg + 180f;
+
+            for (int i = 0; i < count; i++)
+            {
+                float angle = awayAngle + (i - (count - 1) * 0.5f) * 55f;
+                Vector3 position = ClampToPlayArea(RingPoint(angle, 10f + i * 3f));
+                position.y = 0f;
+
+                if (GoatThiefRules.PlanarDistance(position, spawn) < 8f)
+                {
+                    position = ClampToPlayArea(RingPoint(angle + 65f, 14f));
+                    position.y = 0f;
+                }
+
+                Vector3[] wander = new Vector3[4];
+                for (int w = 0; w < wander.Length; w++)
+                {
+                    float wanderAngle = (i * 70f + w * 90f + 20f) * Mathf.Deg2Rad;
+                    Vector3 point = position +
+                        new Vector3(Mathf.Cos(wanderAngle), 0f, Mathf.Sin(wanderAngle)) * (3f + w % 2);
+                    point = ClampToPlayArea(point);
+                    point.y = 0f;
+                    wander[w] = point;
+                }
+
+                Color body = i == 0
+                    ? new Color(0.92f, 0.9f, 0.86f)
+                    : new Color(0.8f, 0.74f, 0.62f);
+                GameObject goat = PropFactory.Animal(group.transform, "GoatThief" + i, position, "goat",
+                    body, new Color(0.36f, 0.28f, 0.2f));
+                GoatThief thief = goat.AddComponent<GoatThief>();
+                thief.Configure(wander, definition.isTutorial);
+                layout.Goats.Add(thief);
+            }
         }
 
         private static void BuildCoins(Transform root, LevelDefinition definition, System.Random rng, LevelLayout layout)

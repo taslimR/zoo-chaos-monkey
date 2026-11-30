@@ -104,6 +104,30 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
   profiles a correctly-sized array (the flag arrived in schema 4, and the current
   profile schema is 5).
 
+## Zone Signature: Goat Thief
+
+- `LevelDefinition` now carries a `LevelMechanic` (`None`, `GoatThief`). The two
+  Petting Zoo levels (`Level_03_PettingZoo`, `Level_04_PettingZoo`) are set to
+  `GoatThief`; all other levels stay `None`.
+- `LevelBuilder` spawns **1–2 goat thieves** on the far side of the plaza from
+  the player spawn. Each goat has a short nearby wander loop.
+- Goat behaviour is tuned by the pure `GoatThiefRules` class:
+  - Wanders between nearby points until a visible player is within **8 m**.
+  - Walks over at 2.4 m/s and steals at **1.2 m** contact range.
+  - Takes at most **8 coins** per theft, clamped to the current wallet.
+  - Theft has a **12 s** cooldown and is disabled for the first **5 s** and
+    during tutorial levels.
+  - After stealing it flees at **1.6×** wander speed for **4 s**.
+- The HUD shows a toast and a pulsing floating **`"!"`** marker over the goat
+  while it approaches; the marker also flashes on the theft.
+- Stolen coins are never destroyed: the goat carries a visible
+  `StolenCoinPile`. A prank within **4 m** makes it drop the pile immediately;
+  otherwise the pile drops when the flee timer ends. The pile only becomes
+  collectible after it is dropped, and any still-uncollected pile is refunded
+  to the wallet when the level finishes or unloads.
+- The goat listens to `PrankEvents`, so any prank type (including a chain hop)
+  inside 4 m startles it into dropping the loot.
+
 ## Permanent Upgrade Shop
 
 - The shop has **SKINS** and **UPGRADES** tabs. Upgrade cards show three tier
@@ -153,7 +177,7 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
   entrance, petting zoo, cafe, reptile house, aquarium, safari.
 - `LevelBuilder` creates zone-palette geometry, props, coins, hiding spots, climb
   and swing routes, checkpoints, NPC patrol routes, and bakes the NavMesh at
-  runtime.
+  runtime. Petting Zoo levels also spawn the Goat Thief signature mechanic.
 - Objectives combine: prank count, focus-prank count, chaos threshold, and coin
   collection, with an optional timer.
 - Star rules: 2 stars at the level's second threshold; 3 stars at the top
@@ -177,6 +201,8 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 | 10 | Level_10_Aquarium | Aquarium | 9 pranks + 18 coins |
 | 11 | Level_11_Safari | Safari | 2 noise makers + 9 pranks |
 | 12 | Level_12_Safari | Safari | 10 pranks + 20 coins |
+
+Levels 3 and 4 also run the Petting Zoo **Goat Thief** signature mechanic.
 
 ## UI
 

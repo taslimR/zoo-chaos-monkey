@@ -19,7 +19,7 @@ submission) are intentionally **not** implemented in this milestone.
 
 ## What exists
 
-- 67 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+- 71 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
   Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
 - A cached procedural mesh kit (`Levels/ShapeKit.cs`) supplies rounded boxes,
   lathes, limbs, spheres, foliage blobs, cones, and discs to the whole art pass.
@@ -242,13 +242,44 @@ audio assets.
   `UpgradeCooldownPlayModeTests` (buy tier 1, reload the level, and verify a
   prop's effective cooldown is 90% of its design cooldown).
 
+## Petting Zoo signature: Goat Thief
+
+- `LevelDefinition` gained a `LevelMechanic` enum (`None`, `GoatThief`) and a
+  serialized `mechanic` field. `Level_03_PettingZoo` and `Level_04_PettingZoo`
+  now carry `GoatThief`; the asset factory sets the same value for every
+  Petting Zoo spec so regenerating data assets is idempotent.
+- `GoatThiefRules` is a pure tuning class covering the 8 m notice radius, 1.2 m
+  contact radius, 8-coin steal clamp, 12 s cooldown, 5 s startup grace, tutorial
+  gate, 4 m prank-drop radius, and 1.6× flee speed for 4 s.
+- `GoatThief` wanders between nearby points, walks over to a visible monkey,
+  steals once in range, then flees. It listens to `PrankEvents` and drops the
+  loot immediately when any prank lands within 4 m.
+- Stolen coins live in a visible `StolenCoinPile` attached to the goat. The pile
+  is not collectible while carried; dropping it adds a `CoinPickup`. If the
+  level finishes or unloads with a pile still on the ground,
+  `LevelController` refunds its value so coins are never lost permanently.
+- `LevelBuilder` spawns 1–2 goats on the far side of the plaza from the player,
+  each with its own nearby wander loop. `LevelController` binds the spawned
+  monkey to every goat after the player exists.
+- `HudController` gained goat-specific toasts plus a world-anchored, pulsing
+  **`"!"`** marker while the goat approaches (suppressed when reduce motion is
+  on).
+- `MonkeyController.SetHidden(bool)` forces the hidden state for scripted
+  moments and tests; a `_forcedHidden` flag keeps the regular crouch-release
+  path from clearing it until it is explicitly released.
+- New coverage: `GoatThiefRulesTests` (steal clamp, startup/cooldown gates,
+  hidden check, notice/contact ranges, empty wallet, 4 m drop radius, planar
+  distance) and `GoatThiefPlayModeTests` (load Level_03, hide the monkey, wait
+  past the startup grace, verify no theft, then unhide and verify the theft and
+  recoverable pile).
+
 ## Verification log
 
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **146/146 passed** (added `UpgradeShopTests` for catalogue costs/effects, purchase validation, schema-5 migration, and tier clamping) |
-| PlayMode tests | **17/17 passed** (added `UpgradeCooldownPlayModeTests` to buy a cooldown tier, reload the level, and verify the shortened prop cooldown) |
+| EditMode tests | **155/155 passed** (added `GoatThiefRulesTests` for steal clamp, startup/cooldown gates, hidden check, ranges, and drop radius) |
+| PlayMode tests | **18/18 passed** (added `GoatThiefPlayModeTests` to verify a hidden monkey is not robbed and a visible monkey is) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
@@ -276,7 +307,9 @@ neck/shoulder/knee junctions; tail tube renders as one continuous curl.
 range, spawn height, behind-anchor offset),
 `UpgradeShopTests` (catalogue costs/level gates/effect maths, coin- and
 level-gated purchases, max tier, unknown ids, schema-5 migration, tier clamping,
-save round-trip).
+save round-trip),
+`GoatThiefRulesTests` (steal clamp, startup/cooldown gates, hidden and tutorial
+checks, notice/contact ranges, empty wallet, prank drop radius, planar distance).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
@@ -284,8 +317,9 @@ first-run tour pause/skip, queued touch-button presses surviving the frame
 boundary, live left/right-handed HUD mirroring, the cooldown ring on a resting
 prop, two isolated props chaining from one press with bonus chaos, collecting
 the hidden Golden Banana (toast, profile flag, disk persistence, menu badge and
-total, explicit star rules), and buying the Prank Cooldown upgrade before
-verifying the next level's props use the shortened cooldown.
+total, explicit star rules), buying the Prank Cooldown upgrade before verifying
+the next level's props use the shortened cooldown, and the Petting Zoo goat
+thief respecting a hidden monkey before stealing from a visible one.
 
 ## Editor entry points
 

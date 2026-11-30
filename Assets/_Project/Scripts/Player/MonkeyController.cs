@@ -35,6 +35,7 @@ namespace ZooChaos.Player
         private bool _grounded;
         private bool _crouching;
         private bool _hidden;
+        private bool _forcedHidden;
         private bool _climbing;
         private bool _swinging;
         private Climbable _climbable;
@@ -148,7 +149,7 @@ namespace ZooChaos.Player
                 return;
             }
 
-            if (_hidden && !_crouching)
+            if (_hidden && !_crouching && !_forcedHidden)
             {
                 _hidden = false;
             }
@@ -362,6 +363,7 @@ namespace ZooChaos.Player
             _verticalSpeed = 0f;
             _velocity = Vector3.zero;
             _hidden = false;
+            _forcedHidden = false;
             _swinging = false;
             _jumpBufferTimer = 0f;
         }
@@ -411,6 +413,11 @@ namespace ZooChaos.Player
 
         private void HandleCrouch()
         {
+            if (_forcedHidden)
+            {
+                return;
+            }
+
             bool wantsCrouch = _input.CrouchHeld;
             if (wantsCrouch == _crouching)
             {
@@ -550,6 +557,7 @@ namespace ZooChaos.Player
             _climbing = false;
             _swinging = false;
             _hidden = false;
+            _forcedHidden = false;
             _crouching = false;
             _controller.height = _defaultHeight;
             _controller.center = _defaultCenter;
@@ -568,6 +576,25 @@ namespace ZooChaos.Player
         public void SetSneakVisibilityMultiplier(float multiplier)
         {
             _sneakVisibilityMultiplier = Mathf.Clamp(multiplier, 0.1f, 1f);
+        }
+
+        /// <summary>
+        /// Forces the hidden state and the matching crouched controller shape.
+        /// Hiding spots and tests use this so the regular Update pass cannot
+        /// immediately clear the flag.
+        /// </summary>
+        public void SetHidden(bool hidden)
+        {
+            _hidden = hidden;
+            _forcedHidden = hidden;
+            if (!hidden || _controller == null)
+            {
+                return;
+            }
+
+            _crouching = true;
+            _controller.height = _config.crouchHeight;
+            _controller.center = new Vector3(0f, _config.crouchHeight * 0.5f, 0f);
         }
     }
 }

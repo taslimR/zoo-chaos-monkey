@@ -755,6 +755,41 @@ namespace ZooChaos.Levels
             return root;
         }
 
+        /// <summary>
+        /// Builds a recoverable pile of coins. A goat thief adds a
+        /// <see cref="Mechanics.StolenCoinPile"/> and only enables collection when
+        /// the pile is dropped.
+        /// </summary>
+        public static GameObject CoinPile(Transform parent, string name, Vector3 position)
+        {
+            GameObject root = Root(parent, name, position);
+            Color rimColor = new Color(1f, 0.76f, 0.1f);
+            Color faceColor = new Color(1f, 0.88f, 0.28f);
+            Vector3[] offsets =
+            {
+                new Vector3(0f, 0.03f, 0f),
+                new Vector3(0.14f, 0.04f, 0.07f),
+                new Vector3(-0.13f, 0.04f, 0.05f),
+                new Vector3(0.02f, 0.09f, -0.12f),
+                new Vector3(0f, 0.14f, 0f)
+            };
+
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                Color color = i % 2 == 0 ? rimColor : faceColor;
+                GameObject disc = ShapeKit.Disc(root.transform, "Coin" + i, offsets[i], 0.18f, 0.055f,
+                    color, 16, false, 0.55f, 0.45f);
+                disc.transform.localRotation = Quaternion.Euler(0f, i * 31f, 0f);
+                Renderer renderer = disc.GetComponent<Renderer>();
+                if (renderer != null)
+                {
+                    renderer.sharedMaterial = MaterialLibrary.Instance.GetEmissive(color, 0.45f);
+                }
+            }
+
+            return root;
+        }
+
         /// <summary>Builds the hidden Golden Banana pickup from procedural kit pieces.</summary>
         public static GameObject GoldenBananaPickup(Transform parent, string name, Vector3 position)
         {

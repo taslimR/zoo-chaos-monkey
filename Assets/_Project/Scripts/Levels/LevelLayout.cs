@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using ZooChaos.Levels.Mechanics;
 using ZooChaos.Pranks;
 
 namespace ZooChaos.Levels
@@ -12,6 +13,7 @@ namespace ZooChaos.Levels
         public Bounds PlayableArea;
         public readonly List<NpcSpawn> Npcs = new List<NpcSpawn>();
         public readonly List<PrankTarget> Targets = new List<PrankTarget>();
+        public readonly List<GoatThief> Goats = new List<GoatThief>();
         public int Coins;
         public GoldenBanana GoldenBanana;
     }

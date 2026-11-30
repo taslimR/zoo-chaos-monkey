@@ -14,6 +14,13 @@ namespace ZooChaos.Levels
         Safari
     }
 
+    /// <summary>Per-zone signature gameplay mechanic layered on top of the base level.</summary>
+    public enum LevelMechanic
+    {
+        None,
+        GoatThief
+    }
+
     /// <summary>Data-driven level contract. BuildTools generates one asset per level.</summary>
     [CreateAssetMenu(fileName = "Level", menuName = "Zoo Chaos/Level Definition")]
     public sealed class LevelDefinition : ScriptableObject
@@ -23,6 +30,7 @@ namespace ZooChaos.Levels
         public string displayName = "Entrance Mayhem";
         public string sceneName = "Level_01_Entrance";
         public ZoneTheme zone = ZoneTheme.Entrance;
+        public LevelMechanic mechanic = LevelMechanic.None;
 
         [Header("Objective")]
         [TextArea] public string objectiveText = "Prank 5 targets";

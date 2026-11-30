@@ -5,6 +5,7 @@ using UnityEngine.AI;
 using ZooChaos.AI;
 using ZooChaos.Audio;
 using ZooChaos.Core;
+using ZooChaos.Levels.Mechanics;
 using ZooChaos.Player;
 using ZooChaos.Pranks;
 using ZooChaos.SaveSystem;
@@ -107,6 +108,10 @@ namespace ZooChaos.Levels
             {
                 Instance = null;
             }
+
+            // Refund any loot still on the ground if the scene unloads without
+            // Finish (for example, quitting to the menu from the pause screen).
+            RefundStolenCoins(true);
 
             if (_ownsPlayerConfig && _playerConfig != null)
             {
@@ -219,6 +224,11 @@ namespace ZooChaos.Levels
             Player.SetCheckpoint(_layout.Checkpoint);
             Player.SetSneakVisibilityMultiplier(
                 UpgradeCatalog.SneakDetectionMultiplier(sneakDetectionTier));
+
+            for (int i = 0; i < _layout.Goats.Count; i++)
+            {
+                _layout.Goats[i].BindPlayer(Player);
+            }
 
             SpawnNpcs();
 
@@ -528,6 +538,10 @@ namespace ZooChaos.Levels
             CancelHitStop();
             AudioManager.Instance?.SetChaosIntensity(0f);
 
+            // Any stolen pile the player never recovered is returned to the
+            // wallet, so the goat can delay coins but never destroy them.
+            RefundStolenCoins(false);
+
             if (won)
             {
                 int stars = LevelProgress.CalculateStars(Chaos.Score, Definition.star2Chaos,
@@ -554,6 +568,26 @@ namespace ZooChaos.Levels
         private string ObjectiveProgressText()
         {
             return $"{Objective.Summary()}  ·  Chaos {Chaos.Score}/{Definition.requiredChaos}";
+        }
+
+        /// <summary>
+        /// Returns any stolen pile still in the scene to the wallet. Saving is
+        /// optional so normal wins can fold the refund into the completion save.
+        /// </summary>
+        private static void RefundStolenCoins(bool saveImmediately)
+        {
+            int recovered = StolenCoinPile.RecoverUncollected();
+            if (recovered <= 0)
+            {
+                return;
+            }
+
+            GameManager manager = GameManager.Instance;
+            manager?.AddCoins(recovered);
+            if (saveImmediately)
+            {
+                manager?.SaveNow();
+            }
         }
 
         /// <summary>Moves to the next level, falling back to the menu at the end.</summary>

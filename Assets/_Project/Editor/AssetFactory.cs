@@ -339,6 +339,9 @@ namespace ZooChaos.EditorTools
                 definition.displayName = spec.DisplayName;
                 definition.sceneName = spec.SceneName;
                 definition.zone = spec.Zone;
+                definition.mechanic = spec.Zone == ZoneTheme.PettingZoo
+                    ? LevelMechanic.GoatThief
+                    : LevelMechanic.None;
                 definition.objectiveText = spec.Objective;
                 definition.targetPranks = spec.TargetPranks;
                 definition.focusPrank = spec.FocusPrank;
