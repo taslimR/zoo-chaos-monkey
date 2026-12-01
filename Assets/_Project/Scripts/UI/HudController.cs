@@ -38,7 +38,9 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _winScoreText;
         private TextMeshProUGUI _winCoinsText;
         private TextMeshProUGUI _winRulesText;
+        private TextMeshProUGUI _winDailyText;
         private TextMeshProUGUI _loseText;
+        private TextMeshProUGUI _loseDailyText;
         private TextMeshProUGUI _soundLabel;
         private TextMeshProUGUI _musicLabel;
 
@@ -576,20 +578,26 @@ namespace ZooChaos.UI
                 new Vector2(0f, -328f), new Vector2(740f, 34f));
             _winRulesText.textWrappingMode = TextWrappingModes.NoWrap;
 
+            _winDailyText = UIFactory.Text(card.transform, "DailyResult", string.Empty, 23f,
+                new Color(0.13f, 0.43f, 0.31f));
+            UIFactory.Place(_winDailyText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -360f), new Vector2(760f, 58f));
+            _winDailyText.fontStyle = FontStyles.Bold;
+
             Button next = UIFactory.Button(card.transform, "Next", "NEXT LEVEL", UIFactory.Green, Color.white,
                 () => _level?.LoadNextLevel());
             UIFactory.Place(next.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -390f), new Vector2(480f, 84f));
+                new Vector2(0f, -428f), new Vector2(480f, 84f));
 
             Button replay = UIFactory.Button(card.transform, "Replay", "REPLAY", UIFactory.Orange, Color.white,
                 RestartLevel);
             UIFactory.Place(replay.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-122f, -494f), new Vector2(232f, 74f));
+                new Vector2(-122f, -532f), new Vector2(232f, 74f));
 
             Button menu = UIFactory.Button(card.transform, "Menu", "MENU", UIFactory.Muted, Color.white,
                 () => GameManager.Instance?.LoadMainMenu());
             UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(122f, -494f), new Vector2(232f, 74f));
+                new Vector2(122f, -532f), new Vector2(232f, 74f));
 
             _winPanel.SetActive(false);
         }
@@ -616,15 +624,21 @@ namespace ZooChaos.UI
             UIFactory.Place(_loseText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -160f), new Vector2(620f, 130f));
 
+            _loseDailyText = UIFactory.Text(card.transform, "DailyResult", string.Empty, 23f,
+                new Color(0.13f, 0.43f, 0.31f));
+            UIFactory.Place(_loseDailyText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -304f), new Vector2(700f, 58f));
+            _loseDailyText.fontStyle = FontStyles.Bold;
+
             Button retry = UIFactory.Button(card.transform, "Retry", "TRY AGAIN", UIFactory.Green, Color.white,
                 RestartLevel);
             UIFactory.Place(retry.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -352f), new Vector2(460f, 84f));
+                new Vector2(0f, -388f), new Vector2(460f, 84f));
 
             Button menu = UIFactory.Button(card.transform, "Menu", "MAIN MENU", UIFactory.Muted, Color.white,
                 () => GameManager.Instance?.LoadMainMenu());
             UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -452f), new Vector2(460f, 74f));
+                new Vector2(0f, -488f), new Vector2(460f, 74f));
 
             _losePanel.SetActive(false);
         }
@@ -970,6 +984,7 @@ namespace ZooChaos.UI
                 _winStars[i].color = i < stars ? UIFactory.Yellow : new Color(0.8f, 0.78f, 0.72f);
             }
 
+            UpdateDailyResultText(_winDailyText, true);
             _winPanel.SetActive(true);
             _pausePanel.SetActive(false);
             _toastText.text = string.Empty;
@@ -979,9 +994,50 @@ namespace ZooChaos.UI
         public void ShowLose(int chaos, string progress)
         {
             _loseText.text = $"{progress}\nThe zookeepers sent you back to the trees.";
+            UpdateDailyResultText(_loseDailyText, false);
             _losePanel.SetActive(true);
             _pausePanel.SetActive(false);
             _toastText.text = string.Empty;
+        }
+
+        /// <summary>
+        /// Adds the daily outcome and updated streak to the result modal. Regular
+        /// levels hide the extra line entirely.
+        /// </summary>
+        private void UpdateDailyResultText(TextMeshProUGUI text, bool won)
+        {
+            if (text == null)
+            {
+                return;
+            }
+
+            GameManager manager = GameManager.Instance;
+            bool daily = manager != null && manager.IsDailyRun && manager.LastDailyResult.IsDailyRun;
+            text.gameObject.SetActive(daily);
+            if (!daily)
+            {
+                text.text = string.Empty;
+                return;
+            }
+
+            DailyRunResult result = manager.LastDailyResult;
+            if (won && result.Rewarded)
+            {
+                text.text = $"DAILY CLEARED  ·  +{result.BonusCoins} BONUS COINS  ·  " +
+                            $"STREAK {result.Streak}  ·  BEST {result.Best}";
+                return;
+            }
+
+            bool alreadyRewarded = DailyChallengeProgress.HasRewardedToday(
+                manager.Save, DateTime.UtcNow);
+            if (alreadyRewarded)
+            {
+                text.text = $"DAILY REPLAY  ·  REWARD ALREADY CLAIMED TODAY  ·  STREAK {result.Streak}";
+            }
+            else
+            {
+                text.text = $"DAILY FAILED  ·  RETRY TO CLAIM TODAY'S REWARD  ·  STREAK {result.Streak}";
+            }
         }
 
         private void ShowToast(string message)

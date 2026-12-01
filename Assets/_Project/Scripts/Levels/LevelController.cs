@@ -37,6 +37,7 @@ namespace ZooChaos.Levels
         private float _caughtCooldown;
         private bool _built;
         private bool _ownsPlayerConfig;
+        private bool _ownsDefinition;
         private Coroutine _hitStopRoutine;
         private float _hitStopRestoreScale;
 
@@ -48,6 +49,14 @@ namespace ZooChaos.Levels
         public int LevelIndex { get; private set; }
 
         public LevelDefinition Definition { get; private set; }
+
+        /// <summary>Plan used by this scene when it is a daily run; invalid otherwise.</summary>
+        public DailyChallengePlan DailyPlan { get; private set; }
+
+        public bool IsDailyRun => DailyPlan.IsValid;
+
+        /// <summary>Coin multiplier applied by the daily Double Coins modifier.</summary>
+        public int CoinMultiplier { get; private set; } = 1;
 
         public MonkeyController Player { get; private set; }
 
@@ -118,6 +127,12 @@ namespace ZooChaos.Levels
                 Destroy(_playerConfig);
                 _playerConfig = null;
             }
+
+            if (_ownsDefinition && _definition != null)
+            {
+                Destroy(_definition);
+                _definition = null;
+            }
         }
 
         private void Start()
@@ -151,6 +166,21 @@ namespace ZooChaos.Levels
             {
                 Debug.LogWarning("ZooChaos: no LevelDefinition available; building a sandbox level.");
                 _definition = GameSystems.CreateRuntimeLevel(1);
+            }
+
+            // Daily runs clone the shared asset so modifiers never leak into
+            // another level or back into the project's data.
+            GameManager manager = GameManager.Instance;
+            if (manager != null && manager.IsDailyRun && manager.DailyPlan.IsValid)
+            {
+                DailyPlan = manager.DailyPlan;
+                _definition = Instantiate(_definition);
+                _definition.name = _definition.name + " (Daily)";
+                _ownsDefinition = true;
+                DailyChallenge.ApplyModifiers(_definition, DailyPlan);
+                CoinMultiplier = DailyPlan.Has(DailyModifier.DoubleCoins)
+                    ? DailyChallenge.DoubleCoinMultiplier
+                    : 1;
             }
 
             Definition = _definition;
@@ -373,13 +403,20 @@ namespace ZooChaos.Levels
                 return;
             }
 
+            if (IsDailyRun && DailyPlan.Has(DailyModifier.FocusPrankOnly) &&
+                Definition != null && type != Definition.focusPrank)
+            {
+                GameManager.Instance?.Toast($"Focus pranks only today: {Definition.focusPrank}.");
+                return;
+            }
+
             float multiplier = Combo.Register();
             int gained = Mathf.Max(1, Mathf.RoundToInt(chaosPoints * multiplier));
             Chaos.Add(gained);
             Objective.RegisterPrank(type, gained);
 
             GameConfig config = GameManager.Instance != null ? GameManager.Instance.Config : null;
-            int coins = config != null ? config.coinsPerPrank : 10;
+            int coins = (config != null ? config.coinsPerPrank : 10) * CoinMultiplier;
             GameManager.Instance?.AddCoins(coins);
             LevelCoins += coins;
 
@@ -474,6 +511,7 @@ namespace ZooChaos.Levels
                 return;
             }
 
+            amount *= CoinMultiplier;
             LevelCoins += amount;
             Objective.RegisterCollect(amount);
             GameManager.Instance?.AddCoins(amount);
@@ -555,7 +593,7 @@ namespace ZooChaos.Levels
             }
             else
             {
-                GameManager.Instance?.FailLevel();
+                GameManager.Instance?.FailLevel(Chaos.Score);
                 AudioManager.Instance?.Play("lose", 0.7f);
                 ThirdPersonCamera.Instance?.AddTrauma(0.5f);
                 Haptics.Heavy();

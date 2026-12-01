@@ -29,6 +29,15 @@ namespace ZooChaos.Core
         public int CurrentLevelStars { get; private set; }
         public int CurrentLevelChaos { get; private set; }
 
+        /// <summary>True while the active level is today's offline daily run.</summary>
+        public bool IsDailyRun { get; private set; }
+
+        /// <summary>Plan used by the active daily run; invalid outside a daily run.</summary>
+        public DailyChallengePlan DailyPlan { get; private set; }
+
+        /// <summary>Result of the last daily attempt, consumed by the win/lose panels.</summary>
+        public DailyRunResult LastDailyResult { get; private set; }
+
         public event Action<GameState, GameState> StateChanged;
         public event Action<int> CoinsChanged;
         public event Action<int> LevelReady;
@@ -109,6 +118,7 @@ namespace ZooChaos.Core
         {
             SaveNow();
             Time.timeScale = 1f;
+            ClearDailyRun();
             if (!States.TryTransition(GameState.MainMenu))
             {
                 States.Force(GameState.MainMenu);
@@ -117,8 +127,51 @@ namespace ZooChaos.Core
             LoadScene("MainMenu");
         }
 
-        /// <summary>Starts a level scene. LevelController calls NotifyLevelReady when its wiring is complete.</summary>
+        /// <summary>Starts a regular level scene and clears any daily-run context.</summary>
         public void LoadLevel(int levelIndex, string sceneName)
+        {
+            ClearDailyRun();
+            StartLevel(levelIndex, sceneName);
+        }
+
+        /// <summary>
+        /// Starts today's deterministic offline challenge. The chosen scene is
+        /// loaded normally; LevelController clones its definition before applying
+        /// modifiers, so the shared asset is never touched.
+        /// </summary>
+        public void StartDailyRun()
+        {
+            LevelDatabase database = Resources.Load<LevelDatabase>("ZooChaos/Levels/LevelDatabase");
+            if (database == null || database.Count == 0)
+            {
+                Toast("The daily challenge is not available yet.");
+                return;
+            }
+
+            DailyChallengePlan plan = DailyChallenge.Today(database.Count);
+            LevelDefinition definition = database.Get(plan.LevelIndex);
+            if (definition == null || string.IsNullOrWhiteSpace(definition.sceneName))
+            {
+                Toast("Today's daily challenge scene is missing.");
+                return;
+            }
+
+            IsDailyRun = true;
+            DailyPlan = plan;
+            LastDailyResult = default;
+
+            _analytics.Track("daily_start", "level", (plan.LevelIndex + 1).ToString());
+            _analytics.Track("daily_modifiers", "modifiers", plan.ModifierSummary());
+            StartLevel(plan.LevelIndex, definition.sceneName);
+        }
+
+        /// <summary>Leaves daily-run context without changing the loaded scene.</summary>
+        public void CancelDailyRun()
+        {
+            ClearDailyRun();
+        }
+
+        private void StartLevel(int levelIndex, string sceneName)
         {
             if (string.IsNullOrWhiteSpace(sceneName))
             {
@@ -137,6 +190,13 @@ namespace ZooChaos.Core
             }
 
             LoadScene(sceneName);
+        }
+
+        private void ClearDailyRun()
+        {
+            IsDailyRun = false;
+            DailyPlan = default;
+            LastDailyResult = default;
         }
 
         /// <summary>Called by LevelController on Start after spawning the player and UI.</summary>
@@ -175,6 +235,20 @@ namespace ZooChaos.Core
             int totalReward = Mathf.Max(0, rewardCoins);
             AddCoins(totalReward);
 
+            if (IsDailyRun)
+            {
+                DailyRunResult daily = DailyChallengeProgress.RecordWin(Save, DateTime.UtcNow, CurrentLevelChaos);
+                LastDailyResult = daily;
+                if (daily.Rewarded)
+                {
+                    AddCoins(daily.BonusCoins);
+                    Save.xp += daily.BonusXp;
+                }
+
+                _analytics.Track("daily_complete", "rewarded", daily.Rewarded ? "1" : "0");
+                _analytics.SetUserProperty("daily_streak", daily.Streak.ToString());
+            }
+
             States.TryTransition(GameState.Won);
             SaveNow();
             _analytics.Track("level_complete", "level", (index + 1).ToString());
@@ -182,11 +256,19 @@ namespace ZooChaos.Core
         }
 
         /// <summary>Marks the current level as failed.</summary>
-        public void FailLevel()
+        public void FailLevel(int chaos = 0)
         {
             if (State != GameState.Playing)
             {
                 return;
+            }
+
+            CurrentLevelChaos = Mathf.Max(0, chaos);
+            if (IsDailyRun)
+            {
+                LastDailyResult = DailyChallengeProgress.RecordLoss(Save, DateTime.UtcNow, CurrentLevelChaos);
+                _analytics.Track("daily_fail", "level", (CurrentLevelIndex + 1).ToString());
+                SaveNow();
             }
 
             States.TryTransition(GameState.Lost);
@@ -204,7 +286,7 @@ namespace ZooChaos.Core
             }
 
             Time.timeScale = 1f;
-            LoadLevel(CurrentLevelIndex, CurrentLevelScene);
+            StartLevel(CurrentLevelIndex, CurrentLevelScene);
         }
 
         /// <summary>Pauses gameplay. UI continues to run because it uses unscaled time.</summary>

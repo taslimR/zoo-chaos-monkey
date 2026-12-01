@@ -19,7 +19,7 @@ submission) are intentionally **not** implemented in this milestone.
 
 ## What exists
 
-- 72 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+- 73 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
   Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
 - A cached procedural mesh kit (`Levels/ShapeKit.cs`) supplies rounded boxes,
   lathes, limbs, spheres, foliage blobs, cones, and discs to the whole art pass.
@@ -301,13 +301,47 @@ audio assets.
   `EliteKeeperPlayModeTests` (Level_06 spawns exactly one Head Keeper with the
   elite vision range and flashlight cone).
 
+## Offline daily challenge
+
+- `DailyChallenge` is a pure static generator. A UTC date is hashed into a
+  stable seed (`yyyyMMdd` mixed without `string.GetHashCode`), a level index, and
+  two distinct modifiers from **Short Timer**, **Extra Keeper**, **Double
+  Coins**, and **Focus Pranks Only**. `DailyChallengePlan` exposes the date key,
+  seed, level, and both modifiers.
+- `GameManager.StartDailyRun()` sets `IsDailyRun`, stores the plan, emits
+  `daily_start` and `daily_modifiers` analytics, and loads the chosen scene via
+  the normal `StartLevel` path. `RestartLevel` keeps the daily context; starting
+  a regular level or returning to the menu clears it.
+- `LevelController.ResolveDefinition` clones the resolved `LevelDefinition`,
+  applies the plan to the clone, and keeps the original asset untouched.
+  Short Timer multiplies the limit by 0.8, Extra Keeper adds one NPC, Double
+  Coins doubles completion rewards and the runtime `CoinMultiplier` for pickups
+  and pranks, and Focus Pranks Only gates non-focus pranks and sets the focus
+  objective to the level's prank target.
+- `SaveData` is now **schema 6** with `lastDailyDate`, `dailyStreak`, and
+  `dailyBest`. Migration starts legacy profiles empty, and `EnsureShape` clamps
+  negative streak/best values. `DailyChallengeProgress` records wins/losses,
+  increments consecutive-day streaks, resets after a gap, and pays the
+  **+100 coin / +100 XP** bonus only on the first clear of each UTC day. A retry
+  can improve the best score but cannot duplicate the reward or streak.
+- The menu home screen has a tappable **DAILY CHALLENGE** card with today's level
+  and modifiers, streak, best, and claimed/not-claimed status. Win and lose
+  panels add a daily result line with the bonus and updated streak.
+  `HudController` reads `GameManager.LastDailyResult`, so regular levels hide it.
+- New coverage: `DailyChallengeTests` (deterministic plans, valid distinct
+  modifiers, modifier application, streak increment/gap reset, loss not
+  consuming the reward, duplicate-reward prevention, clamping, schema-5
+  migration) and `DailyChallengePlayModeTests` (menu card exists, starting a run
+  loads the planned scene, applies modifiers to a clone, and leaves the source
+  asset unchanged).
+
 ## Verification log
 
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **161/161 passed** (added `EliteKeeperTests` for enum order, elite config multipliers, whistle alert, and the distraction transition) |
-| PlayMode tests | **19/19 passed** (added `EliteKeeperPlayModeTests` verifying Level_06 spawns exactly one Head Keeper) |
+| EditMode tests | **170/170 passed** (added `DailyChallengeTests` for deterministic plans, modifiers, streak/reset, and duplicate-reward prevention) |
+| PlayMode tests | **20/20 passed** (added `DailyChallengePlayModeTests` for the menu card and daily modifier application) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
@@ -340,7 +374,10 @@ save round-trip),
 checks, notice/contact ranges, empty wallet, prank drop radius, planar distance),
 `EliteKeeperTests` (appended role values, 1.35× vision / 0.8× patrol config,
 whistle radii, alert transition, and the four-second distraction returning the
-Head Keeper to its route).
+Head Keeper to its route),
+`DailyChallengeTests` (same-date determinism, level/modifier validity, modifier
+application, streak increment and gap reset, loss preserving the reward,
+same-day duplicate-reward prevention, field clamping, and schema-5 migration).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
@@ -350,8 +387,10 @@ prop, two isolated props chaining from one press with bonus chaos, collecting
 the hidden Golden Banana (toast, profile flag, disk persistence, menu badge and
 total, explicit star rules), buying the Prank Cooldown upgrade before verifying
 the next level's props use the shortened cooldown, the Petting Zoo goat thief
-respecting a hidden monkey before stealing from a visible one, and Level_06
-spawning exactly one elite Head Keeper with its flashlight cone.
+respecting a hidden monkey before stealing from a visible one, Level_06
+spawning exactly one elite Head Keeper with its flashlight cone, and starting a
+daily run from the menu so its cloned definition and runtime coin multiplier
+carry the day's modifiers while the source asset stays unchanged.
 
 ## Editor entry points
 

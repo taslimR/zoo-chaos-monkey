@@ -11,7 +11,7 @@ namespace ZooChaos.SaveSystem
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentSchemaVersion = 5;
+        public const int CurrentSchemaVersion = 6;
         public const int DefaultLevelCount = 12;
 
         public int schemaVersion = CurrentSchemaVersion;
@@ -42,6 +42,11 @@ namespace ZooChaos.SaveSystem
         public int totalPranks;
         public int interstitialCounter;
 
+        /// <summary>UTC date key ("yyyy-MM-dd") of the last rewarded daily clear.</summary>
+        public string lastDailyDate = string.Empty;
+        public int dailyStreak;
+        public int dailyBest;
+
         /// <summary>Keeps arrays in step with the level count after content updates.</summary>
         public void EnsureShape(int levelCount = DefaultLevelCount)
         {
@@ -65,6 +70,13 @@ namespace ZooChaos.SaveSystem
                 ownedSkins.Insert(0, "Classic");
             }
 
+            if (lastDailyDate == null)
+            {
+                lastDailyDate = string.Empty;
+            }
+
+            dailyStreak = Math.Max(0, dailyStreak);
+            dailyBest = Math.Max(0, dailyBest);
             unlockedLevels = Math.Max(1, Math.Min(unlockedLevels, levelCount));
         }
 

@@ -160,6 +160,15 @@ namespace ZooChaos.SaveSystem
                 data.upgradeLevels = data.upgradeLevels ?? new int[UpgradeCatalog.Count];
             }
 
+            if (data.schemaVersion < 6)
+            {
+                // Daily challenge state is new in v6. Older profiles start with
+                // no streak and no best score, and negative values are clamped.
+                data.lastDailyDate = data.lastDailyDate ?? string.Empty;
+                data.dailyStreak = Mathf.Max(0, data.dailyStreak);
+                data.dailyBest = Mathf.Max(0, data.dailyBest);
+            }
+
             data.sensitivity = Mathf.Clamp(data.sensitivity <= 0f ? 1f : data.sensitivity, 0.5f, 1.55f);
             data.quality = Mathf.Clamp(data.quality, 0, 2);
             data.schemaVersion = SaveData.CurrentSchemaVersion;

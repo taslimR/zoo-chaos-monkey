@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using ZooChaos.Audio;
 using ZooChaos.Core;
 using ZooChaos.Levels;
 using ZooChaos.Player;
@@ -48,6 +49,9 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _playerText;
         private TextMeshProUGUI _toastText;
         private Image _xpFill;
+        private TextMeshProUGUI _dailyModifierText;
+        private TextMeshProUGUI _dailyProgressText;
+        private TextMeshProUGUI _dailyStatusText;
 
         private readonly List<Button> _levelButtons = new List<Button>();
         private readonly List<TextMeshProUGUI> _levelLabels = new List<TextMeshProUGUI>();
@@ -249,6 +253,8 @@ namespace ZooChaos.UI
             UIFactory.Place(xpBar.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(28f, 24f), new Vector2(744f, 26f));
 
+            BuildDailyCard(home);
+
             Image coinPill = UIFactory.Panel(home, "CoinPill", new Color(1f, 0.976f, 0.929f, 0.94f));
             UIFactory.Place(coinPill.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-40f, -40f), new Vector2(260f, 70f));
@@ -277,6 +283,58 @@ namespace ZooChaos.UI
                 new Vector2(42f, 32f), new Vector2(600f, 34f));
 
             return home.gameObject;
+        }
+
+        /// <summary>
+        /// Home-screen daily card. It shows today's deterministic modifiers plus
+        /// the persisted streak and best, and starts the run when tapped.
+        /// </summary>
+        private void BuildDailyCard(Transform parent)
+        {
+            Image card = UIFactory.Panel(parent, "DailyCard",
+                new Color(0.13f, 0.31f, 0.24f, 0.97f));
+            UIFactory.Place(card.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(40f, -470f), new Vector2(800f, 190f));
+
+            Button button = card.gameObject.AddComponent<Button>();
+            button.targetGraphic = card;
+            ColorBlock colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1f, 1f, 1f, 0.93f);
+            colors.pressedColor = new Color(0.82f, 0.82f, 0.82f);
+            button.colors = colors;
+            button.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.Play("click", 0.6f);
+                GameManager.Instance?.StartDailyRun();
+            });
+
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "DAILY CHALLENGE",
+                32f, UIFactory.Cream, TextAlignmentOptions.Left);
+            title.fontStyle = FontStyles.Bold;
+            UIFactory.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(26f, -16f), new Vector2(560f, 40f));
+
+            TextMeshProUGUI play = UIFactory.Text(card.transform, "Play", "TAP TO PLAY",
+                20f, new Color(1f, 0.79f, 0.24f), TextAlignmentOptions.Right);
+            UIFactory.Place(play.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-24f, -18f), new Vector2(260f, 36f));
+
+            _dailyModifierText = UIFactory.Text(card.transform, "Modifiers", "TODAY",
+                24f, UIFactory.Cream, TextAlignmentOptions.Left);
+            UIFactory.Place(_dailyModifierText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(26f, -60f), new Vector2(740f, 34f));
+
+            _dailyProgressText = UIFactory.Text(card.transform, "Progress", "STREAK 0  ·  BEST 0",
+                24f, new Color(0.75f, 0.93f, 0.8f), TextAlignmentOptions.Left);
+            UIFactory.Place(_dailyProgressText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(26f, -98f), new Vector2(740f, 32f));
+
+            _dailyStatusText = UIFactory.Text(card.transform, "Status",
+                "ONE REWARD PER DAY  ·  RETRIES ALLOWED", 20f, new Color(0.85f, 0.9f, 0.84f),
+                TextAlignmentOptions.Left);
+            UIFactory.Place(_dailyStatusText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(26f, -134f), new Vector2(740f, 30f));
         }
 
         private void BuildMenuButton(Transform parent, string label, Color color, float y, UnityEngine.Events.UnityAction action)
@@ -703,6 +761,7 @@ namespace ZooChaos.UI
         private void ShowHome()
         {
             SetScreen(_homeScreen);
+            RefreshDailyCard();
         }
 
         private void ShowLevels()
@@ -744,7 +803,40 @@ namespace ZooChaos.UI
             RefreshLevelButtons();
             RefreshSettings();
             RefreshShop();
+            RefreshDailyCard();
         }
+
+        /// <summary>Refreshes the home daily card from today's UTC plan and profile.</summary>
+        private void RefreshDailyCard()
+        {
+            GameManager manager = GameManager.Instance;
+            if (manager == null || _dailyModifierText == null)
+            {
+                return;
+            }
+
+            int levelCount = _database != null && _database.Count > 0
+                ? _database.Count
+                : (manager.Config != null ? manager.Config.totalLevels : SaveData.DefaultLevelCount);
+            DailyChallengePlan plan = DailyChallenge.Today(levelCount);
+            SaveData save = manager.Save;
+
+            _dailyModifierText.text = $"LEVEL {plan.LevelIndex + 1}  ·  {plan.ModifierSummary()}";
+            _dailyProgressText.text = $"STREAK {save.dailyStreak}  ·  BEST {save.dailyBest}";
+
+            if (_dailyStatusText != null)
+            {
+                _dailyStatusText.text = DailyChallengeProgress.HasRewardedToday(save, DateTime.UtcNow)
+                    ? "CLEARED TODAY  ·  RETRY FOR A BETTER BEST"
+                    : $"CLEAR FOR +{DailyChallenge.CompletionRewardCoins} COINS  ·  RETRIES ALLOWED";
+            }
+        }
+
+        /// <summary>Today's modifier line; exposed for UI verification.</summary>
+        public string DailyModifierText => _dailyModifierText != null ? _dailyModifierText.text : null;
+
+        /// <summary>Today's streak/best line; exposed for UI verification.</summary>
+        public string DailyProgressText => _dailyProgressText != null ? _dailyProgressText.text : null;
 
         private void RefreshHeader()
         {

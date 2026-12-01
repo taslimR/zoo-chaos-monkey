@@ -30,10 +30,10 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 
 ## Save and settings
 
-- Versioned JSON profile (`schemaVersion 5`) with atomic temp-file replace and a
+- Versioned JSON profile (`schemaVersion 6`) with atomic temp-file replace and a
   rolling `.bak` fallback. Migration on load ensures legacy profiles have a
-  correctly-sized `bool[] goldenBananas` array and a clamped `int[] upgradeLevels`
-  array.
+  correctly-sized `bool[] goldenBananas` array, a clamped `int[] upgradeLevels`
+  array, and clamped daily streak/best fields.
 - Migration clamps legacy values; `EnsureShape` resizes per-level arrays, clamps
   each upgrade tier to 0..3, and repairs the owned-skins list after content
   changes.
@@ -102,7 +102,32 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
   **`"2 stars: chaos N - 3 stars: chaos M and never caught"`**.
 - Golden Banana flags live in `bool[] goldenBananas`; migration gives legacy
   profiles a correctly-sized array (the flag arrived in schema 4, and the current
-  profile schema is 5).
+  profile schema is 6).
+
+## Daily Challenge
+
+- `DailyChallenge` is pure static code: today's UTC date produces a stable
+  `DailyChallengePlan` with a seed, a level index, and **two distinct**
+  modifiers from Short Timer, Extra Keeper, Double Coins, and Focus Pranks Only.
+  The same UTC date always produces the same plan, including across restarts.
+- `GameManager.StartDailyRun()` marks the run, loads the chosen scene, and emits
+  `daily_start` / `daily_modifiers` analytics. `LevelController` clones the
+  level's `LevelDefinition` after resolving it, applies the modifiers to the
+  clone, and never edits the shared asset. **Short Timer** uses 0.8× time,
+  **Extra Keeper** adds one NPC, **Double Coins** doubles completion rewards and
+  runtime coin pickups, and **Focus Pranks Only** gates other prank types and
+  raises the focus objective to the level's prank target.
+- The menu has a tappable **DAILY CHALLENGE** card showing today's level and
+  modifiers, the current streak, the best score, and whether today's reward has
+  already been claimed.
+- `SaveData` schema **6** adds `lastDailyDate`, `dailyStreak`, and `dailyBest`;
+  migration and `EnsureShape` clamp negative values. A daily clear awards
+  **+100 coins and +100 XP once per UTC day**; retries can improve the best score
+  but never pay the reward or increment the streak twice. Missing a UTC day
+  resets the streak to 1 on the next clear.
+- Win and lose panels add a daily line with the result, bonus, and updated
+  streak. Analytics records `daily_complete` / `daily_fail` and the current
+  streak as a user property.
 
 ## Zone Signature: Goat Thief
 
@@ -181,9 +206,9 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
   the shared config, so bonuses never leak into the project's `PlayerConfig`
   asset: combo window, coin magnet radius, throw cooldown, a global
   `PrankTarget.CooldownScale`, crouched visibility, and starting lives.
-- SaveData schema version bumped to **5**; migration gives legacy profiles a
-  zeroed `int[] upgradeLevels` sized to the catalogue, and `EnsureShape` clamps
-  every saved tier to the valid range.
+- SaveData schema version bumped to **6**; migration gives legacy profiles a
+  zeroed `int[] upgradeLevels` sized to the catalogue plus empty daily fields,
+  and `EnsureShape` clamps every saved tier and daily counter to a valid range.
 
 ## AI and stealth
 
@@ -236,13 +261,13 @@ Levels 6 and 12 are elite finales with exactly one **Head Keeper**.
 ## UI
 
 - Main menu with animated diorama, Play, Levels, Shop, Settings, Quit, coin chip,
-  star progress, and rewarded-ad stub.
+  star progress, a daily challenge card, and rewarded-ad stub.
 - Level select grid with lock/stars; shop with SKINS / UPGRADES tabs, skin cards,
   and permanent upgrade cards; settings with audio, haptics, sensitivity,
   handedness, quality, and reset.
 - HUD: mission card, chaos meter, timer, lives, coin counter, combo badge, prank
-  toast, contextual prompt (hidden when no target), pause/win/lose panels, and
-  safe-area-aware touch buttons.
+  toast, contextual prompt (hidden when no target), pause/win/lose panels with a
+  daily result line when applicable, and safe-area-aware touch buttons.
 - Prank feedback: a world-anchored `+24` / `+24 x2` label rises from the prop and
   fades over 0.8 s, and the combo badge scale-punches whenever the chain grows.
 - All UI is built at runtime by `UIFactory` with procedural sprites, so no prefab
