@@ -1,4 +1,4 @@
-# Zoo Chaos: Monkey Prank Game 3D — Features
+# Monkey Prank in the Zoo — Features
 
 Non-violent, cartoon stealth-comedy. The monkey pranks zoo props, builds chaos
 combos, and avoids keepers. Everything runs offline with placeholder art/audio.

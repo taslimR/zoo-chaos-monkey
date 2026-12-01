@@ -12,7 +12,7 @@ namespace ZooChaos.Core
         public const int AndroidTargetSdk = 36;
         public const int AndroidMinSdk = 26;
         public const string AndroidPackageName = "com.zoochaos.monkeyprank";
-        public const string ProductName = "Zoo Chaos: Monkey Prank Game 3D";
+        public const string ProductName = "Monkey Prank in the Zoo";
         public const string CompanyName = "Zoo Chaos Studio";
     }
 }

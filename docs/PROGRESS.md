@@ -1,4 +1,4 @@
-# Zoo Chaos: Monkey Prank Game 3D — Progress
+# Monkey Prank in the Zoo — Progress
 
 **Engine:** Unity 6 LTS `6000.0.85f2` (URP 17.0.4)
 **Target:** Android 8.0+ (API 26), ARM64, IL2CPP, landscape, offline-first
@@ -343,7 +343,7 @@ audio assets.
 - Store identity is centralized in `ReleaseInfo`: version **1.1.0**, Android
   version code **2**, target API **36**, minimum API **26**, package
   `com.zoochaos.monkeyprank`, and the product name
-  **Zoo Chaos: Monkey Prank Game 3D**. `BuildTools.ConfigureProjectSettings`
+  **Monkey Prank in the Zoo**. `BuildTools.ConfigureProjectSettings`
   writes those values and `AssetFactory` keeps `GameConfig.gameVersion` in sync.
 - Android target SDK is now explicit (`AndroidApiLevel36`) instead of `Auto`, so
   a different SDK install cannot silently change the Play target. Install
@@ -426,9 +426,10 @@ audio assets.
 | Android player settings | v1.1.0 / code 2, target API 36, min API 26, landscape, ARM64, IL2CPP, auto install location |
 | Google Play release validation | Passed: version, code, target API, product name, package, signing config, scenes, shaders, icons |
 | Android release APK smoke test | Menu diorama/UI and level 1 render on an Android 17 x86_64 emulator (ARM64 translation); no ZooChaos exceptions |
-| APK 1.1.0 config audit | `versionCode 2`, `versionName 1.1.0`, target SDK 36, label `Zoo Chaos: Monkey Prank Game 3D`; only `VIBRATE` is requested (no `INTERNET`) |
+| APK 1.1.0 config audit | `versionCode 2`, `versionName 1.1.0`, target SDK 36, label `Monkey Prank in the Zoo`; only `VIBRATE` is requested (no `INTERNET`) |
 | APK launcher icon audit | Legacy, round, and adaptive background/foreground resources are present at every Android density; adaptive XML points at the authored background and foreground layers |
-| Android AAB structure audit | Test-signed 1.1.0 bundle contains the correct package/version, target API 36, ARM64 IL2CPP libraries, and all launcher icon densities; source icon PNGs are no longer bundled as runtime resources |
+| Android AAB structure audit | 1.1.0 bundle contains the correct package/version, target API 36, ARM64 IL2CPP libraries, and all launcher icon densities; source icon PNGs are no longer bundled as runtime resources |
+| Signed store artifacts | APK and AAB signed with the upload key (`CN=taslim`), version 1.1.0 / code 2, label `Monkey Prank in the Zoo`; `jarsigner -verify` reports `jar verified` |
 | APK shader audit | `Universal Render Pipeline/Lit`, `Unlit`, `Sprites/Default`, shader templates, and `ShaderReferences` are inside the APK |
 
 Captured verification frames: menu diorama with pull-back camera, level 1 HUD with
@@ -500,9 +501,9 @@ unity command test status --project-path /home/hridoy/zoo-chaos-monkey
 
 ## Known gaps
 
-- The signed Play AAB still needs to be produced with the upload-keystore
-  passwords entered in the Editor session; validation passes, but the passwords
-  are deliberately not stored in the project.
+- The upload-keystore passwords are session-only: the signed artifacts exist
+  locally, but a future build must have the passwords entered in the Editor
+  again. They are deliberately not stored in the project.
 - Phone screenshots and a live privacy-policy URL are store-console tasks. The
   policy source and the 512×512 icon / feature graphic are in the repository.
 - No real ad, IAP, or analytics SDKs — stubs are used behind interfaces, as scoped.

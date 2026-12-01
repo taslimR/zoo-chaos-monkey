@@ -27,7 +27,7 @@ IL2CPP, landscape, offline.
 **App name (30 characters max)**
 
 ```text
-Zoo Chaos: Monkey Prank 3D
+Monkey Prank in the Zoo
 ```
 
 **Short description (80 characters max)**
@@ -39,7 +39,7 @@ Sneak, prank, and cause chaos across 12 wild zoo worlds. Offline fun!
 **Full description (4000 characters max)**
 
 ```text
-Zoo Chaos: Monkey Prank Game 3D is a light-hearted offline stealth comedy.
+Monkey Prank in the Zoo is a light-hearted offline stealth comedy.
 You are a mischievous monkey loose in a zoo full of props, keepers, and
 visitors. Sneak through each world, pull off ridiculous pranks, chain combos,
 and fill the chaos meter before the keepers catch you.

@@ -1,8 +1,8 @@
-# Privacy Policy — Zoo Chaos: Monkey Prank Game 3D
+# Privacy Policy — Monkey Prank in the Zoo
 
 **Effective date:** 2 December 2026
 
-Zoo Chaos: Monkey Prank Game 3D (`com.zoochaos.monkeyprank`) is a single-player,
+Monkey Prank in the Zoo (`com.zoochaos.monkeyprank`) is a single-player,
 offline game published by Zoo Chaos Studio.
 
 ## What the game collects
