@@ -32,6 +32,7 @@ MonoBehaviour:
   coinMagnetRange: 1.35
   hideRange: 2.1
   throwForce: 11
+  throwCooldown: 0.35
   cameraDistance: 5.4
   cameraHeight: 1.55
   cameraPitch: 16

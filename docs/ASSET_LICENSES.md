@@ -49,9 +49,19 @@ Installed via Unity Package Manager and governed by the Unity Companion License
 
 ## Third-party services
 
-Ad, billing, and analytics integrations are stubs (`StubServices.cs`). No SDK
-binaries, API keys, or tracking endpoints are bundled. Before shipping, review
-the chosen providers' terms and add their license/attribution requirements here.
+Ad, billing, and analytics integrations remain stubs (`StubServices.cs`). No SDK
+binaries, API keys, or tracking endpoints are bundled. The release UI does not
+expose ad or purchase offers, so the stubs are not presented as real services.
+Before integrating a provider, review its terms and add the license and
+attribution requirements here.
+
+## Store art
+
+The launcher icons, 512×512 store icon, and 1024×500 feature graphic were
+generated from original code by `tools/generate_store_icons.py` (simple geometric
+shapes and the DejaVu Sans font). They do not use third-party artwork or
+copyrighted characters. Replace them with commissioned art if desired and record
+the new source here.
 
 ## Art direction note
 

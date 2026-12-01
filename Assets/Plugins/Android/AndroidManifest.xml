@@ -11,4 +11,7 @@
     </activity>
   </application>
   <uses-permission android:name="android.permission.VIBRATE" />
+  <!-- The game is fully offline. Remove the INTERNET permission Unity adds by
+       default so the Play Data safety declaration stays accurate. -->
+  <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 </manifest>

@@ -7,7 +7,7 @@ namespace ZooChaos.Core
     public sealed class GameConfig : ScriptableObject
     {
         [Header("Build")]
-        public string gameVersion = "1.0.0";
+        public string gameVersion = ReleaseInfo.Version;
         public int targetFrameRate = 60;
         public int totalLevels = 12;
 

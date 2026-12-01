@@ -1,7 +1,8 @@
 # Zoo Chaos — Release Build Guide (Android)
 
-Target: Unity 6 LTS `6000.0.85f2`, URP, Android 8.0+ (API 26), ARM64, IL2CPP,
-landscape. Package: `com.zoochaos.monkeyprank`.
+Target: Unity 6 LTS `6000.0.85f2`, URP, Android 8.0+ (minimum API 26, target API
+36), ARM64, IL2CPP, landscape. Package: `com.zoochaos.monkeyprank`.
+Current store build: **1.1.0 (version code 2)**.
 
 ## Why the previous release showed a blank brown screen
 
@@ -33,8 +34,10 @@ The fix:
 1. Install Unity `6000.0.85f2` with **Android Build Support** (SDK, NDK, OpenJDK).
 2. Open the project and run **Tools > Zoo Chaos > Build All**. This regenerates
    input actions, data assets, shader references/templates, scenes, player settings,
-   and the build scene list.
+   launcher icons, and the build scene list.
 3. Run **Tools > Zoo Chaos > Validate Release Build** and fix anything it reports.
+4. Confirm the launcher art in `Assets/_Project/StoreIcons/` and the
+   Play listing art in `StoreAssets/` are the versions you want to ship.
 
 ## Signing
 
@@ -58,12 +61,20 @@ unity projects open --batchmode --args \
 
 ## Versioning
 
-Before every store upload:
+`Assets/_Project/Scripts/Core/ReleaseInfo.cs` is the single source of truth:
 
-- `PlayerSettings.bundleVersion` (currently `1.0.0`) is the user-visible version.
-- `PlayerSettings.Android.bundleVersionCode` (currently `1`) **must increase** for
-  every uploaded AAB. `BuildTools.ConfigureProjectSettings` writes `1`, so bump it
-  manually after running Build All.
+- `ReleaseInfo.Version` (currently `1.1.0`) is the user-visible version.
+- `ReleaseInfo.AndroidVersionCode` (currently `2`) **must increase** for every
+  uploaded AAB. The first store build used code 1, so the next upload cannot
+  reuse it.
+- `ReleaseInfo.AndroidTargetSdk` (currently `36`) must stay at or above the
+  current Google Play requirement. In 2026 that is Android 16 / API 36.
+- `ReleaseInfo.AndroidPackageName` is `com.zoochaos.monkeyprank`.
+
+Bump `Version` and `AndroidVersionCode` together, then run
+**Tools > Zoo Chaos > Build All** so `PlayerSettings`, `GameConfig`, and the menu
+version label all follow. The release guard fails the build if the project
+settings drift from `ReleaseInfo`.
 
 ## Build
 
@@ -77,10 +88,16 @@ Use the menu items:
 Both run the release validation first. The APK is a non-development release build;
 the AAB is the store artifact. The AAB is signed with the keystore above.
 
+Validation now checks the version name/code, explicit target API, product name,
+package, ARM64/IL2CPP, keystore/alias, scenes, shaders, and every legacy/round/
+adaptive launcher icon slot. `ReleaseBuildGuard` runs the same check for Build
+Profile builds.
+
 For a quick local test when you do not want to enter the keystore password, an
 Editor script can set `BuildTools.AllowUnsignedTestBuilds = true` and
 `PlayerSettings.Android.useCustomKeystore = false` for that session. That produces a
 debug-signed APK which is fine for device smoke tests but **must never be uploaded**.
+Restore `useCustomKeystore = true` afterwards.
 
 If you build from the **Build Profiles** window instead, the same guard runs. Keep
 the profile's scene override in sync with the 14 scenes (Boot, MainMenu, 12 levels).
@@ -103,13 +120,19 @@ exceptions.
 
 ## Google Play checklist
 
+See `docs/PLAY_STORE_CHECKLIST.md` for the copy-and-paste listing text and the
+Data safety answers. The short version:
+
 - AAB signed with the upload key; keep the keystore and passwords in a safe place.
-- Package `com.zoochaos.monkeyprank`, version code increased.
-- Target API 36 (Unity default), minimum API 26, ARM64 only.
-- App icon, feature graphic, screenshots, short/full description.
+- Package `com.zoochaos.monkeyprank`, version **1.1.0 (code 2)** or newer.
+- Target API 36, minimum API 26, ARM64 only.
+- Launcher icons are applied; `StoreAssets/StoreIcon_512.png` and
+  `StoreAssets/FeatureGraphic_1024x500.png` are ready for the listing. Add phone
+  screenshots before publishing.
 - Content rating questionnaire and Data safety form.
-- Privacy policy URL (the game saves progress locally, uses no account, and ships
-  no ad/IAP/analytics SDKs).
+- Privacy policy URL (host `docs/PRIVACY_POLICY.md`). The game saves progress
+  locally, uses no account, requests no INTERNET permission, and ships no
+  ad/IAP/analytics SDKs.
 - Test on an internal testing track before a production rollout.
 
 ## Troubleshooting
@@ -118,6 +141,9 @@ exceptions.
 | --- | --- | --- |
 | Brown/blank screen on device | URP shaders or templates absent from the build | Run **Build All**, then rebuild; confirm validation passes |
 | Pink props | Shader variants stripped | Regenerate templates with **Build All**; do not delete `Resources/ZooChaos/ShaderTemplates` |
-| Build stops with "release validation failed" | Missing scene, shader asset, keystore, ARM64, or IL2CPP | Read the list in the Console and fix each item |
+| Build stops with "release validation failed" | Missing scene, shader asset, keystore, ARM64/IL2CPP, version, target API, product name, or icon | Read the list in the Console and fix each item |
+| Validation says launcher icons are incomplete | The generated PNGs were deleted or never imported | Run **Tools > Zoo Chaos > Apply Store Icons**, then validate again |
+| Validation says target API/version is stale | `ReleaseInfo` and `ProjectSettings` drifted apart | Run **Tools > Zoo Chaos > Build All**, then rebuild |
+| Play rejects the upload because the version code was already used | `AndroidVersionCode` was not increased | Raise `ReleaseInfo.AndroidVersionCode` (and usually `Version`) and rebuild |
 | "Unable to sign the application" | Keystore/alias passwords not entered in this Editor session | Enter them in Publishing Settings and rebuild |
 | Menu shows "The menu could not be built" | A construction exception was caught | Check the preceding `Exception` in logcat; report it with the device model |

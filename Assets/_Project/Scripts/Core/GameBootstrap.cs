@@ -89,7 +89,8 @@ namespace ZooChaos.Core
             ads.RemoveAds = save.Data.removeAds;
 
             StubPurchaseService purchases = new StubPurchaseService();
-            DebugAnalyticsService analytics = new DebugAnalyticsService(_config.debugLogs);
+            DebugAnalyticsService analytics =
+                new DebugAnalyticsService(_config.debugLogs && Debug.isDebugBuild);
 
             if (GameManager.Instance == null)
             {

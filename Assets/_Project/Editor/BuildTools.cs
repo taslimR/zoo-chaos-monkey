@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using ZooChaos.Core;
 using ZooChaos.Levels;
 
 namespace ZooChaos.EditorTools
@@ -14,7 +15,6 @@ namespace ZooChaos.EditorTools
     /// </summary>
     public static class BuildTools
     {
-        private const string AndroidPackageName = "com.zoochaos.monkeyprank";
         private const string AndroidOutputFolder = "Builds/Android";
         private const string AndroidBundlePath = AndroidOutputFolder + "/ZooChaos.aab";
         private const string AndroidApkPath = AndroidOutputFolder + "/ZooChaos.apk";
@@ -44,11 +44,11 @@ namespace ZooChaos.EditorTools
         [MenuItem("Tools/Zoo Chaos/Configure Project Settings", priority = 40)]
         public static void ConfigureProjectSettings()
         {
-            PlayerSettings.companyName = "Zoo Chaos Studio";
-            PlayerSettings.productName = "Zoo Chaos: Monkey Prank Game 3D";
-            PlayerSettings.bundleVersion = "1.0.0";
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidPackageName);
-            PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.companyName = ReleaseInfo.CompanyName;
+            PlayerSettings.productName = ReleaseInfo.ProductName;
+            PlayerSettings.bundleVersion = ReleaseInfo.Version;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, ReleaseInfo.AndroidPackageName);
+            PlayerSettings.Android.bundleVersionCode = ReleaseInfo.AndroidVersionCode;
 
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait = false;
@@ -57,8 +57,10 @@ namespace ZooChaos.EditorTools
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.use32BitDisplayBuffer = true;
 
-            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+            PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)ReleaseInfo.AndroidMinSdk;
+            PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)ReleaseInfo.AndroidTargetSdk;
+            PlayerSettings.Android.preferredInstallLocation = AndroidPreferredInstallLocation.Auto;
+            PlayerSettings.Android.forceInternetPermission = false;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.minifyRelease = true;
@@ -69,8 +71,12 @@ namespace ZooChaos.EditorTools
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.gpuSkinning = true;
 
+            StoreIconBuilder.ApplyAndroidIcons();
+
             AssetDatabase.SaveAssets();
-            Debug.Log("ZooChaos: Android player settings applied (landscape, ARM64, IL2CPP, API 26+).");
+            Debug.Log($"ZooChaos: Android player settings applied (v{ReleaseInfo.Version}, " +
+                      $"code {ReleaseInfo.AndroidVersionCode}, landscape, ARM64, IL2CPP, API " +
+                      $"{ReleaseInfo.AndroidMinSdk}-{ReleaseInfo.AndroidTargetSdk}).");
         }
 
         /// <summary>Rewrites the build scene list to Boot, MainMenu, then every level.</summary>
@@ -174,16 +180,53 @@ namespace ZooChaos.EditorTools
                 problems.Add("Android target architectures must include ARM64.");
             }
 
-            if (PlayerSettings.Android.minSdkVersion < AndroidSdkVersions.AndroidApiLevel26)
+            if (PlayerSettings.Android.minSdkVersion < (AndroidSdkVersions)ReleaseInfo.AndroidMinSdk)
             {
-                problems.Add("Android minimum API level must be 26 or higher.");
+                problems.Add($"Android minimum API level must be {ReleaseInfo.AndroidMinSdk} or higher.");
             }
 
-            if (PlayerSettings.applicationIdentifier != AndroidPackageName)
+            if (PlayerSettings.Android.targetSdkVersion == AndroidSdkVersions.AndroidApiLevelAuto ||
+                (int)PlayerSettings.Android.targetSdkVersion < ReleaseInfo.AndroidTargetSdk)
+            {
+                problems.Add(
+                    $"Android target API level is '{PlayerSettings.Android.targetSdkVersion}', " +
+                    $"expected API {ReleaseInfo.AndroidTargetSdk} or higher for Google Play.");
+            }
+
+            if (PlayerSettings.bundleVersion != ReleaseInfo.Version)
+            {
+                problems.Add(
+                    $"Android version name is '{PlayerSettings.bundleVersion}', " +
+                    $"expected '{ReleaseInfo.Version}'.");
+            }
+
+            if (PlayerSettings.Android.bundleVersionCode < ReleaseInfo.AndroidVersionCode)
+            {
+                problems.Add(
+                    $"Android version code is {PlayerSettings.Android.bundleVersionCode}, " +
+                    $"expected {ReleaseInfo.AndroidVersionCode} or higher. Every Play upload " +
+                    "must use a new, higher version code.");
+            }
+
+            if (PlayerSettings.productName != ReleaseInfo.ProductName)
+            {
+                problems.Add(
+                    $"Product name is '{PlayerSettings.productName}', " +
+                    $"expected '{ReleaseInfo.ProductName}'.");
+            }
+
+            if (!StoreIconBuilder.HasAndroidIcons())
+            {
+                problems.Add(
+                    "Android launcher icons are incomplete. Run Tools/Zoo Chaos/Apply Store Icons " +
+                    $"and make sure {StoreIconBuilder.IconFolder} contains the generated PNGs.");
+            }
+
+            if (PlayerSettings.applicationIdentifier != ReleaseInfo.AndroidPackageName)
             {
                 problems.Add(
                     $"Android package name is '{PlayerSettings.applicationIdentifier}', " +
-                    $"expected '{AndroidPackageName}'.");
+                    $"expected '{ReleaseInfo.AndroidPackageName}'.");
             }
 
             string keystore = PlayerSettings.Android.keystoreName;

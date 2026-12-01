@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af88f8a0ff4e1e8f8a319707a0949e69, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: 
-  gameVersion: 1.0.0
+  gameVersion: 1.1.0
   targetFrameRate: 60
   totalLevels: 12
   startingCoins: 150

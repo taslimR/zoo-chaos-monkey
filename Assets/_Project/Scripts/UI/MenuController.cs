@@ -272,12 +272,8 @@ namespace ZooChaos.UI
             BuildMenuButton(home, "SETTINGS", UIFactory.Muted, -174f, ShowSettings);
             BuildMenuButton(home, "QUIT", new Color(0.62f, 0.6f, 0.56f), -284f, RequestQuit);
 
-            Button adButton = UIFactory.Button(home, "FreeCoins", "FREE COINS (AD)", new Color(0.95f, 0.65f, 0.2f),
-                Color.white, WatchAdForCoins, 26f);
-            UIFactory.Place(adButton.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-40f, 40f), new Vector2(340f, 72f));
-
-            TextMeshProUGUI version = UIFactory.Text(home, "Version", "Offline demo build  ·  v1.0.0", 22f,
+            TextMeshProUGUI version = UIFactory.Text(home, "Version",
+                $"Offline  ·  v{ReleaseInfo.Version}", 22f,
                 new Color(1f, 1f, 1f, 0.85f), TextAlignmentOptions.Left);
             UIFactory.Place(version.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(42f, 32f), new Vector2(600f, 34f));
@@ -525,11 +521,6 @@ namespace ZooChaos.UI
             BuildShopCards();
             BuildUpgradeCards();
             SetShopTab(false);
-
-            Button removeAds = UIFactory.Button(card.transform, "RemoveAds", "REMOVE ADS  ·  $2.99",
-                new Color(0.95f, 0.65f, 0.2f), Color.white, BuyRemoveAds, 30f);
-            UIFactory.Place(removeAds.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 110f), new Vector2(460f, 78f));
 
             Button back = UIFactory.Button(card.transform, "Back", "BACK", UIFactory.Muted, Color.white,
                 ShowHome, 30f);
@@ -1156,30 +1147,6 @@ namespace ZooChaos.UI
             manager.LoadLevel(index, definition.sceneName);
         }
 
-        private void WatchAdForCoins()
-        {
-            GameManager manager = GameManager.Instance;
-            if (manager == null)
-            {
-                return;
-            }
-
-            manager.Ads.ShowRewarded("menu_free_coins", success =>
-            {
-                if (!success)
-                {
-                    Toast("No ad available right now.");
-                    return;
-                }
-
-                manager.AddCoins(manager.Config.rewardedAdCoins);
-                manager.SaveNow();
-                RefreshHeader();
-                RefreshShop();
-                Toast($"+{manager.Config.rewardedAdCoins} coins! Thanks for watching.");
-            });
-        }
-
         private void BuySkin(int index)
         {
             GameManager manager = GameManager.Instance;
@@ -1212,35 +1179,6 @@ namespace ZooChaos.UI
             manager.SaveNow();
             RefreshHeader();
             RefreshShop();
-        }
-
-        private void BuyRemoveAds()
-        {
-            GameManager manager = GameManager.Instance;
-            if (manager == null)
-            {
-                return;
-            }
-
-            if (manager.Save.removeAds)
-            {
-                Toast("Ads are already removed.");
-                return;
-            }
-
-            manager.Purchases.Purchase("remove_ads", success =>
-            {
-                if (!success)
-                {
-                    Toast("Purchase failed. Please try again.");
-                    return;
-                }
-
-                manager.Save.removeAds = true;
-                manager.Ads.RemoveAds = true;
-                manager.SaveNow();
-                Toast("Ads removed. Thank you!");
-            });
         }
 
         private void ToggleSound()

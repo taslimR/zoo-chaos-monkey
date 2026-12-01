@@ -427,7 +427,7 @@ namespace ZooChaos.Core
                 return;
             }
 
-            if (Config != null && Config.debugLogs)
+            if (Config != null && Config.debugLogs && Debug.isDebugBuild)
             {
                 Debug.Log($"ZooChaos: {message}");
             }

@@ -86,7 +86,7 @@ namespace ZooChaos.EditorTools
         public static GameConfig BuildGameConfig()
         {
             GameConfig config = LoadOrCreate<GameConfig>(ConfigPath);
-            config.gameVersion = "1.0.0";
+            config.gameVersion = ReleaseInfo.Version;
             config.targetFrameRate = 60;
             config.totalLevels = LevelSpecs.Length;
             config.startingCoins = 150;
