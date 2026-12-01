@@ -428,6 +428,7 @@ audio assets.
 | Android release APK smoke test | Menu diorama/UI and level 1 render on an Android 17 x86_64 emulator (ARM64 translation); no ZooChaos exceptions |
 | APK 1.1.0 config audit | `versionCode 2`, `versionName 1.1.0`, target SDK 36, label `Zoo Chaos: Monkey Prank Game 3D`; only `VIBRATE` is requested (no `INTERNET`) |
 | APK launcher icon audit | Legacy, round, and adaptive background/foreground resources are present at every Android density; adaptive XML points at the authored background and foreground layers |
+| Android AAB structure audit | Test-signed 1.1.0 bundle contains the correct package/version, target API 36, ARM64 IL2CPP libraries, and all launcher icon densities; source icon PNGs are no longer bundled as runtime resources |
 | APK shader audit | `Universal Render Pipeline/Lit`, `Unlit`, `Sprites/Default`, shader templates, and `ShaderReferences` are inside the APK |
 
 Captured verification frames: menu diorama with pull-back camera, level 1 HUD with
