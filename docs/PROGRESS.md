@@ -15,9 +15,10 @@
 | 4 | Levels and progression: 12 data-driven levels, objectives, stars, unlocks, menus, HUD | ✅ Complete |
 
 Phases 5+ (real ad/billing/analytics SDKs, live-ops, and content beyond level 12)
-are intentionally **not** implemented in this milestone. Store submission itself is
-a Play Console step: the build, signing configuration, listing art, and policy
-drafts are prepared in the project, but no build has been uploaded.
+are intentionally **not** implemented in this milestone. Store submission itself
+is a Play Console step: the signed AAB, listing art, screenshots, privacy policy,
+and declaration answers are prepared in the project; the remaining work is
+Console-side upload and review.
 
 ## What exists
 
@@ -411,6 +412,26 @@ audio assets.
   loads the planned scene, applies modifiers to a clone, and leaves the source
   asset unchanged).
 
+## Store submission assets
+
+- Eight phone screenshots were captured from the running build at 1280×720
+  (16:9): the main menu plus Entrance Plaza, Carnival Gate, Goat Canyon, Rooftop
+  Bistro, Coral Reef, Savannah, and Reptile Swamp. They live in
+  `StoreAssets/Screenshots/` and are tracked through Git LFS.
+- The 512×512 listing icon and 1024×500 feature graphic were regenerated from
+  `tools/generate_store_icons.py`; the feature graphic now carries the
+  **Monkey Prank in the Zoo** subtitle.
+- The privacy policy has a self-contained hosted copy at
+  `docs/privacy-policy.html`, with `docs/index.html` as the Pages landing page
+  and `docs/.nojekyll` to serve the files verbatim. The Play Console URL is
+  `https://taslimr.github.io/zoo-chaos-monkey/privacy-policy.html`; the support
+  contact is `rahamantaslimur0@gmail.com`.
+- `docs/PLAY_CONSOLE_ANSWERS.md` records the exact declarations: no data
+  collected or shared, no ads, no purchases, 13+ general audience, and mild
+  cartoon slapstick for content rating.
+- The upload checklist now starts with the ready-state summary and keeps the
+  rebuild, Pages, upload, and internal-testing steps explicit.
+
 ## Verification log
 
 | Check | Result |
@@ -430,6 +451,9 @@ audio assets.
 | APK launcher icon audit | Legacy, round, and adaptive background/foreground resources are present at every Android density; adaptive XML points at the authored background and foreground layers |
 | Android AAB structure audit | 1.1.0 bundle contains the correct package/version, target API 36, ARM64 IL2CPP libraries, and all launcher icon densities; source icon PNGs are no longer bundled as runtime resources |
 | Signed store artifacts | APK and AAB signed with the upload key (`CN=taslim`), version 1.1.0 / code 2, label `Monkey Prank in the Zoo`; `jarsigner -verify` reports `jar verified` |
+| Store listing graphics | 512×512 icon and 1024×500 feature graphic regenerated with the new subtitle; eight phone screenshots at 1280×720 |
+| Hostable privacy policy | `docs/privacy-policy.html` + `docs/index.html` + `.nojekyll`; support email filled in; Play Console URL recorded |
+| Play declarations | Data safety = no data collected/shared; no ads or purchases; 13+ audience; mild cartoon slapstick disclosed |
 | APK shader audit | `Universal Render Pipeline/Lit`, `Unlit`, `Sprites/Default`, shader templates, and `ShaderReferences` are inside the APK |
 
 Captured verification frames: menu diorama with pull-back camera, level 1 HUD with

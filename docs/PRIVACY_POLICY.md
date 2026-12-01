@@ -5,6 +5,10 @@
 Monkey Prank in the Zoo (`com.zoochaos.monkeyprank`) is a single-player,
 offline game published by Zoo Chaos Studio.
 
+A hosted copy of this policy is published at
+<https://taslimr.github.io/zoo-chaos-monkey/privacy-policy.html>. That is the URL
+to enter in Google Play Console.
+
 ## What the game collects
 
 **Nothing.** The game does not collect, transmit, sell, or share personal data.
@@ -56,8 +60,9 @@ the Data safety form will be revised.
 
 Questions about this policy or the game:
 
-**Email:** `[ADD SUPPORT EMAIL BEFORE PUBLISHING]`
+**Email:** `rahamantaslimur0@gmail.com`
 
-Replace the bracketed address with a monitored support address, host this page at
-a public URL, and enter that URL in the Google Play Console. Do not publish the
-app with a placeholder contact.
+The hosted HTML copy at
+<https://taslimr.github.io/zoo-chaos-monkey/privacy-policy.html> is the canonical
+public version. Keep the email monitored and update both copies together if the
+policy changes.

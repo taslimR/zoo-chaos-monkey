@@ -251,7 +251,7 @@ def make_feature_graphic() -> Image.Image:
     x = 56
     td.rounded_rectangle([x, 116, x + 14, 356], radius=7, fill=(255, 205, 64, 255))
     td.text((x + 38, 104), "ZOO CHAOS", font=title_font, fill=(255, 247, 225, 255))
-    td.text((x + 40, 210), "MONKEY PRANK GAME 3D", font=sub_font, fill=(255, 206, 64, 255))
+    td.text((x + 40, 210), "MONKEY PRANK IN THE ZOO", font=sub_font, fill=(255, 206, 64, 255))
     td.text((x + 40, 268), "Sneak. Prank. Cause glorious chaos.", font=tag_font, fill=(220, 239, 224, 255))
     td.text((x + 40, 312), "12 handcrafted worlds  ·  offline play", font=tag_font, fill=(190, 222, 199, 255))
 

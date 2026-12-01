@@ -4,6 +4,18 @@ Current build: **1.1.0 (version code 2)**, package
 `com.zoochaos.monkeyprank`, target API **36**, minimum API **26**, ARM64,
 IL2CPP, landscape, offline.
 
+## 0. What is ready
+
+- [x] Signed AAB: `Builds/Android/ZooChaos.aab` (upload key, `jar verified`).
+- [x] Signed APK for device checks: `Builds/Android/ZooChaos.apk`.
+- [x] Listing copy, 512×512 icon, 1024×500 feature graphic.
+- [x] Eight phone screenshots in `StoreAssets/Screenshots/`.
+- [x] Privacy policy in Markdown and as a hostable HTML page.
+- [x] Data safety and content-rating answers in
+      [`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md).
+- [ ] Enable GitHub Pages for `main` / `docs` (one-time repo setting).
+- [ ] Upload the AAB, fill in the declarations, and run internal testing.
+
 ## 1. Build the signed AAB
 
 - [ ] Open the project in Unity `6000.0.85f2` with Android Build Support.
@@ -78,11 +90,11 @@ twelve levels without getting caught.
 
 ## 3. Store graphics
 
-- [ ] `StoreAssets/StoreIcon_512.png` — 512×512 Play listing icon.
-- [ ] `StoreAssets/FeatureGraphic_1024x500.png` — 1024×500 feature graphic.
-- [ ] Phone screenshots — at least 2, ideally 6–8. Capture the best worlds
-      (Entrance Plaza, Carnival Gate, Rooftop Bistro, Coral Reef, Volcano
-      Basin), the HUD, and the win screen.
+- [x] `StoreAssets/StoreIcon_512.png` — 512×512 Play listing icon.
+- [x] `StoreAssets/FeatureGraphic_1024x500.png` — 1024×500 feature graphic.
+- [x] Phone screenshots — eight landscape 1280×720 captures in
+      `StoreAssets/Screenshots/` (menu, Entrance Plaza, Carnival Gate, Goat
+      Canyon, Rooftop Bistro, Coral Reef, Savannah, Reptile Swamp).
 - [ ] Optional tablet screenshots if you want tablet featuring.
 
 The launcher icons in `Assets/_Project/StoreIcons/` are applied by
@@ -90,6 +102,9 @@ The launcher icons in `Assets/_Project/StoreIcons/` are applied by
 listing icon. Use the 512×512 store asset.
 
 ## 4. App content declarations
+
+Use [`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md) for the exact Data
+safety, content-rating, target-audience, ads, and app-access answers.
 
 ### Data safety
 
@@ -105,10 +120,11 @@ listing icon. Use the 512×512 store asset.
 
 ### Content rating
 
-Complete the questionnaire honestly. The game contains cartoon mischief and
-slapstick pranks, no blood, no realistic violence, no gambling, no user
-interaction, no purchases, and no ads. A general “Everyone” / PEGI 3-style rating
-is expected.
+Complete the questionnaire honestly. The game contains mild cartoon slapstick
+(chases, slips, and startles), no blood, no realistic violence, no weapons, no
+gambling, no user interaction, no purchases, and no ads. Disclose the slapstick
+as mild cartoon violence and expect **Everyone / PEGI 3**; accept whatever IARC
+issues.
 
 ### Target audience
 
@@ -119,9 +135,20 @@ you have completed those requirements.
 
 ### Privacy policy
 
-Host `docs/PRIVACY_POLICY.md` at a public URL, replace the bracketed support
-email, and paste the URL into the Play Console. The policy must be live before
-you submit the AAB.
+The policy is live-ready at
+`https://taslimr.github.io/zoo-chaos-monkey/privacy-policy.html` once GitHub Pages
+is enabled. To publish it:
+
+1. Push this repo to GitHub (the HTML is under `docs/`).
+2. Open **GitHub repo → Settings → Pages**.
+3. Set **Source** to **Deploy from a branch**, branch **main**, folder **/docs**.
+4. Save and wait for the Pages deployment notice.
+5. Open the URL above, confirm it loads over HTTPS, then paste it into Play
+   Console.
+
+Support contact: `rahamantaslimur0@gmail.com`. Update it in
+`docs/PRIVACY_POLICY.md`, `docs/privacy-policy.html`, and
+`docs/PLAY_CONSOLE_ANSWERS.md` if it changes.
 
 ## 5. Release track
 

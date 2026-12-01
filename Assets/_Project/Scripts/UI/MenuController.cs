@@ -225,7 +225,7 @@ namespace ZooChaos.UI
             title.characterSpacing = 6f;
 
             TextMeshProUGUI subtitle = UIFactory.Text(logo.transform, "Subtitle",
-                "MONKEY PRANK GAME 3D  ·  CARTOON STEALTH", 26f, UIFactory.Muted, TextAlignmentOptions.Left);
+                "MONKEY PRANK IN THE ZOO  ·  CARTOON STEALTH", 26f, UIFactory.Muted, TextAlignmentOptions.Left);
             UIFactory.Place(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(36f, -132f), new Vector2(730f, 36f));
 
