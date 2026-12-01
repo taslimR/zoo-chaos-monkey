@@ -16,6 +16,9 @@ MonoBehaviour:
   displayName: Tank Trouble
   sceneName: Level_10_Aquarium
   zone: 4
+  world: 10
+  mechanic: 0
+  eliteKeeper: 0
   objectiveText: "Prank 9 props \xB7 collect 18 coins"
   targetPranks: 9
   focusPrank: 2

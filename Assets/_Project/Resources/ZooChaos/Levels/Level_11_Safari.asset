@@ -16,6 +16,9 @@ MonoBehaviour:
   displayName: Safari Shenanigans
   sceneName: Level_11_Safari
   zone: 5
+  world: 11
+  mechanic: 0
+  eliteKeeper: 0
   objectiveText: Honk 2 speakers and prank 9 props
   targetPranks: 9
   focusPrank: 4

@@ -16,7 +16,9 @@ MonoBehaviour:
   displayName: Goat Getaway
   sceneName: Level_04_PettingZoo
   zone: 1
+  world: 4
   mechanic: 1
+  eliteKeeper: 0
   objectiveText: "Prank 6 props \xB7 collect 10 coins"
   targetPranks: 6
   focusPrank: 0

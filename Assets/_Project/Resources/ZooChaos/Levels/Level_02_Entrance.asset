@@ -16,6 +16,9 @@ MonoBehaviour:
   displayName: Ticket Booth Trouble
   sceneName: Level_02_Entrance
   zone: 0
+  world: 2
+  mechanic: 0
+  eliteKeeper: 0
   objectiveText: Prank 5 props and reach 130 chaos
   targetPranks: 5
   focusPrank: 1

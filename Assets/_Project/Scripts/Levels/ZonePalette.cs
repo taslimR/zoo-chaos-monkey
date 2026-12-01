@@ -26,6 +26,20 @@ namespace ZooChaos.Levels
             Structure = structure;
         }
 
+        /// <summary>Creates a palette for a bespoke world that departs from its zone's base colours.</summary>
+        public static ZonePalette Custom(
+            Color sky,
+            Color fog,
+            Color ground,
+            Color path,
+            Color accent,
+            Color secondary,
+            Color foliage,
+            Color structure)
+        {
+            return new ZonePalette(sky, fog, ground, path, accent, secondary, foliage, structure);
+        }
+
         public static ZonePalette For(ZoneTheme zone)
         {
             switch (zone)

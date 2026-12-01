@@ -16,6 +16,9 @@ MonoBehaviour:
   displayName: Entrance Mayhem
   sceneName: Level_01_Entrance
   zone: 0
+  world: 1
+  mechanic: 0
+  eliteKeeper: 0
   objectiveText: Prank 3 props to start the chaos
   targetPranks: 3
   focusPrank: 1

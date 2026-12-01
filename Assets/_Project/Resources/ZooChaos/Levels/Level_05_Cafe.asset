@@ -16,6 +16,9 @@ MonoBehaviour:
   displayName: Cafe Calamity
   sceneName: Level_05_Cafe
   zone: 2
+  world: 5
+  mechanic: 0
+  eliteKeeper: 0
   objectiveText: Tip 2 food carts and prank 6 props
   targetPranks: 6
   focusPrank: 7

@@ -339,6 +339,7 @@ namespace ZooChaos.EditorTools
                 definition.displayName = spec.DisplayName;
                 definition.sceneName = spec.SceneName;
                 definition.zone = spec.Zone;
+                definition.world = spec.World;
                 definition.mechanic = spec.Zone == ZoneTheme.PettingZoo
                     ? LevelMechanic.GoatThief
                     : LevelMechanic.None;
@@ -433,40 +434,40 @@ namespace ZooChaos.EditorTools
         {
             return new[]
             {
-                new LevelSpec(ZoneTheme.Entrance, "Entrance Mayhem", "Level_01_Entrance",
+                new LevelSpec(ZoneTheme.Entrance, WorldTheme.EntrancePlaza, "Entrance Mayhem", "Level_01_Entrance",
                     "Prank 3 props to start the chaos", 3, PrankType.SignSwap, false, 1, 70, 0,
                     true, "Move with the stick, then PRANK the glowing prop.", 150f, 2, 1, 14, 40, 90, 130),
-                new LevelSpec(ZoneTheme.Entrance, "Ticket Booth Trouble", "Level_02_Entrance",
+                new LevelSpec(ZoneTheme.Entrance, WorldTheme.CarnivalGate, "Ticket Booth Trouble", "Level_02_Entrance",
                     "Prank 5 props and reach 130 chaos", 5, PrankType.SignSwap, false, 1, 130, 0,
                     false, string.Empty, 150f, 2, 2, 16, 45, 160, 210),
-                new LevelSpec(ZoneTheme.PettingZoo, "Pen Pandemonium", "Level_03_PettingZoo",
+                new LevelSpec(ZoneTheme.PettingZoo, WorldTheme.Farmyard, "Pen Pandemonium", "Level_03_PettingZoo",
                     "Drop 2 banana peels and prank 5 props", 5, PrankType.BananaPeel, true, 2, 150, 0,
                     false, string.Empty, 145f, 2, 2, 16, 45, 180, 235),
-                new LevelSpec(ZoneTheme.PettingZoo, "Goat Getaway", "Level_04_PettingZoo",
+                new LevelSpec(ZoneTheme.PettingZoo, WorldTheme.GoatCanyon, "Goat Getaway", "Level_04_PettingZoo",
                     "Prank 6 props · collect 10 coins", 6, PrankType.BananaPeel, true, 2, 175, 10,
                     false, string.Empty, 140f, 3, 2, 18, 50, 205, 265),
-                new LevelSpec(ZoneTheme.Cafe, "Cafe Calamity", "Level_05_Cafe",
+                new LevelSpec(ZoneTheme.Cafe, WorldTheme.GardenCafe, "Cafe Calamity", "Level_05_Cafe",
                     "Tip 2 food carts and prank 6 props", 6, PrankType.FoodCartTip, true, 2, 190, 0,
                     false, string.Empty, 140f, 3, 3, 18, 50, 225, 285),
-                new LevelSpec(ZoneTheme.Cafe, "Umbrella Uproar", "Level_06_Cafe",
+                new LevelSpec(ZoneTheme.Cafe, WorldTheme.RooftopBistro, "Umbrella Uproar", "Level_06_Cafe",
                     "Prank 7 props · collect 14 coins", 7, PrankType.FoodCartTip, true, 2, 215, 14,
                     false, string.Empty, 135f, 3, 3, 20, 55, 250, 315, true),
-                new LevelSpec(ZoneTheme.ReptileHouse, "Reptile Ruckus", "Level_07_ReptileHouse",
+                new LevelSpec(ZoneTheme.ReptileHouse, WorldTheme.ReptileSwamp, "Reptile Ruckus", "Level_07_ReptileHouse",
                     "Plant 2 fake snakes and prank 7 props", 7, PrankType.FakeSnake, true, 2, 235, 0,
                     false, string.Empty, 135f, 4, 3, 20, 55, 275, 340),
-                new LevelSpec(ZoneTheme.ReptileHouse, "Snake Scramble", "Level_08_ReptileHouse",
+                new LevelSpec(ZoneTheme.ReptileHouse, WorldTheme.SerpentTemple, "Snake Scramble", "Level_08_ReptileHouse",
                     "Prank 8 props · collect 16 coins", 8, PrankType.FakeSnake, true, 2, 255, 16,
                     false, string.Empty, 130f, 4, 4, 22, 60, 295, 365),
-                new LevelSpec(ZoneTheme.Aquarium, "Aquarium Antics", "Level_09_Aquarium",
+                new LevelSpec(ZoneTheme.Aquarium, WorldTheme.CoralReef, "Aquarium Antics", "Level_09_Aquarium",
                     "Splash 2 fountains and prank 8 props", 8, PrankType.WaterSplash, true, 2, 275, 0,
                     false, string.Empty, 130f, 4, 4, 22, 60, 315, 385),
-                new LevelSpec(ZoneTheme.Aquarium, "Tank Trouble", "Level_10_Aquarium",
+                new LevelSpec(ZoneTheme.Aquarium, WorldTheme.SunkenRuins, "Tank Trouble", "Level_10_Aquarium",
                     "Prank 9 props · collect 18 coins", 9, PrankType.WaterSplash, true, 2, 295, 18,
                     false, string.Empty, 125f, 5, 4, 24, 65, 335, 410),
-                new LevelSpec(ZoneTheme.Safari, "Safari Shenanigans", "Level_11_Safari",
+                new LevelSpec(ZoneTheme.Safari, WorldTheme.Savannah, "Safari Shenanigans", "Level_11_Safari",
                     "Honk 2 speakers and prank 9 props", 9, PrankType.NoiseMaker, true, 2, 315, 0,
                     false, string.Empty, 125f, 5, 5, 24, 65, 355, 435),
-                new LevelSpec(ZoneTheme.Safari, "Zoo-Wide Chaos", "Level_12_Safari",
+                new LevelSpec(ZoneTheme.Safari, WorldTheme.VolcanoBasin, "Zoo-Wide Chaos", "Level_12_Safari",
                     "Prank 10 props · collect 20 coins", 10, PrankType.NoiseMaker, true, 3, 340, 20,
                     false, string.Empty, 120f, 6, 5, 26, 70, 380, 465, true)
             };
@@ -513,6 +514,7 @@ namespace ZooChaos.EditorTools
         private readonly struct LevelSpec
         {
             public readonly ZoneTheme Zone;
+            public readonly WorldTheme World;
             public readonly string DisplayName;
             public readonly string SceneName;
             public readonly string Objective;
@@ -535,6 +537,7 @@ namespace ZooChaos.EditorTools
 
             public LevelSpec(
                 ZoneTheme zone,
+                WorldTheme world,
                 string displayName,
                 string sceneName,
                 string objective,
@@ -556,6 +559,7 @@ namespace ZooChaos.EditorTools
                 bool eliteKeeper = false)
             {
                 Zone = zone;
+                World = world;
                 DisplayName = displayName;
                 SceneName = sceneName;
                 Objective = objective;

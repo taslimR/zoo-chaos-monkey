@@ -16,6 +16,8 @@ MonoBehaviour:
   displayName: Umbrella Uproar
   sceneName: Level_06_Cafe
   zone: 2
+  world: 6
+  mechanic: 0
   eliteKeeper: 1
   objectiveText: "Prank 7 props \xB7 collect 14 coins"
   targetPranks: 7

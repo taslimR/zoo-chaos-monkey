@@ -225,12 +225,17 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 
 ## Levels and progression
 
-- 12 levels across six zones, generated procedurally from ScriptableObjects:
+- 12 levels across six zoo zones, generated procedurally from ScriptableObjects:
   entrance, petting zoo, cafe, reptile house, aquarium, safari.
-- `LevelBuilder` creates zone-palette geometry, props, coins, hiding spots, climb
-  and swing routes, checkpoints, NPC patrol routes, and bakes the NavMesh at
-  runtime. Petting Zoo levels also spawn the Goat Thief signature mechanic, and
-  the Cafe/Safari finales spawn an elite Head Keeper.
+- Every level also has its own **world**: `WorldCatalog` authors twelve distinct
+  palettes, ground treatments, path shapes, perimeters, centrepieces, lighting,
+  fog ranges, and signature landmarks. Levels in the same zone therefore never
+  share a layout; the level-order fallback keeps custom content valid when
+  `LevelDefinition.world` is left on `Auto`.
+- `LevelBuilder` creates palette and world geometry, props, coins, hiding spots,
+  climb and swing routes, checkpoints, NPC patrol routes, and bakes the NavMesh
+  at runtime. Petting Zoo levels also spawn the Goat Thief signature mechanic,
+  and the Cafe/Safari finales spawn an elite Head Keeper.
 - Objectives combine: prank count, focus-prank count, chaos threshold, and coin
   collection, with an optional timer.
 - Star rules: 2 stars at the level's second threshold; 3 stars at the top
@@ -240,20 +245,42 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
 
 ### Level list
 
-| # | Scene | Zone | Objective |
-| --- | --- | --- | --- |
-| 1 | Level_01_Entrance | Entrance | Prank 3 props (tutorial) |
-| 2 | Level_02_Entrance | Entrance | Prank 5 props, reach 130 chaos |
-| 3 | Level_03_PettingZoo | Petting Zoo | 2 banana peels + 5 pranks |
-| 4 | Level_04_PettingZoo | Petting Zoo | 6 pranks + 10 coins |
-| 5 | Level_05_Cafe | Cafe | 2 food-cart tips + 6 pranks |
-| 6 | Level_06_Cafe | Cafe | 7 pranks + 14 coins |
-| 7 | Level_07_ReptileHouse | Reptile House | 2 fake snakes + 7 pranks |
-| 8 | Level_08_ReptileHouse | Reptile House | 8 pranks + 16 coins |
-| 9 | Level_09_Aquarium | Aquarium | 2 water splashes + 8 pranks |
-| 10 | Level_10_Aquarium | Aquarium | 9 pranks + 18 coins |
-| 11 | Level_11_Safari | Safari | 2 noise makers + 9 pranks |
-| 12 | Level_12_Safari | Safari | 10 pranks + 20 coins |
+| # | Scene | Zone | World | Objective |
+| --- | --- | --- | --- | --- |
+| 1 | Level_01_Entrance | Entrance | Entrance Plaza | Prank 3 props (tutorial) |
+| 2 | Level_02_Entrance | Entrance | Carnival Gate | Prank 5 props, reach 130 chaos |
+| 3 | Level_03_PettingZoo | Petting Zoo | Sunny Farmyard | 2 banana peels + 5 pranks |
+| 4 | Level_04_PettingZoo | Petting Zoo | Goat Canyon | 6 pranks + 10 coins |
+| 5 | Level_05_Cafe | Cafe | Garden Cafe | 2 food-cart tips + 6 pranks |
+| 6 | Level_06_Cafe | Cafe | Rooftop Bistro | 7 pranks + 14 coins |
+| 7 | Level_07_ReptileHouse | Reptile House | Reptile Swamp | 2 fake snakes + 7 pranks |
+| 8 | Level_08_ReptileHouse | Reptile House | Serpent Temple | 8 pranks + 16 coins |
+| 9 | Level_09_Aquarium | Aquarium | Coral Reef | 2 water splashes + 8 pranks |
+| 10 | Level_10_Aquarium | Aquarium | Sunken Ruins | 9 pranks + 18 coins |
+| 11 | Level_11_Safari | Safari | Savannah | 2 noise makers + 9 pranks |
+| 12 | Level_12_Safari | Safari | Volcano Basin | 10 pranks + 20 coins |
+
+### Per-level worlds
+
+- `WorldCatalog` is the data-only source of truth for the twelve worlds. Each
+  entry specifies a zone palette, ground style, path style, perimeter style,
+  centrepiece, sun colour/intensity, fog range, banner text, and display name.
+- Ground treatments include meadow flowers, canyon rocks, terrace deck seams,
+  marsh pools and reeds, temple tiles, reef shallows, sunken slabs, savannah
+  grass, and basalt lava cracks.
+- Paths switch between plaza crosswalks, rings, boardwalks, meandering trails,
+  dirt trails, and open basalt. Perimeters use fences, festival banners, rock
+  walls, hedges, rooftop railings, ruined columns, water borders, or palms.
+- Centrepieces are authored per world: fountain, carousel, windmill, canyon
+  arch, garden pergola, rooftop lounge, swamp pool, serpent temple, coral reef
+  arch, sunken ruins, watering hole, and volcano.
+- Signature landmarks (carnival tents, scarecrow, mesas, flower arch, skyline,
+  dead trees, obelisks, giant clams, sunken arch, termite mounds, lava pools)
+  make each level readable from its opening camera angle.
+- Invisible collision walls sit at the playable bounds for every perimeter
+  style, so water/hedge/railing worlds remain as safe as the classic fence.
+- The level-select card label now shows the world name instead of repeating the
+  zone name.
 
 Levels 3 and 4 also run the Petting Zoo **Goat Thief** signature mechanic.
 Levels 6 and 12 are elite finales with exactly one **Head Keeper**.

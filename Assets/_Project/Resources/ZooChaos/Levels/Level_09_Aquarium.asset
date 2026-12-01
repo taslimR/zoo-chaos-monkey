@@ -16,6 +16,9 @@ MonoBehaviour:
   displayName: Aquarium Antics
   sceneName: Level_09_Aquarium
   zone: 4
+  world: 9
+  mechanic: 0
+  eliteKeeper: 0
   objectiveText: Splash 2 fountains and prank 8 props
   targetPranks: 8
   focusPrank: 2

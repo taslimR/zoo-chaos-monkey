@@ -16,6 +16,9 @@ MonoBehaviour:
   displayName: Reptile Ruckus
   sceneName: Level_07_ReptileHouse
   zone: 3
+  world: 7
+  mechanic: 0
+  eliteKeeper: 0
   objectiveText: Plant 2 fake snakes and prank 7 props
   targetPranks: 7
   focusPrank: 3

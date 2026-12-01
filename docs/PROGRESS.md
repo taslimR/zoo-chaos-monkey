@@ -19,7 +19,7 @@ submission) are intentionally **not** implemented in this milestone.
 
 ## What exists
 
-- 73 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+- 74 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
   Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
 - A cached procedural mesh kit (`Levels/ShapeKit.cs`) supplies rounded boxes,
   lathes, limbs, spheres, foliage blobs, cones, and discs to the whole art pass.
@@ -301,6 +301,40 @@ audio assets.
   `EliteKeeperPlayModeTests` (Level_06 spawns exactly one Head Keeper with the
   elite vision range and flashlight cone).
 
+## Per-level world pass
+
+- `WorldCatalog` adds twelve authored worlds (one per level) and keeps the
+  mapping data-only so EditMode tests can verify it without loading a scene.
+  `LevelDefinition.world` is explicit in every generated asset; `Auto` still
+  resolves by level order, with a zone-family fallback for custom content.
+- Each world changes the palette, ground treatment, path shape, perimeter,
+  centrepiece, sun colour/intensity, fog range, banner, and a signature
+  landmark. The same six zoo zones now produce two visibly different places:
+  - Entrance: **Entrance Plaza** (fountain, festival balloons) and
+    **Carnival Gate** (carousel, tents, dusk palette).
+  - Petting Zoo: **Sunny Farmyard** (windmill, hay, scarecrow) and
+    **Goat Canyon** (mesas, canyon arch, winding trail).
+  - Cafe: **Garden Cafe** (pergola, flower arch, hedges) and **Rooftop Bistro**
+    (night terrace, lounge bar, skyline).
+  - Reptile House: **Reptile Swamp** (boardwalk, pools, dead trees) and
+    **Serpent Temple** (stone courtyard, temple, obelisks).
+  - Aquarium: **Coral Reef** (sand, shallow water, coral arch, clams) and
+    **Sunken Ruins** (broken columns, sunken arch, deep-blue fog).
+  - Safari: **Savannah** (watering hole, palms, termite mounds) and
+    **Volcano Basin** (basalt, lava cracks, volcano, rock wall).
+- Ground builders add world-specific detail: meadow flowers, canyon outcrops,
+  terrace seams, marsh reeds, temple tiles, reef shallows, fallen slabs, grass
+  tufts, and emissive basalt cracks. Paths switch between crosswalks, rings,
+  boardwalks, meanders, dirt trails, and no path.
+- Invisible boundary colliders are always created, so open perimeters (water,
+  hedges, railings, palms) are as safe as the classic fence and the monkey can
+  never walk off the plot.
+- The level-select card label now shows the world name rather than the zone.
+- New coverage: `WorldCatalogTests` (twelve distinct authored worlds, auto and
+  explicit resolution, zone fallbacks, unique palettes/lighting, and definition
+  properties) and `WorldVarietyPlayModeTests` (Level_01 builds the fountain
+  plaza while Level_02 builds the carousel and carnival tents).
+
 ## Offline daily challenge
 
 - `DailyChallenge` is a pure static generator. A UTC date is hashed into a
@@ -340,10 +374,11 @@ audio assets.
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **170/170 passed** (added `DailyChallengeTests` for deterministic plans, modifiers, streak/reset, and duplicate-reward prevention) |
-| PlayMode tests | **20/20 passed** (added `DailyChallengePlayModeTests` for the menu card and daily modifier application) |
+| EditMode tests | **175/175 passed** (added `WorldCatalogTests` for distinct worlds and resolution) |
+| PlayMode tests | **21/21 passed** (added `WorldVarietyPlayModeTests` for two different entrance worlds) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
-| Play Mode: `Level_01_Entrance` | World, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
+| Play Mode: `Level_01_Entrance` | Fountain plaza, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
+| Play Mode: `Level_02_Entrance` | Carousel, carnival tents, ring path, and dusk palette build without errors |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
 | Play Mode: edge-polish visual check | No visible gaps at neck/shoulder/knee/finger joints; tail tube blends smoothly |
 | Android player settings | Landscape, ARM64, IL2CPP, API 26+, APK + AAB build entry points |
@@ -377,7 +412,9 @@ whistle radii, alert transition, and the four-second distraction returning the
 Head Keeper to its route),
 `DailyChallengeTests` (same-date determinism, level/modifier validity, modifier
 application, streak increment and gap reset, loss preserving the reward,
-same-day duplicate-reward prevention, field clamping, and schema-5 migration).
+same-day duplicate-reward prevention, field clamping, and schema-5 migration),
+`WorldCatalogTests` (twelve distinct worlds, auto/explicit resolution, zone
+fallback, authored palette/lighting, and definition world properties).
 
 PlayMode smoke coverage: boot flow into the menu, level spawn, prank → chaos and
 objective progress, prank → NPC reaction, heard noise → suspicion, level finish,
@@ -388,9 +425,11 @@ the hidden Golden Banana (toast, profile flag, disk persistence, menu badge and
 total, explicit star rules), buying the Prank Cooldown upgrade before verifying
 the next level's props use the shortened cooldown, the Petting Zoo goat thief
 respecting a hidden monkey before stealing from a visible one, Level_06
-spawning exactly one elite Head Keeper with its flashlight cone, and starting a
+spawning exactly one elite Head Keeper with its flashlight cone, starting a
 daily run from the menu so its cloned definition and runtime coin multiplier
-carry the day's modifiers while the source asset stays unchanged.
+carry the day's modifiers while the source asset stays unchanged, and loading
+the two entrance levels back-to-back to verify they build different centrepieces
+and signature landmarks.
 
 ## Editor entry points
 

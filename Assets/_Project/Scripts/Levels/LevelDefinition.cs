@@ -30,6 +30,7 @@ namespace ZooChaos.Levels
         public string displayName = "Entrance Mayhem";
         public string sceneName = "Level_01_Entrance";
         public ZoneTheme zone = ZoneTheme.Entrance;
+        public WorldTheme world = WorldTheme.Auto;
         public LevelMechanic mechanic = LevelMechanic.None;
 
         [Header("Elite")]
@@ -62,6 +63,12 @@ namespace ZooChaos.Levels
         [Header("Layout")]
         public int seed = 1;
         public Vector3 playerSpawn = new Vector3(0f, 0f, -12f);
+
+        /// <summary>The authored world, or the level-order fallback when left on Auto.</summary>
+        public WorldTheme ResolvedWorld => WorldCatalog.Resolve(world, levelNumber, zone);
+
+        /// <summary>Human-readable world name for level select and banners.</summary>
+        public string WorldName => WorldCatalog.Get(ResolvedWorld).DisplayName;
 
         /// <summary>One-line objective shown in the HUD and level select.</summary>
         public string ObjectiveSummary()

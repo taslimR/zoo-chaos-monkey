@@ -901,10 +901,12 @@ namespace ZooChaos.UI
                     ? new Color(0.86f, 0.84f, 0.8f)
                     : (unlocked ? new Color(0.99f, 0.95f, 0.87f) : new Color(0.86f, 0.84f, 0.8f));
 
-                string zone = definition != null ? ZoneShortName(definition.zone) : "MISSING";
+                string world = definition != null
+                    ? WorldCatalog.Get(definition.ResolvedWorld).ShortName
+                    : "MISSING";
                 _levelLabels[i].text = !available
                     ? $"{i + 1}\nMISSING"
-                    : (unlocked ? $"{i + 1}\n{zone}" : $"{i + 1}\nLOCKED");
+                    : (unlocked ? $"{i + 1}\n{world}" : $"{i + 1}\nLOCKED");
 
                 int stars = save.stars != null && i < save.stars.Length ? save.stars[i] : 0;
                 for (int s = 0; s < _levelStars[i].Length; s++)
@@ -1446,23 +1448,5 @@ namespace ZooChaos.UI
             }
         }
 
-        private static string ZoneShortName(ZoneTheme zone)
-        {
-            switch (zone)
-            {
-                case ZoneTheme.PettingZoo:
-                    return "PETTING ZOO";
-                case ZoneTheme.Cafe:
-                    return "ZOO CAFE";
-                case ZoneTheme.ReptileHouse:
-                    return "REPTILES";
-                case ZoneTheme.Aquarium:
-                    return "AQUARIUM";
-                case ZoneTheme.Safari:
-                    return "SAFARI";
-                default:
-                    return "ENTRANCE";
-            }
-        }
     }
 }

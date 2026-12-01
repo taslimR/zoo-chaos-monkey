@@ -16,7 +16,9 @@ MonoBehaviour:
   displayName: Pen Pandemonium
   sceneName: Level_03_PettingZoo
   zone: 1
+  world: 3
   mechanic: 1
+  eliteKeeper: 0
   objectiveText: Drop 2 banana peels and prank 5 props
   targetPranks: 5
   focusPrank: 0
