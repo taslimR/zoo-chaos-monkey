@@ -39,19 +39,19 @@ namespace ZooChaos.UI
         public static readonly Step[] Steps =
         {
             new Step("MOVE",
-                "Use the joystick in the bottom-left corner to walk. On desktop, use WASD or the arrow keys.",
+                "Drag the left joystick to walk. Push further from the centre to run.",
                 new Vector2(0f, 0f), new Vector2(213f, 400f), "JOYSTICK"),
             new Step("PRANK",
-                "Walk up to a glowing prop and tap PRANK. On desktop, press Q or F. Pranks fill the chaos meter!",
+                "Stand beside a glowing prop and tap the sparkle button. Chain nearby props for bonus chaos!",
                 new Vector2(1f, 0f), new Vector2(-320f, 385f), "PRANK"),
             new Step("SNEAK",
-                "Hold SNEAK to crouch behind cover and stay out of the keepers' sight. Desktop: C or Ctrl.",
+                "Hold the eye button to crouch and hide. Keepers lose sight of you behind cover.",
                 new Vector2(1f, 0f), new Vector2(-492f, 455f), "SNEAK"),
             new Step("JUMP & THROW",
-                "Tap JUMP to hop over low props and THROW to distract people. Desktop: Space and R.",
+                "Tap the up-arrow button to hop over low props. Tap the ball button to distract keepers.",
                 new Vector2(1f, 0f), new Vector2(-150f, 480f), "JUMP / THROW"),
             new Step("FILL THE CHAOS METER",
-                "Prank before the timer runs out. Fill the chaos meter, collect coins, and don't get caught!",
+                "Prank before the timer runs out. Fill the chaos meter, grab coins, and stay out of sight!",
                 new Vector2(1f, 1f), new Vector2(-170f, -170f), "PAUSE")
         };
 

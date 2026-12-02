@@ -22,7 +22,7 @@ Console-side upload and review.
 
 ## What exists
 
-- 75 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+- 76 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
   Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
 - A cached procedural mesh kit (`Levels/ShapeKit.cs`) supplies rounded boxes,
   lathes, limbs, spheres, foliage blobs, cones, and discs to the whole art pass.
@@ -204,17 +204,32 @@ audio assets.
 
 ## How to play and first-run tour
 
-- The home screen has a **HOW TO PLAY** button that opens a one-screen guide:
-  two columns of control cards (move, prank, sneak, jump/throw, pause, staying
-  hidden) plus the chaos-meter goal, with a BACK button.
+- The home screen has a **HOW TO PLAY** button that opens a one-screen,
+  touch-first guide: two columns of icon-chip cards (move, prank, sneak, jump,
+  throw, pause, staying hidden, daily challenge) plus the chaos-meter goal and a
+  BACK button. Each card pairs a tinted icon with a short mobile instruction.
 - New profiles get a five-step **guided tour** the first time they enter a level.
   It pauses the level, dims the HUD, and points a yellow callout at the joystick,
   PRANK, SNEAK, JUMP/THROW, and pause controls as each step is shown.
 - Every step has **SKIP ALL**; finishing the last step or skipping records
   `SaveData.tutorialComplete` and resumes play. The level banner is shown again
   once the tour closes.
-- Keyboard shortcuts are included in every tour step and guide card, so the same
-  onboarding works on desktop.
+- Guide and tour copy is mobile-only: it names the on-screen icons and buttons
+  instead of WASD, Ctrl, Space, R, or Esc.
+
+## HUD icon refresh
+
+- `UIIcons` generates cached white alpha-mask sprites (target, check, clock,
+  heart, star, sparkle, jump arrow, ball, sneak eye, pause, joystick) at runtime,
+  so the HUD can tint icons to match cards and buttons without importing art.
+- The mission card now stacks objective, progress, timer, and hearts vertically
+  with a leading icon on each row. The card is narrower than before, and long
+  objectives auto-size within it instead of truncating.
+- PRANK, JUMP, THROW, and SNEAK are icon-first buttons with compact labels; the
+  existing GameObject names and positions are unchanged for PlayMode tests.
+- The level-1 tutorial hint and default level hint now reference the sparkle
+  button, not a keyboard key.
+- All eight store screenshots were re-captured at 1280×720 with the new HUD.
 
 ## Permanent upgrade shop
 
@@ -467,7 +482,10 @@ neck/shoulder/knee junctions; tail tube renders as one continuous curl.
 `VisionConeTests`, `NpcBrainTests`, `SaveServiceTests`, `GameStateTests`,
 `ShapeKitTests` (mesh bounds, caching, regeneration, normals, winding, limbs),
 `VirtualJoystickTests` (pivot-centred stick maths and clamping),
-`GuidedTourTests` (first-run gating, step content, control coverage),
+`GuidedTourTests` (first-run gating, step content, control coverage, mobile-only
+copy with no desktop key names),
+`UIIconsTests` (all twelve procedural icons have visible and transparent pixels
+and are cached rather than rebuilt),
 `SettingsTests` (touch anchors per handedness, haptics gating, sensitivity maths),
 `GameFeelTests` (trauma accumulate/decay/clamp, shake curve, chaos intensity clamp),
 `PrankChainTests` (chain radius, depth cap, duplicate guard, nearest-first order),
@@ -528,8 +546,9 @@ unity command test status --project-path /home/hridoy/zoo-chaos-monkey
 - The upload-keystore passwords are session-only: the signed artifacts exist
   locally, but a future build must have the passwords entered in the Editor
   again. They are deliberately not stored in the project.
-- Phone screenshots and a live privacy-policy URL are store-console tasks. The
-  policy source and the 512×512 icon / feature graphic are in the repository.
+- Play Console upload, the live privacy-policy URL, and Pages enablement are
+  console/account tasks. The eight refreshed screenshots, policy source, and the
+  512×512 icon / feature graphic are in the repository.
 - No real ad, IAP, or analytics SDKs — stubs are used behind interfaces, as scoped.
 - Art and audio are placeholder: runtime-generated procedural meshes and
   synthesized clips. No external art or audio files are imported.

@@ -27,7 +27,7 @@ MonoBehaviour:
   requiredChaos: 70
   collectTarget: 0
   isTutorial: 1
-  tutorialHint: Move with the stick, then PRANK the glowing prop.
+  tutorialHint: Drag the left stick, then tap the sparkle button beside a glowing prop.
   timeLimitSeconds: 150
   npcCount: 2
   visitorCount: 1

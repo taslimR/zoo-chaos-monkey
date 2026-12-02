@@ -47,7 +47,7 @@ namespace ZooChaos.Levels
 
         [Header("Tutorial")]
         public bool isTutorial;
-        [TextArea] public string tutorialHint = "Move with the stick, then prank the glowing prop.";
+        [TextArea] public string tutorialHint = "Drag the left stick, then tap the sparkle button beside a glowing prop.";
 
         [Header("Pacing")]
         public float timeLimitSeconds = 150f;

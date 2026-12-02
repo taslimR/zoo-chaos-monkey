@@ -436,7 +436,7 @@ namespace ZooChaos.EditorTools
             {
                 new LevelSpec(ZoneTheme.Entrance, WorldTheme.EntrancePlaza, "Entrance Mayhem", "Level_01_Entrance",
                     "Prank 3 props to start the chaos", 3, PrankType.SignSwap, false, 1, 70, 0,
-                    true, "Move with the stick, then PRANK the glowing prop.", 150f, 2, 1, 14, 40, 90, 130),
+                    true, "Drag the left stick, then tap the sparkle button beside a glowing prop.", 150f, 2, 1, 14, 40, 90, 130),
                 new LevelSpec(ZoneTheme.Entrance, WorldTheme.CarnivalGate, "Ticket Booth Trouble", "Level_02_Entrance",
                     "Prank 5 props and reach 130 chaos", 5, PrankType.SignSwap, false, 1, 130, 0,
                     false, string.Empty, 150f, 2, 2, 16, 45, 160, 210),

@@ -1,0 +1,61 @@
+using NUnit.Framework;
+using UnityEngine;
+using ZooChaos.UI;
+
+namespace ZooChaos.Tests.EditMode
+{
+    /// <summary>
+    /// Guards the procedural HUD icon set: every icon must be a readable,
+    /// tintable alpha mask rather than a solid or empty texture.
+    /// </summary>
+    public sealed class UIIconsTests
+    {
+        private static readonly Sprite[] Icons =
+        {
+            UIIcons.Target,
+            UIIcons.Clock,
+            UIIcons.Check,
+            UIIcons.Star,
+            UIIcons.Heart,
+            UIIcons.Sparkle,
+            UIIcons.Jump,
+            UIIcons.Throw,
+            UIIcons.Sneak,
+            UIIcons.Eye,
+            UIIcons.Pause,
+            UIIcons.Joystick
+        };
+
+        [Test]
+        public void EveryIconHasVisibleAndTransparentPixels()
+        {
+            foreach (Sprite sprite in Icons)
+            {
+                Assert.IsNotNull(sprite, "An icon sprite was not generated.");
+                Texture2D texture = sprite.texture;
+                Assert.IsNotNull(texture);
+
+                Color[] pixels = texture.GetPixels();
+                int visible = 0;
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    if (pixels[i].a > 0.5f)
+                    {
+                        visible++;
+                    }
+                }
+
+                Assert.Greater(visible, 40, $"{sprite.name} is effectively empty.");
+                Assert.Less(visible, pixels.Length, $"{sprite.name} has no transparent background.");
+            }
+        }
+
+        [Test]
+        public void IconsAreCachedInsteadOfRebuilt()
+        {
+            Assert.AreSame(UIIcons.Heart, UIIcons.Heart);
+            Assert.AreSame(UIIcons.Sparkle, UIIcons.Sparkle);
+            Assert.AreNotSame(UIIcons.Heart, UIIcons.Sparkle);
+        }
+    }
+}

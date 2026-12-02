@@ -7,15 +7,15 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 
 | Action | Keyboard / gamepad | Touch |
 | --- | --- | --- |
-| Move | WASD / arrows / left stick | Left virtual joystick (mirrors in left-handed mode) |
+| Move | WASD / arrows / left stick | Left joystick icon (mirrors in left-handed mode) |
 | Look | Gamepad right stick | Drag anywhere on open screen |
-| Jump | Space / south button | JUMP |
+| Jump | Space / south button | Up-arrow icon |
 | Sprint | Shift / left-stick press | Auto when stick is pushed far |
-| Crouch / sneak | C / left Ctrl / east button | SNEAK (hold) |
-| Prank | Q / F / north button | PRANK |
-| Throw | R / right trigger | THROW |
+| Crouch / sneak | C / left Ctrl / east button | Sneak eye icon (hold) |
+| Prank | Q / F / north button | Sparkle icon |
+| Throw | R / right trigger | Ball icon |
 | Interact / hide | E / west button | Context prompt near props |
-| Pause | Esc / start | Pause button (top right) |
+| Pause | Esc / start | Pause icon (top right) |
 
 ## Core and services
 
@@ -298,6 +298,15 @@ Levels 6 and 12 are elite finales with exactly one **Head Keeper**.
 - HUD: mission card, chaos meter, timer, lives, coin counter, combo badge, prank
   toast, contextual prompt (hidden when no target), pause/win/lose panels with a
   daily result line when applicable, and safe-area-aware touch buttons.
+- The mission card stacks the objective, progress, timer, and hearts vertically,
+  each with a tinted procedural icon (target, check, clock, heart). Long
+  objectives auto-size instead of being clipped.
+- Action buttons pair a large procedural icon with a compact label: sparkle for
+  PRANK, up-arrow for JUMP, ball for THROW, and a slashed eye for SNEAK.
+- HOW TO PLAY is a two-column icon-chip guide written for touch only, and the
+  first-run tour uses the same mobile-first wording. Desktop key hints are gone.
+- All HUD icons come from `UIIcons`, which generates cached white alpha-mask
+  sprites at runtime so they can be tinted per card or button without art files.
 - Prank feedback: a world-anchored `+24` / `+24 x2` label rises from the prop and
   fades over 0.8 s, and the combo badge scale-punches whenever the chain grows.
 - All UI is built at runtime by `UIFactory` with procedural sprites, so no prefab

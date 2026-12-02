@@ -236,34 +236,64 @@ namespace ZooChaos.UI
         {
             Image objectiveCard = UIFactory.Panel(_safe, "ObjectiveCard", UIFactory.Card);
             UIFactory.Place(objectiveCard.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(28f, -24f), new Vector2(580f, 178f));
+                new Vector2(28f, -24f), new Vector2(470f, 248f));
+
+            Image headingIcon = UIFactory.IconImage(objectiveCard.transform, "HeadingIcon",
+                UIIcons.Target, UIFactory.Orange, 28f);
+            UIFactory.Place(headingIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(25f, -13f), new Vector2(28f, 28f));
 
             TextMeshProUGUI heading = UIFactory.Text(objectiveCard.transform, "Heading", "MISSION",
-                22f, UIFactory.Muted, TextAlignmentOptions.Left);
+                21f, UIFactory.Muted, TextAlignmentOptions.Left);
+            heading.fontStyle = FontStyles.Bold;
             UIFactory.Place(heading.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(26f, -16f), new Vector2(520f, 28f));
+                new Vector2(62f, -13f), new Vector2(390f, 28f));
+
+            Image objectiveIcon = UIFactory.IconImage(objectiveCard.transform, "ObjectiveIcon",
+                UIIcons.Target, UIFactory.Orange, 32f);
+            UIFactory.Place(objectiveIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(26f, -48f), new Vector2(32f, 32f));
 
             _objectiveText = UIFactory.Text(objectiveCard.transform, "Objective", string.Empty,
-                30f, UIFactory.Ink, TextAlignmentOptions.Left);
+                24f, UIFactory.Ink, TextAlignmentOptions.Left);
+            _objectiveText.enableAutoSizing = true;
+            _objectiveText.fontSizeMin = 18f;
+            _objectiveText.fontSizeMax = 24f;
             UIFactory.Place(_objectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(26f, -48f), new Vector2(530f, 62f));
+                new Vector2(66f, -46f), new Vector2(386f, 64f));
+
+            Image progressIcon = UIFactory.IconImage(objectiveCard.transform, "ProgressIcon",
+                UIIcons.Check, UIFactory.Green, 28f);
+            UIFactory.Place(progressIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(29f, -115f), new Vector2(28f, 28f));
 
             _progressText = UIFactory.Text(objectiveCard.transform, "Progress", string.Empty,
-                24f, UIFactory.Muted, TextAlignmentOptions.Left);
+                21f, UIFactory.Muted, TextAlignmentOptions.Left);
+            _progressText.textWrappingMode = TextWrappingModes.NoWrap;
+            _progressText.enableAutoSizing = true;
+            _progressText.fontSizeMin = 15f;
+            _progressText.fontSizeMax = 21f;
             UIFactory.Place(_progressText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(26f, -112f), new Vector2(380f, 32f));
+                new Vector2(66f, -113f), new Vector2(386f, 30f));
+
+            Image timerIcon = UIFactory.IconImage(objectiveCard.transform, "TimerIcon",
+                UIIcons.Clock, UIFactory.Blue, 28f);
+            UIFactory.Place(timerIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(29f, -151f), new Vector2(28f, 28f));
 
             _timerText = UIFactory.Text(objectiveCard.transform, "Timer", "2:30",
-                30f, UIFactory.Ink, TextAlignmentOptions.Right);
-            UIFactory.Place(_timerText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-22f, -110f), new Vector2(150f, 38f));
+                27f, UIFactory.Ink, TextAlignmentOptions.Left);
+            _timerText.fontStyle = FontStyles.Bold;
+            UIFactory.Place(_timerText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(66f, -149f), new Vector2(220f, 34f));
 
             _hearts = new Image[3];
             for (int i = 0; i < _hearts.Length; i++)
             {
-                Image heart = UIFactory.CircleImage(_safe, "Heart" + i, UIFactory.Red, 42f);
+                Image heart = UIFactory.IconImage(objectiveCard.transform, "Heart" + i,
+                    UIIcons.Heart, UIFactory.Red, 30f);
                 UIFactory.Place(heart.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(34f + i * 52f, -212f), new Vector2(42f, 42f));
+                    new Vector2(30f + i * 38f, -198f), new Vector2(30f, 30f));
                 _hearts[i] = heart;
             }
 
@@ -293,10 +323,13 @@ namespace ZooChaos.UI
             UIFactory.Place(_coinsText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-22f, 0f), new Vector2(160f, 44f));
 
-            Button pauseButton = UIFactory.Button(_safe, "PauseButton", "II", UIFactory.Card, UIFactory.Ink,
-                TogglePause, 34f);
+            Button pauseButton = UIFactory.Button(_safe, "PauseButton", string.Empty, UIFactory.Card,
+                UIFactory.Ink, TogglePause, 34f);
             UIFactory.Place(pauseButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-28f, -98f), new Vector2(72f, 72f));
+            Image pauseIcon = UIFactory.IconImage(pauseButton.transform, "Icon", UIIcons.Pause,
+                UIFactory.Ink, 34f);
+            pauseIcon.rectTransform.anchoredPosition = Vector2.zero;
 
             _toastText = UIFactory.Text(_safe, "Toast", string.Empty, 34f, Color.white);
             UIFactory.Place(_toastText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
@@ -352,16 +385,20 @@ namespace ZooChaos.UI
             VirtualJoystick joystick = area.gameObject.AddComponent<VirtualJoystick>();
             joystick.Setup(area, handleRect, _canvas, 110f);
 
-            CreateActionButton("PrankButton", "PRANK", UIFactory.Orange, new Vector2(1f, 0f), new Vector2(-320f, 255f),
+            CreateActionButton("PrankButton", "PRANK", UIIcons.Sparkle, UIFactory.Orange,
+                new Vector2(1f, 0f), new Vector2(-320f, 255f),
                 new Vector2(186f, 186f), () => InputReader.Instance?.QueuePrank(), null);
 
-            CreateActionButton("JumpButton", "JUMP", UIFactory.Green, new Vector2(1f, 0f), new Vector2(-120f, 120f),
+            CreateActionButton("JumpButton", "JUMP", UIIcons.Jump, UIFactory.Green,
+                new Vector2(1f, 0f), new Vector2(-120f, 120f),
                 new Vector2(150f, 150f), () => InputReader.Instance?.QueueJump(), null);
 
-            CreateActionButton("ThrowButton", "THROW", UIFactory.Blue, new Vector2(1f, 0f), new Vector2(-135f, 388f),
+            CreateActionButton("ThrowButton", "THROW", UIIcons.Throw, UIFactory.Blue,
+                new Vector2(1f, 0f), new Vector2(-135f, 388f),
                 new Vector2(128f, 128f), () => InputReader.Instance?.QueueThrow(), null);
 
-            CreateActionButton("CrouchButton", "SNEAK", UIFactory.Muted, new Vector2(1f, 0f), new Vector2(-492f, 342f),
+            CreateActionButton("CrouchButton", "SNEAK", UIIcons.Sneak, UIFactory.Muted,
+                new Vector2(1f, 0f), new Vector2(-492f, 342f),
                 new Vector2(122f, 122f), null, held => InputReader.Instance?.SetVirtualCrouch(held));
 
             _hiddenText = UIFactory.Text(_safe, "Hidden", "HIDDEN", 30f, UIFactory.Blue);
@@ -377,6 +414,7 @@ namespace ZooChaos.UI
         private void CreateActionButton(
             string name,
             string label,
+            Sprite icon,
             Color color,
             Vector2 anchor,
             Vector2 position,
@@ -404,9 +442,16 @@ namespace ZooChaos.UI
                 touch.HeldChanged += held;
             }
 
-            TextMeshProUGUI text = UIFactory.Text(rect, "Label", label, size.x > 150f ? 32f : 24f, Color.white);
-            text.rectTransform.offsetMin = new Vector2(8f, 6f);
-            text.rectTransform.offsetMax = new Vector2(-8f, -6f);
+            float iconSize = size.x * 0.52f;
+            Image iconImage = UIFactory.IconImage(rect, "Icon", icon, Color.white, iconSize);
+            UIFactory.Place(iconImage.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -size.y * 0.37f), new Vector2(iconSize, iconSize));
+
+            float labelSize = size.x > 170f ? 20f : size.x > 140f ? 17f : 15f;
+            TextMeshProUGUI text = UIFactory.Text(rect, "Label", label, labelSize, Color.white);
+            text.fontStyle = FontStyles.Bold;
+            UIFactory.Place(text.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, size.y * 0.20f), new Vector2(size.x - 12f, labelSize + 10f));
             text.textWrappingMode = TextWrappingModes.NoWrap;
 
             _actionPlacements.Add(new ActionPlacement { Rect = rect, Position = position });
@@ -461,7 +506,7 @@ namespace ZooChaos.UI
 
             // Keep the hint to one line so it never fights with the level banner.
             string hint = string.IsNullOrWhiteSpace(_level.Definition.tutorialHint)
-                ? "Use the stick to move, PRANK near a glowing prop, SNEAK to hide."
+                ? "Drag the left stick, then tap the sparkle button beside a glowing prop."
                 : _level.Definition.tutorialHint;
             _tutorialText = UIFactory.Text(panel.transform, "TutorialText", hint, 26f, UIFactory.Ink);
             _tutorialText.textWrappingMode = TextWrappingModes.NoWrap;

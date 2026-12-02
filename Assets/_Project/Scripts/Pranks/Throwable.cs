@@ -68,11 +68,15 @@ namespace ZooChaos.Pranks
 
         private void OnDestroy()
         {
-            // TimedDestroy may remove the projectile mid-air; still splash if it lasted.
-            if (!_impacted && Time.time - _spawnTime > 0.15f)
+            // TimedDestroy may remove the projectile mid-air; still splash if it
+            // lasted. Skip the splash while the scene is unloading, because
+            // spawning particles from OnDestroy leaves stray objects behind.
+            if (_impacted || !gameObject.scene.isLoaded || Time.time - _spawnTime <= 0.15f)
             {
-                Impact();
+                return;
             }
+
+            Impact();
         }
 
         private void Impact()

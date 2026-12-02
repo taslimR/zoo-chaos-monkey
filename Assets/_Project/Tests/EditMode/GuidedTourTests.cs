@@ -60,5 +60,17 @@ namespace ZooChaos.Tests.EditMode
             StringAssert.Contains("throw", text);
             StringAssert.Contains("chaos meter", text);
         }
+
+        [Test]
+        public void TourCopyIsMobileFirst()
+        {
+            for (int i = 0; i < GuidedTour.Steps.Length; i++)
+            {
+                string body = GuidedTour.Steps[i].Body.ToLowerInvariant();
+                StringAssert.DoesNotContain("desktop", body, $"Step {i} still mentions desktop controls.");
+                StringAssert.DoesNotContain("wasd", body, $"Step {i} still mentions WASD.");
+                StringAssert.DoesNotContain("keyboard", body, $"Step {i} still mentions a keyboard.");
+            }
+        }
     }
 }

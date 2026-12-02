@@ -248,6 +248,22 @@ namespace ZooChaos.UI
             return image;
         }
 
+        /// <summary>Creates a tintable UI icon from a prebuilt alpha sprite.</summary>
+        public static Image IconImage(Transform parent, string name, Sprite sprite, Color color, float size)
+        {
+            RectTransform rect = CreateRect(parent, name);
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.color = color;
+            image.type = Image.Type.Simple;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(size, size);
+            return image;
+        }
+
         /// <summary>Adds a soft drop shadow behind a card image.</summary>
         public static Image CardPanel(Transform parent, string name, Color color)
         {

@@ -96,7 +96,7 @@ final and matches the 30/80/4000-character limits.
 
 Upload the screenshots in this order:
 
-1. `01_main_menu.png` — title, daily challenge, and level select
+1. `01_main_menu.png` — title, daily challenge, and main menu
 2. `02_entrance_plaza.png` — Entrance Plaza
 3. `03_carnival_gate.png` — Carnival Gate
 4. `04_goat_canyon.png` — Goat Canyon
