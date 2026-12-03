@@ -87,6 +87,18 @@ namespace ZooChaos.Tests.EditMode
         }
 
         [Test]
+        public void ProgressMovesGraduallyBeforeCompletion()
+        {
+            ObjectiveTracker tracker = CreateTracker();
+            Assert.AreEqual(0f, tracker.Progress01, 0.0001f);
+
+            tracker.RegisterPrank(PrankType.SignSwap, 50);
+            float partial = tracker.Progress01;
+            Assert.Greater(partial, 0f);
+            Assert.Less(partial, 1f);
+        }
+
+        [Test]
         public void ProgressReachesOneWhenComplete()
         {
             ObjectiveTracker tracker = CreateTracker();

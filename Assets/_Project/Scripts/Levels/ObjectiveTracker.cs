@@ -43,11 +43,14 @@ namespace ZooChaos.Levels
         {
             get
             {
-                int steps = 3 + (RequireFocus ? 1 : 0) + (CollectTarget > 0 ? 1 : 0);
+                int steps = 2 + (RequireFocus ? 1 : 0) + (CollectTarget > 0 ? 1 : 0);
                 float done = 0f;
                 done += Mathf.Clamp01(Pranks / (float)Mathf.Max(1, TargetPranks));
                 done += Mathf.Clamp01(Chaos / (float)Mathf.Max(1, RequiredChaos));
-                done += CollectTarget > 0 ? Mathf.Clamp01(Collected / (float)CollectTarget) : 1f;
+                if (CollectTarget > 0)
+                {
+                    done += Mathf.Clamp01(Collected / (float)CollectTarget);
+                }
                 if (RequireFocus)
                 {
                     done += Mathf.Clamp01(FocusPranks / (float)Mathf.Max(1, FocusTarget));

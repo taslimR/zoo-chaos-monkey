@@ -10,7 +10,13 @@ namespace ZooChaos.Tests.EditMode
     /// </summary>
     public sealed class UIIconsTests
     {
-        private static readonly Sprite[] Icons =
+        /// <summary>
+        /// Read through the cached properties on every test run. A previous
+        /// PlayMode session can destroy the generated sprites while the static
+        /// field references survive, so snapshotting the array would keep dead
+        /// objects around; the properties rebuild them on demand.
+        /// </summary>
+        private static Sprite[] CurrentIcons => new[]
         {
             UIIcons.Target,
             UIIcons.Clock,
@@ -29,7 +35,7 @@ namespace ZooChaos.Tests.EditMode
         [Test]
         public void EveryIconHasVisibleAndTransparentPixels()
         {
-            foreach (Sprite sprite in Icons)
+            foreach (Sprite sprite in CurrentIcons)
             {
                 Assert.IsNotNull(sprite, "An icon sprite was not generated.");
                 Texture2D texture = sprite.texture;

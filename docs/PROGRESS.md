@@ -22,7 +22,7 @@ Console-side upload and review.
 
 ## What exists
 
-- 76 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+- 77 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
   Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
 - A cached procedural mesh kit (`Levels/ShapeKit.cs`) supplies rounded boxes,
   lathes, limbs, spheres, foliage blobs, cones, and discs to the whole art pass.
@@ -230,6 +230,33 @@ audio assets.
 - The level-1 tutorial hint and default level hint now reference the sparkle
   button, not a keyboard key.
 - All eight store screenshots were re-captured at 1280×720 with the new HUD.
+
+## Contextual HUD feedback and help access
+
+- The mission card gained a thin `ObjectiveTracker.Progress01` bar. It starts at
+  zero, fills as pranks and chaos accumulate, and switches to gold when the
+  objective completes. `Progress01` now divides only by the requirements a level
+  actually has, so levels without a collectible no longer start at one third.
+- The timer turns red and pulses under 30 seconds (the pulse respects reduce
+  motion), hearts punch when one is lost, and the existing heart fade marks the
+  empty slots.
+- PRANK now samples the nearest ready prop at 10 Hz and pulses a soft glow when
+  one is in reach. THROW reads `MonkeyController.ThrowReady01` and shows a thin
+  recharge bar plus a dimmed icon while cooling down. SNEAK tints its icon and
+  label while held, and every accepted action press requests a light haptic.
+- `HowToPlayView` is the single shared guide builder for the menu, the pause
+  card, and the new HUD `?` button. The `?` button pauses the run, opens the
+  guide, and resumes on close; the pause card's HOW TO PLAY returns to the pause
+  card instead.
+- Settings has a **REPLAY TUTORIAL** row that calls
+  `GuidedTour.RequestReplay`, saves immediately, and lets the tour appear on the
+  next level.
+- New coverage: `HudFeedbackPlayModeTests` checks the progress bar, urgent timer,
+  PRANK glow on/off, THROW recharge, and help open/close flow. EditMode tests
+  cover partial progress and the replay flag. Final verification: **184/184
+  EditMode** and **26/26 PlayMode**.
+- Store screenshots 02–08 were re-captured with the final HUD at 1280×720; the
+  menu screenshot is unchanged.
 
 ## Permanent upgrade shop
 
@@ -452,8 +479,8 @@ audio assets.
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **178/178 passed** (added `ReleaseReadinessTests` for store identity and icon slots) |
-| PlayMode tests | **21/21 passed** (added `WorldVarietyPlayModeTests` for two different entrance worlds) |
+| EditMode tests | **184/184 passed** (added replay-tutorial, partial-progress, and icon-cache coverage) |
+| PlayMode tests | **26/26 passed** (added `HudFeedbackPlayModeTests` for progress, timer, PRANK glow, THROW recharge, and help) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | Fountain plaza, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: `Level_02_Entrance` | Carousel, carnival tents, ring path, and dusk palette build without errors |

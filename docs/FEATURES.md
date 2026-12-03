@@ -16,6 +16,7 @@ combos, and avoids keepers. Everything runs offline with placeholder art/audio.
 | Throw | R / right trigger | Ball icon |
 | Interact / hide | E / west button | Context prompt near props |
 | Pause | Esc / start | Pause icon (top right) |
+| Help | — | `?` icon (top right) |
 
 ## Core and services
 
@@ -294,15 +295,24 @@ Levels 6 and 12 are elite finales with exactly one **Head Keeper**.
   so the former stub buttons were removed rather than shipped as fake offers.
 - Level select grid with lock/stars; shop with SKINS / UPGRADES tabs, skin cards,
   and permanent upgrade cards; settings with audio, haptics, sensitivity,
-  handedness, quality, and reset.
+  handedness, quality, reduce motion, replay tutorial, and reset.
 - HUD: mission card, chaos meter, timer, lives, coin counter, combo badge, prank
   toast, contextual prompt (hidden when no target), pause/win/lose panels with a
   daily result line when applicable, and safe-area-aware touch buttons.
 - The mission card stacks the objective, progress, timer, and hearts vertically,
   each with a tinted procedural icon (target, check, clock, heart). Long
-  objectives auto-size instead of being clipped.
+  objectives auto-size instead of being clipped. A thin progress bar tracks
+  `ObjectiveTracker.Progress01`, the timer turns red and pulses under 30 seconds,
+  a lost heart punches, and the completed objective switches to the gold state.
 - Action buttons pair a large procedural icon with a compact label: sparkle for
-  PRANK, up-arrow for JUMP, ball for THROW, and a slashed eye for SNEAK.
+  PRANK, up-arrow for JUMP, ball for THROW, and a slashed eye for SNEAK. PRANK
+  glows when a ready prop is in reach, THROW shows a recharge bar and dims while
+  cooling down, and SNEAK tints while held. Accepted action presses give a light
+  haptic pulse when the profile and platform allow it.
+- A `?` button beside pause opens the same HOW TO PLAY guide used by the menu,
+  pausing the run and resuming on close. The pause card also links to that guide,
+  and Settings → REPLAY TUTORIAL clears the completion flag so the first-run tour
+  returns on the next level.
 - HOW TO PLAY is a two-column icon-chip guide written for touch only, and the
   first-run tour uses the same mobile-first wording. Desktop key hints are gone.
 - All HUD icons come from `UIIcons`, which generates cached white alpha-mask

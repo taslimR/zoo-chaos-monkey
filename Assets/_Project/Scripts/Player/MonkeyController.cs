@@ -54,6 +54,21 @@ namespace ZooChaos.Player
 
         public bool IsStunned => _stunTimer > 0f;
 
+        /// <summary>0 just after a throw, 1 when the throw button is ready again.</summary>
+        public float ThrowReady01
+        {
+            get
+            {
+                float total = _config != null ? _config.throwCooldown : 0f;
+                if (total <= 0.01f)
+                {
+                    return 1f;
+                }
+
+                return Mathf.Clamp01(1f - _throwCooldown / total);
+            }
+        }
+
         public float Visibility => _hidden ? 0f : (_crouching ? 0.5f * _sneakVisibilityMultiplier : 1f);
 
         public Vector3 Position => transform.position;

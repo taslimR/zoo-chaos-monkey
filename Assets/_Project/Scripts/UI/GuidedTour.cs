@@ -61,6 +61,15 @@ namespace ZooChaos.UI
             return save != null && !save.tutorialComplete;
         }
 
+        /// <summary>Clears the completion flag so the next level opens the tour.</summary>
+        public static void RequestReplay(SaveData save)
+        {
+            if (save != null)
+            {
+                save.tutorialComplete = false;
+            }
+        }
+
         public event Action Finished;
 
         public int StepIndex { get; private set; }

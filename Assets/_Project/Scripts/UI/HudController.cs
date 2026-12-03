@@ -49,14 +49,27 @@ namespace ZooChaos.UI
         private Image _comboBackground;
         private Image[] _hearts;
         private Image[] _winStars;
+        private Image _progressIcon;
+        private Image _objectiveFill;
         private CanvasGroup _bannerGroup;
         private GameObject _pausePanel;
         private GameObject _winPanel;
         private GameObject _losePanel;
+        private GameObject _helpPanel;
         private GameObject _tutorialPanel;
         private GameObject _eliteWarning;
         private RectTransform _eliteWarningRect;
         private GuidedTour _tour;
+        private ActionButtonView _prankButton;
+        private ActionButtonView _throwButton;
+        private ActionButtonView _crouchButton;
+        private bool _helpFromPause;
+        private float _prankScanTimer;
+        private bool _prankReady;
+        private float _heartPunch;
+        private int _heartPunchIndex = -1;
+        private int _lastLives = -1;
+        private bool _objectiveComplete;
 
         private RectTransform _joystickArea;
         private RectTransform _hiddenRect;
@@ -80,6 +93,18 @@ namespace ZooChaos.UI
         {
             public RectTransform Rect;
             public Vector2 Position;
+        }
+
+        /// <summary>Runtime parts of one touch action so the HUD can animate it.</summary>
+        private sealed class ActionButtonView
+        {
+            public RectTransform Rect;
+            public TouchButton Touch;
+            public Image Icon;
+            public TextMeshProUGUI Label;
+            public Image Glow;
+            public GameObject CooldownBar;
+            public Image CooldownFill;
         }
 
         /// <summary>
@@ -188,6 +213,7 @@ namespace ZooChaos.UI
             BuildTutorial();
             BuildBanner();
             BuildPausePanel();
+            BuildHelpPanel();
             BuildWinPanel();
             BuildLosePanel();
 
@@ -262,10 +288,10 @@ namespace ZooChaos.UI
             UIFactory.Place(_objectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(66f, -46f), new Vector2(386f, 64f));
 
-            Image progressIcon = UIFactory.IconImage(objectiveCard.transform, "ProgressIcon",
+            _progressIcon = UIFactory.IconImage(objectiveCard.transform, "ProgressIcon",
                 UIIcons.Check, UIFactory.Green, 28f);
-            UIFactory.Place(progressIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(29f, -115f), new Vector2(28f, 28f));
+            UIFactory.Place(_progressIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(29f, -111f), new Vector2(28f, 28f));
 
             _progressText = UIFactory.Text(objectiveCard.transform, "Progress", string.Empty,
                 21f, UIFactory.Muted, TextAlignmentOptions.Left);
@@ -274,18 +300,34 @@ namespace ZooChaos.UI
             _progressText.fontSizeMin = 15f;
             _progressText.fontSizeMax = 21f;
             UIFactory.Place(_progressText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(66f, -113f), new Vector2(386f, 30f));
+                new Vector2(66f, -109f), new Vector2(386f, 28f));
+
+            Image progressTrack = UIFactory.Panel(objectiveCard.transform, "ObjectiveBar",
+                new Color(0.25f, 0.2f, 0.14f, 0.2f));
+            UIFactory.Place(progressTrack.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(66f, -140f), new Vector2(386f, 9f));
+            _objectiveFill = UIFactory.Panel(progressTrack.transform, "Fill", UIFactory.Green);
+            RectTransform fillRect = _objectiveFill.rectTransform;
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = Vector2.zero;
+            fillRect.offsetMax = Vector2.zero;
+            _objectiveFill.sprite = UIFactory.Circle;
+            _objectiveFill.type = Image.Type.Filled;
+            _objectiveFill.fillMethod = Image.FillMethod.Horizontal;
+            _objectiveFill.fillOrigin = 0;
+            _objectiveFill.fillAmount = 0f;
 
             Image timerIcon = UIFactory.IconImage(objectiveCard.transform, "TimerIcon",
                 UIIcons.Clock, UIFactory.Blue, 28f);
             UIFactory.Place(timerIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(29f, -151f), new Vector2(28f, 28f));
+                new Vector2(29f, -160f), new Vector2(28f, 28f));
 
             _timerText = UIFactory.Text(objectiveCard.transform, "Timer", "2:30",
                 27f, UIFactory.Ink, TextAlignmentOptions.Left);
             _timerText.fontStyle = FontStyles.Bold;
             UIFactory.Place(_timerText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(66f, -149f), new Vector2(220f, 34f));
+                new Vector2(66f, -158f), new Vector2(220f, 34f));
 
             _hearts = new Image[3];
             for (int i = 0; i < _hearts.Length; i++)
@@ -293,7 +335,7 @@ namespace ZooChaos.UI
                 Image heart = UIFactory.IconImage(objectiveCard.transform, "Heart" + i,
                     UIIcons.Heart, UIFactory.Red, 30f);
                 UIFactory.Place(heart.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(30f + i * 38f, -198f), new Vector2(30f, 30f));
+                    new Vector2(30f + i * 38f, -203f), new Vector2(30f, 30f));
                 _hearts[i] = heart;
             }
 
@@ -330,6 +372,11 @@ namespace ZooChaos.UI
             Image pauseIcon = UIFactory.IconImage(pauseButton.transform, "Icon", UIIcons.Pause,
                 UIFactory.Ink, 34f);
             pauseIcon.rectTransform.anchoredPosition = Vector2.zero;
+
+            Button helpButton = UIFactory.Button(_safe, "HelpButton", "?", UIFactory.Card,
+                UIFactory.Ink, ToggleHelp, 40f);
+            UIFactory.Place(helpButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-110f, -98f), new Vector2(72f, 72f));
 
             _toastText = UIFactory.Text(_safe, "Toast", string.Empty, 34f, Color.white);
             UIFactory.Place(_toastText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
@@ -385,7 +432,7 @@ namespace ZooChaos.UI
             VirtualJoystick joystick = area.gameObject.AddComponent<VirtualJoystick>();
             joystick.Setup(area, handleRect, _canvas, 110f);
 
-            CreateActionButton("PrankButton", "PRANK", UIIcons.Sparkle, UIFactory.Orange,
+            _prankButton = CreateActionButton("PrankButton", "PRANK", UIIcons.Sparkle, UIFactory.Orange,
                 new Vector2(1f, 0f), new Vector2(-320f, 255f),
                 new Vector2(186f, 186f), () => InputReader.Instance?.QueuePrank(), null);
 
@@ -393,11 +440,12 @@ namespace ZooChaos.UI
                 new Vector2(1f, 0f), new Vector2(-120f, 120f),
                 new Vector2(150f, 150f), () => InputReader.Instance?.QueueJump(), null);
 
-            CreateActionButton("ThrowButton", "THROW", UIIcons.Throw, UIFactory.Blue,
+            _throwButton = CreateActionButton("ThrowButton", "THROW", UIIcons.Throw, UIFactory.Blue,
                 new Vector2(1f, 0f), new Vector2(-135f, 388f),
                 new Vector2(128f, 128f), () => InputReader.Instance?.QueueThrow(), null);
+            AttachCooldownBar(_throwButton, 86f, 7f);
 
-            CreateActionButton("CrouchButton", "SNEAK", UIIcons.Sneak, UIFactory.Muted,
+            _crouchButton = CreateActionButton("CrouchButton", "SNEAK", UIIcons.Sneak, UIFactory.Muted,
                 new Vector2(1f, 0f), new Vector2(-492f, 342f),
                 new Vector2(122f, 122f), null, held => InputReader.Instance?.SetVirtualCrouch(held));
 
@@ -411,7 +459,7 @@ namespace ZooChaos.UI
             ApplyTouchLayout();
         }
 
-        private void CreateActionButton(
+        private ActionButtonView CreateActionButton(
             string name,
             string label,
             Sprite icon,
@@ -430,8 +478,26 @@ namespace ZooChaos.UI
             image.type = Image.Type.Sliced;
             image.color = color;
 
+            ActionButtonView view = new ActionButtonView
+            {
+                Rect = rect,
+                Glow = UIFactory.Panel(rect, "ReadyGlow", new Color(1f, 1f, 1f, 0f))
+            };
+            view.Glow.sprite = UIFactory.Rounded;
+            view.Glow.type = Image.Type.Sliced;
+            view.Glow.raycastTarget = false;
+            UIFactory.Place(view.Glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, size + new Vector2(24f, 24f));
+            view.Glow.rectTransform.SetAsFirstSibling();
+            view.Glow.gameObject.SetActive(false);
+
             TouchButton touch = rect.gameObject.AddComponent<TouchButton>();
             touch.Configure(image, color);
+            view.Touch = touch;
+
+            // Every action press is an accepted input; light haptics make the
+            // touch controls feel responsive without adding noise to gameplay.
+            touch.Pressed += () => ZooChaos.Utils.Haptics.Light();
             if (pressed != null)
             {
                 touch.Pressed += pressed;
@@ -446,6 +512,7 @@ namespace ZooChaos.UI
             Image iconImage = UIFactory.IconImage(rect, "Icon", icon, Color.white, iconSize);
             UIFactory.Place(iconImage.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
                 new Vector2(0f, -size.y * 0.37f), new Vector2(iconSize, iconSize));
+            view.Icon = iconImage;
 
             float labelSize = size.x > 170f ? 20f : size.x > 140f ? 17f : 15f;
             TextMeshProUGUI text = UIFactory.Text(rect, "Label", label, labelSize, Color.white);
@@ -453,8 +520,49 @@ namespace ZooChaos.UI
             UIFactory.Place(text.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f),
                 new Vector2(0f, size.y * 0.20f), new Vector2(size.x - 12f, labelSize + 10f));
             text.textWrappingMode = TextWrappingModes.NoWrap;
+            view.Label = text;
+
+            if (name == "CrouchButton")
+            {
+                touch.HeldChanged += down =>
+                {
+                    view.Icon.color = down ? UIFactory.Blue : Color.white;
+                    view.Label.color = down ? UIFactory.Blue : Color.white;
+                };
+            }
 
             _actionPlacements.Add(new ActionPlacement { Rect = rect, Position = position });
+            return view;
+        }
+
+        /// <summary>Adds a thin recharge bar at the top edge of an action button.</summary>
+        private static void AttachCooldownBar(ActionButtonView view, float width, float height)
+        {
+            if (view == null)
+            {
+                return;
+            }
+
+            Image track = UIFactory.Panel(view.Rect, "CooldownBar",
+                new Color(0f, 0f, 0f, 0.28f));
+            UIFactory.Place(track.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -7f), new Vector2(width, height));
+
+            Image fill = UIFactory.Panel(track.transform, "Fill", Color.white);
+            RectTransform fillRect = fill.rectTransform;
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = Vector2.zero;
+            fillRect.offsetMax = Vector2.zero;
+            fill.sprite = UIFactory.Circle;
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = 0;
+            fill.fillAmount = 1f;
+
+            view.CooldownBar = track.gameObject;
+            view.CooldownFill = fill;
+            track.gameObject.SetActive(false);
         }
 
         /// <summary>Repositions the stick, action cluster, and hidden label for the profile's handedness.</summary>
@@ -565,23 +673,102 @@ namespace ZooChaos.UI
                 new Vector2(0f, -222f), new Vector2(440f, 82f));
 
             Button sound = UIFactory.Button(card.transform, "Sound", "SOUND: ON", UIFactory.Blue, Color.white,
-                () => ToggleSetting(true));
+                () => ToggleSetting(true), 26f);
             UIFactory.Place(sound.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -318f), new Vector2(440f, 70f));
+                new Vector2(-115f, -318f), new Vector2(210f, 70f));
             _soundLabel = sound.GetComponentInChildren<TextMeshProUGUI>();
 
             Button music = UIFactory.Button(card.transform, "Music", "MUSIC: ON", UIFactory.Blue, Color.white,
-                () => ToggleSetting(false));
+                () => ToggleSetting(false), 26f);
             UIFactory.Place(music.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -398f), new Vector2(440f, 70f));
+                new Vector2(115f, -318f), new Vector2(210f, 70f));
             _musicLabel = music.GetComponentInChildren<TextMeshProUGUI>();
+
+            Button help = UIFactory.Button(card.transform, "PauseHelp", "HOW TO PLAY", UIFactory.Yellow,
+                UIFactory.Ink, () => OpenHelp(true), 28f);
+            UIFactory.Place(help.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -398f), new Vector2(440f, 70f));
 
             Button menu = UIFactory.Button(card.transform, "Menu", "MAIN MENU", UIFactory.Muted, Color.white,
                 () => GameManager.Instance?.LoadMainMenu());
             UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -494f), new Vector2(440f, 82f));
+                new Vector2(0f, -482f), new Vector2(440f, 78f));
 
             _pausePanel.SetActive(false);
+        }
+
+        private void BuildHelpPanel()
+        {
+            _helpPanel = HowToPlayView.Build(_safe, CloseHelp);
+        }
+
+        private void ToggleHelp()
+        {
+            if (_helpPanel == null || _level == null || _level.IsOver)
+            {
+                return;
+            }
+
+            if (_helpPanel.activeSelf)
+            {
+                CloseHelp();
+                return;
+            }
+
+            OpenHelp(false);
+        }
+
+        private void OpenHelp(bool fromPause)
+        {
+            if (_helpPanel == null || _level == null || _level.IsOver)
+            {
+                return;
+            }
+
+            GameManager manager = GameManager.Instance;
+            if (manager == null)
+            {
+                return;
+            }
+
+            _helpFromPause = fromPause;
+            if (!fromPause && manager.State != GameState.Playing)
+            {
+                return;
+            }
+
+            if (!fromPause)
+            {
+                manager.Pause();
+            }
+
+            if (_pausePanel != null)
+            {
+                _pausePanel.SetActive(false);
+            }
+
+            _helpPanel.SetActive(true);
+        }
+
+        private void CloseHelp()
+        {
+            if (_helpPanel == null)
+            {
+                return;
+            }
+
+            _helpPanel.SetActive(false);
+            if (_helpFromPause)
+            {
+                if (_pausePanel != null)
+                {
+                    _pausePanel.SetActive(true);
+                }
+            }
+            else
+            {
+                GameManager.Instance?.Resume();
+            }
         }
 
         private void BuildWinPanel()
@@ -1114,6 +1301,7 @@ namespace ZooChaos.UI
             }
 
             UpdateHudValues();
+            UpdateActionFeedback(deltaTime);
             UpdateTransient(deltaTime);
             UpdateGoatMarker();
             UpdateEliteWarning();
@@ -1145,7 +1333,19 @@ namespace ZooChaos.UI
             {
                 _lastTimer = timer;
                 _timerText.text = timer;
-                _timerText.color = _level.TimeLeft <= 20f ? UIFactory.Red : UIFactory.Ink;
+            }
+
+            if (_timerText != null)
+            {
+                bool urgent = _level.TimeLeft <= 30f && !_level.IsOver;
+                bool reduceMotion = GameManager.Instance != null &&
+                                    GameManager.Instance.Save != null &&
+                                    GameManager.Instance.Save.reduceMotion;
+                float pulse = urgent && !reduceMotion
+                    ? 0.82f + Mathf.PingPong(Time.unscaledTime * 1.7f, 0.18f)
+                    : 1f;
+                _timerText.color = urgent ? UIFactory.Red : UIFactory.Ink;
+                _timerText.alpha = pulse;
             }
 
             string summary = _level.Objective.Summary();
@@ -1154,6 +1354,21 @@ namespace ZooChaos.UI
                 _lastSummary = summary;
                 _objectiveText.text = _level.Definition.ObjectiveSummary();
                 _progressText.text = summary;
+            }
+
+            if (_objectiveFill != null)
+            {
+                _objectiveFill.fillAmount = Mathf.Clamp01(_level.Objective.Progress01);
+                bool complete = _level.Objective.IsComplete;
+                if (complete != _objectiveComplete)
+                {
+                    _objectiveComplete = complete;
+                    _objectiveFill.color = complete ? UIFactory.Yellow : UIFactory.Green;
+                    if (_progressIcon != null)
+                    {
+                        _progressIcon.color = complete ? UIFactory.Yellow : UIFactory.Green;
+                    }
+                }
             }
 
             int coins = GameManager.Instance != null ? GameManager.Instance.Coins : _level.LevelCoins;
@@ -1165,9 +1380,20 @@ namespace ZooChaos.UI
 
             if (_hearts != null)
             {
+                if (_lastLives >= 0 && _level.Lives < _lastLives)
+                {
+                    _heartPunch = 1f;
+                    _heartPunchIndex = Mathf.Clamp(_level.Lives, 0, _hearts.Length - 1);
+                }
+
+                _lastLives = _level.Lives;
+                _heartPunch = Mathf.Max(0f, _heartPunch - Time.unscaledDeltaTime * 3.2f);
+
                 for (int i = 0; i < _hearts.Length; i++)
                 {
                     _hearts[i].color = i < _level.Lives ? UIFactory.Red : new Color(0.8f, 0.78f, 0.72f, 0.6f);
+                    float punch = i == _heartPunchIndex ? 1f + Mathf.Sin(_heartPunch * Mathf.PI) * 0.45f : 1f;
+                    _hearts[i].rectTransform.localScale = Vector3.one * punch;
                 }
             }
 
@@ -1182,6 +1408,84 @@ namespace ZooChaos.UI
                 if (_tutorialTimer <= 0f)
                 {
                     _tutorialPanel.SetActive(false);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Keeps the touch actions readable: PRANK glows near a ready prop, THROW
+        /// drains and refills a recharge bar, and SNEAK tints while held.
+        /// </summary>
+        private void UpdateActionFeedback(float deltaTime)
+        {
+            MonkeyController player = _level != null ? _level.Player : null;
+            if (player == null)
+            {
+                return;
+            }
+
+            _prankScanTimer -= deltaTime;
+            if (_prankScanTimer <= 0f)
+            {
+                _prankScanTimer = 0.1f;
+                float range = player.Config != null ? player.Config.interactRange : 2.5f;
+                _prankReady = PrankTarget.TryFindNearest(player.Position, range, out _);
+            }
+
+            if (_prankButton != null && _prankButton.Glow != null)
+            {
+                bool show = _prankReady && !_level.IsOver;
+                if (_prankButton.Glow.gameObject.activeSelf != show)
+                {
+                    _prankButton.Glow.gameObject.SetActive(show);
+                }
+
+                if (show)
+                {
+                    bool reduceMotion = GameManager.Instance != null &&
+                                        GameManager.Instance.Save != null &&
+                                        GameManager.Instance.Save.reduceMotion;
+                    float pulse = reduceMotion
+                        ? 0.34f
+                        : 0.26f + Mathf.PingPong(Time.unscaledTime * 0.9f, 0.22f);
+                    _prankButton.Glow.color = new Color(1f, 0.78f, 0.28f, pulse);
+                }
+            }
+
+            if (_throwButton != null)
+            {
+                float ready = player.ThrowReady01;
+                bool cooling = ready < 0.999f;
+                if (_throwButton.CooldownBar != null &&
+                    _throwButton.CooldownBar.activeSelf != cooling)
+                {
+                    _throwButton.CooldownBar.SetActive(cooling);
+                }
+
+                if (_throwButton.CooldownFill != null)
+                {
+                    _throwButton.CooldownFill.fillAmount = ready;
+                }
+
+                if (_throwButton.Icon != null)
+                {
+                    _throwButton.Icon.color = new Color(1f, 1f, 1f, cooling ? 0.55f + ready * 0.45f : 1f);
+                }
+            }
+
+            // Mirror the real crouch/hidden state, not just the pointer hold, so
+            // gamepad or keyboard crouching lights the touch button too.
+            if (_crouchButton != null)
+            {
+                bool crouched = player.Visibility <= 0.5f;
+                if (_crouchButton.Icon != null)
+                {
+                    _crouchButton.Icon.color = crouched ? UIFactory.Blue : Color.white;
+                }
+
+                if (_crouchButton.Label != null)
+                {
+                    _crouchButton.Label.color = crouched ? UIFactory.Blue : Color.white;
                 }
             }
         }

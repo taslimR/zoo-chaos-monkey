@@ -62,6 +62,24 @@ namespace ZooChaos.Tests.EditMode
         }
 
         [Test]
+        public void RequestReplayClearsCompletionSoTheTourReturns()
+        {
+            SaveData save = new SaveData { tutorialComplete = true };
+            Assert.IsFalse(GuidedTour.ShouldShow(save));
+
+            GuidedTour.RequestReplay(save);
+
+            Assert.IsFalse(save.tutorialComplete, "Replay did not clear the completion flag.");
+            Assert.IsTrue(GuidedTour.ShouldShow(save), "The tour will not return after a replay request.");
+        }
+
+        [Test]
+        public void RequestReplayIsSafeWithoutAProfile()
+        {
+            Assert.DoesNotThrow(() => GuidedTour.RequestReplay(null));
+        }
+
+        [Test]
         public void TourCopyIsMobileFirst()
         {
             for (int i = 0; i < GuidedTour.Steps.Length; i++)
