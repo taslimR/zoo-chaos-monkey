@@ -62,7 +62,7 @@ MonoBehaviour:
     - line: '|   targetDevice: 2'
     - line: '|   useOnDemandResources: 0'
     - line: '|   accelerometerFrequency: 60'
-    - line: '|   companyName: Zoo Chaos Studio'
+    - line: '|   companyName: Monkey Prank Studio'
     - line: '|   productName: Monkey Prank in the Zoo'
     - line: '|   defaultCursor: {instanceID: 0}'
     - line: '|   cursorHotspot: {x: 0, y: 0}'
