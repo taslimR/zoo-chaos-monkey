@@ -102,6 +102,14 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
   header reads **`"GOLDEN BANANAS X/12"`**. Each level button and the win
   panel show the explicit star rule line
   **`"2 stars: chaos N - 3 stars: chaos M and never caught"`**.
+- A level is **mastered** when it has all three stars and its Golden Banana. The
+  menu header reads **`"MASTERED X/12"`**, and a mastered level card replaces
+  the number line with **`"{n} · MASTERED"`** in gold. Mastery is derived from
+  existing save arrays, so the profile schema is unchanged.
+- After 30 seconds of play the HUD shows a compact **Golden Banana compass**
+  under the mission card. It points toward the banana with a rotating arrow,
+  shows the rounded distance, switches to **`"RIGHT HERE"`** inside 3 m, and
+  hides immediately on pickup, pause, help, tour, win, or lose.
 - Golden Banana flags live in `bool[] goldenBananas`; migration gives legacy
   profiles a correctly-sized array (the flag arrived in schema 4, and the current
   profile schema is 6).
@@ -242,6 +250,13 @@ Noise Maker, Bucket Drop, Whoopee Cushion, Food Cart Tip, Sprinkler, Balloon Pop
   collection, with an optional timer.
 - Star rules: 2 stars at the level's second threshold; 3 stars at the top
   threshold **only if never caught**. Rewards scale by level.
+- The win card explains every star with plain words (`OK` / `MISSING` style
+  progress), states the exact chaos or catch-free requirement that was missed,
+  and gives an actionable next-star tip. It also shows the Golden Banana result,
+  a run summary (time, best chain, pranks, coins, catches), and **NEW BEST** /
+  **LEVEL MASTERED** chips only when those conditions are true.
+- The lose card carries the same compact run summary between the failure reason
+  and the daily-result line, so a failed attempt still shows what was achieved.
 - Level select gates by `unlockedLevels`; XP/player level use a 500 XP curve.
 - Win/lose/restart/next-level flow through `GameManager`, with analytics events.
 
@@ -299,6 +314,14 @@ Levels 6 and 12 are elite finales with exactly one **Head Keeper**.
 - HUD: mission card, chaos meter, timer, lives, coin counter, combo badge, prank
   toast, contextual prompt (hidden when no target), pause/win/lose panels with a
   daily result line when applicable, and safe-area-aware touch buttons.
+- Up to three **keeper awareness cues** track suspicious or chasing keepers: a
+  tinted suspicion ring above an on-screen keeper, or a red edge arrow when the
+  keeper is off-screen or behind the camera. The pool refreshes at 10 Hz, is
+  capped at three, and hides during pause, help, the guided tour, win/lose, and
+  while the monkey is hidden.
+- The win panel uses the full star breakdown, next-star tip, Golden Banana line,
+  run summary, and NEW BEST / LEVEL MASTERED chips. The lose panel shows the run
+  summary. The Golden Banana compass sits under the mission card after 30 s.
 - The mission card stacks the objective, progress, timer, and hearts vertically,
   each with a tinted procedural icon (target, check, clock, heart). Long
   objectives auto-size instead of being clipped. A thin progress bar tracks

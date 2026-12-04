@@ -50,6 +50,12 @@ namespace ZooChaos.Levels
 
         public LevelDefinition Definition { get; private set; }
 
+        /// <summary>Seconds of active play in this attempt, used by the result cards.</summary>
+        public float ElapsedSeconds { get; private set; }
+
+        /// <summary>The level's hidden Golden Banana, or null after pickup/unload.</summary>
+        public GoldenBanana GoldenBanana => _layout != null ? _layout.GoldenBanana : null;
+
         /// <summary>Plan used by this scene when it is a daily run; invalid otherwise.</summary>
         public DailyChallengePlan DailyPlan { get; private set; }
 
@@ -341,6 +347,7 @@ namespace ZooChaos.Levels
                 return;
             }
 
+            ElapsedSeconds += deltaTime;
             TimeLeft = Mathf.Max(0f, TimeLeft - deltaTime);
             Chaos.Tick(deltaTime);
             Combo.Tick(deltaTime);
@@ -572,7 +579,6 @@ namespace ZooChaos.Levels
             }
 
             IsOver = true;
-            Combo.Reset();
             CancelHitStop();
             AudioManager.Instance?.SetChaosIntensity(0f);
 
@@ -600,6 +606,8 @@ namespace ZooChaos.Levels
                 Hud?.ShowLose(Chaos.Score, ObjectiveProgressText());
             }
 
+            // Reset only after the result cards have read PeakChain for the run summary.
+            Combo.Reset();
             Finished?.Invoke(won);
         }
 

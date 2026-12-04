@@ -46,6 +46,7 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _coinsText;
         private TextMeshProUGUI _starsText;
         private TextMeshProUGUI _bananaText;
+        private TextMeshProUGUI _masteredText;
         private TextMeshProUGUI _playerText;
         private TextMeshProUGUI _toastText;
         private Image _xpFill;
@@ -242,6 +243,11 @@ namespace ZooChaos.UI
                 24f, new Color(0.72f, 0.55f, 0.06f), TextAlignmentOptions.Left);
             UIFactory.Place(_bananaText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(28f, -54f), new Vector2(500f, 30f));
+
+            _masteredText = UIFactory.Text(progressCard.transform, "Mastered", "MASTERED 0/12",
+                22f, new Color(0.55f, 0.42f, 0.05f), TextAlignmentOptions.Left);
+            UIFactory.Place(_masteredText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -88f), new Vector2(500f, 28f));
 
             _playerText = UIFactory.Text(progressCard.transform, "PlayerLevel", "LEVEL 1", 28f, UIFactory.Muted,
                 TextAlignmentOptions.Right);
@@ -773,6 +779,7 @@ namespace ZooChaos.UI
             int levelCount = manager.Config.totalLevels;
             int totalStars = LevelProgress.TotalStars(save.stars);
             int totalGoldenBananas = LevelProgress.TotalGoldenBananas(save.goldenBananas, levelCount);
+            int totalMastered = LevelProgress.TotalMastered(save.stars, save.goldenBananas, levelCount);
 
             if (_coinsText != null)
             {
@@ -787,6 +794,11 @@ namespace ZooChaos.UI
             if (_bananaText != null)
             {
                 _bananaText.text = $"GOLDEN BANANAS {totalGoldenBananas}/{levelCount}";
+            }
+
+            if (_masteredText != null)
+            {
+                _masteredText.text = $"MASTERED {totalMastered}/{levelCount}";
             }
 
             if (_playerText != null)
@@ -827,11 +839,36 @@ namespace ZooChaos.UI
                 string world = definition != null
                     ? WorldCatalog.Get(definition.ResolvedWorld).ShortName
                     : "MISSING";
-                _levelLabels[i].text = !available
-                    ? $"{i + 1}\nMISSING"
-                    : (unlocked ? $"{i + 1}\n{world}" : $"{i + 1}\nLOCKED");
 
                 int stars = save.stars != null && i < save.stars.Length ? save.stars[i] : 0;
+                bool collected = save.goldenBananas != null && i < save.goldenBananas.Length && save.goldenBananas[i];
+                bool mastered = unlocked && LevelProgress.IsMastered(stars, collected);
+
+                TextMeshProUGUI label = _levelLabels[i];
+                label.fontSize = mastered ? 23f : 28f;
+                label.rectTransform.anchoredPosition = new Vector2(mastered ? -10f : 0f, -4f);
+
+                if (!available)
+                {
+                    label.text = $"{i + 1}\nMISSING";
+                    label.color = UIFactory.Ink;
+                }
+                else if (!unlocked)
+                {
+                    label.text = $"{i + 1}\nLOCKED";
+                    label.color = UIFactory.Ink;
+                }
+                else if (mastered)
+                {
+                    label.text = $"{i + 1} · MASTERED\n{world}";
+                    label.color = new Color(0.55f, 0.42f, 0.05f);
+                }
+                else
+                {
+                    label.text = $"{i + 1}\n{world}";
+                    label.color = UIFactory.Ink;
+                }
+
                 for (int s = 0; s < _levelStars[i].Length; s++)
                 {
                     _levelStars[i][s].color = s < stars
@@ -839,7 +876,6 @@ namespace ZooChaos.UI
                         : new Color(0.82f, 0.8f, 0.76f, 0.9f);
                 }
 
-                bool collected = save.goldenBananas != null && i < save.goldenBananas.Length && save.goldenBananas[i];
                 Image banana = _levelBananas[i];
                 if (banana != null)
                 {
@@ -868,6 +904,17 @@ namespace ZooChaos.UI
 
         /// <summary>Header text such as "GOLDEN BANANAS 3/12"; null before the UI is built.</summary>
         public string GoldenBananaTotalText => _bananaText != null ? _bananaText.text : null;
+
+        /// <summary>Header text such as "MASTERED 2/12"; null before the UI is built.</summary>
+        public string MasteredTotalText => _masteredText != null ? _masteredText.text : null;
+
+        /// <summary>Level-card label; empty when the index is out of range.</summary>
+        public string LevelLabelText(int levelIndex)
+        {
+            return levelIndex >= 0 && levelIndex < _levelLabels.Count && _levelLabels[levelIndex] != null
+                ? _levelLabels[levelIndex].text
+                : string.Empty;
+        }
 
         /// <summary>Star-rule line under a level button; empty when the level is missing.</summary>
         public string StarRuleTextForLevel(int levelIndex)

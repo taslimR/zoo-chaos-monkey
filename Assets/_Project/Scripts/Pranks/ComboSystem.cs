@@ -6,6 +6,7 @@ namespace ZooChaos.Pranks
     public sealed class ComboSystem
     {
         public int Chain { get; private set; }
+        public int PeakChain { get; private set; }
         public float Remaining { get; private set; }
         public float Window { get; set; } = 4f;
         public float Step { get; set; } = 0.25f;
@@ -18,6 +19,7 @@ namespace ZooChaos.Pranks
         public float Register()
         {
             Chain = Remaining > 0f ? Chain + 1 : 1;
+            PeakChain = Mathf.Max(PeakChain, Chain);
             Remaining = Window;
             return Multiplier;
         }
@@ -40,6 +42,7 @@ namespace ZooChaos.Pranks
         public void Reset()
         {
             Chain = 0;
+            PeakChain = 0;
             Remaining = 0f;
         }
     }

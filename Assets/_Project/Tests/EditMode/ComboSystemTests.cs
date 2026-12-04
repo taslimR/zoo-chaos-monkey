@@ -64,7 +64,27 @@ namespace ZooChaos.Tests.EditMode
             combo.Register();
             combo.Reset();
             Assert.AreEqual(0, combo.Chain);
+            Assert.AreEqual(0, combo.PeakChain);
             Assert.AreEqual(0f, combo.Remaining);
+        }
+
+        [Test]
+        public void PeakChainRemembersTheLongestChain()
+        {
+            ComboSystem combo = new ComboSystem { Window = 2f };
+            combo.Register();
+            combo.Register();
+            combo.Register();
+            Assert.AreEqual(3, combo.PeakChain);
+
+            combo.Tick(3f);
+            Assert.AreEqual(0, combo.Chain);
+            Assert.AreEqual(3, combo.PeakChain, "Expiry must not erase the run's best chain.");
+
+            combo.Register();
+            Assert.AreEqual(3, combo.PeakChain);
+            combo.Reset();
+            Assert.AreEqual(0, combo.PeakChain);
         }
     }
 }

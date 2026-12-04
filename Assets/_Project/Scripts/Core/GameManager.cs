@@ -29,6 +29,10 @@ namespace ZooChaos.Core
         public int CurrentLevelStars { get; private set; }
         public int CurrentLevelChaos { get; private set; }
 
+        /// <summary>Runtime-only result flags consumed by the win card.</summary>
+        public bool LastRunNewBest { get; private set; }
+        public bool LastRunMastered { get; private set; }
+
         /// <summary>True while the active level is today's offline daily run.</summary>
         public bool IsDailyRun { get; private set; }
 
@@ -224,8 +228,13 @@ namespace ZooChaos.Core
             CurrentLevelChaos = Mathf.Max(0, chaos);
 
             int index = CurrentLevelIndex;
+            LastRunNewBest = CurrentLevelChaos > Save.bestChaos[index];
             Save.stars[index] = Mathf.Max(Save.stars[index], stars);
             Save.bestChaos[index] = Mathf.Max(Save.bestChaos[index], CurrentLevelChaos);
+            LastRunMastered = stars >= 3 &&
+                              Save.goldenBananas != null &&
+                              index < Save.goldenBananas.Length &&
+                              Save.goldenBananas[index];
             Save.unlockedLevels = Mathf.Clamp(
                 Mathf.Max(Save.unlockedLevels, index + 2),
                 1,
@@ -410,6 +419,8 @@ namespace ZooChaos.Core
 
             CurrentLevelStars = 0;
             CurrentLevelChaos = 0;
+            LastRunNewBest = false;
+            LastRunMastered = false;
         }
 
         /// <summary>Records a successful prank for lifetime stats and analytics.</summary>

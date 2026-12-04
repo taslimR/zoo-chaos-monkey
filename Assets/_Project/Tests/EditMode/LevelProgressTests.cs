@@ -76,5 +76,88 @@ namespace ZooChaos.Tests.EditMode
                 "2 stars: chaos 140 - 3 stars: chaos 190 and never caught",
                 LevelProgress.StarRuleText(140, 190));
         }
+
+        [Test]
+        public void BreakdownBelowTwoStarsExplainsTheGap()
+        {
+            LevelProgress.StarBreakdown breakdown =
+                LevelProgress.BuildStarBreakdown(120, 140, 190, false);
+
+            Assert.IsTrue(breakdown.Star1);
+            Assert.IsFalse(breakdown.Star2);
+            Assert.IsFalse(breakdown.Star3);
+            StringAssert.Contains("(120/140)", breakdown.SecondLine);
+            StringAssert.Contains("(120/190)", breakdown.ThirdLine);
+            Assert.AreEqual("Next: +20 chaos for 2 stars.", breakdown.NextTip);
+        }
+
+        [Test]
+        public void BreakdownAtTwoStarsWithCatchExplainsTheFlawlessGate()
+        {
+            LevelProgress.StarBreakdown breakdown =
+                LevelProgress.BuildStarBreakdown(170, 140, 190, true);
+
+            Assert.IsTrue(breakdown.Star2);
+            Assert.IsFalse(breakdown.Star3);
+            StringAssert.Contains("needs 0 catches", breakdown.ThirdLine);
+            Assert.AreEqual("Next: 3 stars needs a catch-free run.", breakdown.NextTip);
+        }
+
+        [Test]
+        public void BreakdownAtThreeStarsIsPerfect()
+        {
+            LevelProgress.StarBreakdown breakdown =
+                LevelProgress.BuildStarBreakdown(220, 140, 190, false);
+
+            Assert.IsTrue(breakdown.Star1);
+            Assert.IsTrue(breakdown.Star2);
+            Assert.IsTrue(breakdown.Star3);
+            StringAssert.Contains("OK", breakdown.SecondLine);
+            StringAssert.Contains("no catch", breakdown.ThirdLine);
+            Assert.AreEqual("Perfect star run.", breakdown.NextTip);
+        }
+
+        [Test]
+        public void MasteryRequiresThreeStarsAndTheBanana()
+        {
+            Assert.IsTrue(LevelProgress.IsMastered(3, true));
+            Assert.IsFalse(LevelProgress.IsMastered(3, false));
+            Assert.IsFalse(LevelProgress.IsMastered(2, true));
+            Assert.IsTrue(LevelProgress.IsMastered(9, true));
+        }
+
+        [Test]
+        public void TotalMasteredIsNullSafeAndHonoursTheLevelCount()
+        {
+            int[] stars = { 3, 3, 2, 3, 3 };
+            bool[] bananas = { true, false, true, true, true };
+
+            Assert.AreEqual(3, LevelProgress.TotalMastered(stars, bananas));
+            Assert.AreEqual(1, LevelProgress.TotalMastered(stars, bananas, 3));
+            Assert.AreEqual(0, LevelProgress.TotalMastered(null, bananas));
+            Assert.AreEqual(0, LevelProgress.TotalMastered(stars, null));
+            Assert.AreEqual(2, LevelProgress.TotalMastered(new[] { 3, 3 }, new[] { true, true }));
+        }
+
+        [Test]
+        public void RunTimeFormatsMinutesAndSeconds()
+        {
+            Assert.AreEqual("0:00", LevelProgress.FormatRunTime(-4f));
+            Assert.AreEqual("0:09", LevelProgress.FormatRunTime(9.9f));
+            Assert.AreEqual("1:24", LevelProgress.FormatRunTime(84f));
+            Assert.AreEqual("60:00", LevelProgress.FormatRunTime(3600f));
+        }
+
+        [Test]
+        public void RunSummaryNamesEveryRunStat()
+        {
+            string summary = LevelProgress.FormatRunSummary(84f, 4, 9, 14, 1);
+
+            StringAssert.Contains("TIME 1:24", summary);
+            StringAssert.Contains("BEST CHAIN x4", summary);
+            StringAssert.Contains("PRANKS 9", summary);
+            StringAssert.Contains("COINS 14", summary);
+            StringAssert.Contains("CAUGHT 1", summary);
+        }
     }
 }

@@ -22,6 +22,9 @@ namespace ZooChaos.Levels
         /// <summary>Level select index this banana belongs to. Set by the builder.</summary>
         public int LevelIndex { get; private set; } = -1;
 
+        /// <summary>True once this pickup has been taken; the object is then destroyed.</summary>
+        public bool Collected => _collected;
+
         /// <summary>Live bananas in the current scene.</summary>
         public static IReadOnlyList<GoldenBanana> Active => Registry;
 

@@ -184,6 +184,67 @@ namespace ZooChaos.Tests.PlayMode
                 "Closing help did not resume the run.");
         }
 
+        [UnityTest]
+        public IEnumerator SuspiciousKeeperShowsAThreatCue()
+        {
+            NpcController keeper = null;
+            for (int i = 0; i < NpcController.Active.Count; i++)
+            {
+                NpcController npc = NpcController.Active[i];
+                if (npc != null && npc.IsKeeper && npc.Brain != null)
+                {
+                    keeper = npc;
+                    break;
+                }
+            }
+
+            Assert.IsNotNull(keeper, "The level spawned no keeper to threaten the player.");
+
+            GameObject cue = FindInactiveObject("ThreatIndicator0");
+            Assert.IsNotNull(cue, "The HUD did not build a keeper threat cue.");
+            Assert.IsFalse(cue.activeSelf, "A threat cue was visible before any keeper noticed the player.");
+
+            keeper.Brain.HearNoise();
+            yield return new WaitForSeconds(0.3f);
+
+            Assert.IsTrue(cue.activeSelf,
+                "A suspicious keeper did not raise an on-screen or edge threat cue.");
+        }
+
+        [UnityTest]
+        public IEnumerator GoldenBananaCompassAppearsAfterThirtySeconds()
+        {
+            LevelController level = LevelController.Instance;
+            Assert.IsNotNull(level.GoldenBanana, "The level has no Golden Banana to point at.");
+
+            GameObject hint = FindInactiveObject("BananaHint");
+            Assert.IsNotNull(hint, "The HUD did not build the Golden Banana compass.");
+            Assert.IsFalse(hint.activeSelf, "The compass appeared before the 30 second hint window.");
+
+            PropertyInfo elapsed = typeof(LevelController).GetProperty("ElapsedSeconds");
+            Assert.IsNotNull(elapsed, "LevelController.ElapsedSeconds is missing.");
+            elapsed.SetValue(level, 31f);
+            yield return new WaitForSeconds(0.3f);
+
+            Assert.IsTrue(hint.activeSelf,
+                "The Golden Banana compass did not appear after 30 seconds of play.");
+        }
+
+        private static GameObject FindInactiveObject(string name)
+        {
+            RectTransform[] rects = Resources.FindObjectsOfTypeAll<RectTransform>();
+            for (int i = 0; i < rects.Length; i++)
+            {
+                RectTransform rect = rects[i];
+                if (rect != null && rect.name == name && rect.gameObject.scene.IsValid())
+                {
+                    return rect.gameObject;
+                }
+            }
+
+            return null;
+        }
+
         private static Image ObjectiveFill()
         {
             GameObject track = GameObject.Find("ObjectiveBar");

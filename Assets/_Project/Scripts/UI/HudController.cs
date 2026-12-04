@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using ZooChaos.AI;
 using ZooChaos.Audio;
 using ZooChaos.Core;
 using ZooChaos.Levels;
@@ -38,11 +39,23 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _winScoreText;
         private TextMeshProUGUI _winCoinsText;
         private TextMeshProUGUI _winRulesText;
+        private TextMeshProUGUI _winBreakdownText;
+        private TextMeshProUGUI _winBananaText;
+        private TextMeshProUGUI _winSummaryText;
+        private TextMeshProUGUI _winBestBadge;
+        private TextMeshProUGUI _winMasteredBadge;
         private TextMeshProUGUI _winDailyText;
         private TextMeshProUGUI _loseText;
+        private TextMeshProUGUI _loseSummaryText;
         private TextMeshProUGUI _loseDailyText;
         private TextMeshProUGUI _soundLabel;
         private TextMeshProUGUI _musicLabel;
+        private GameObject _bananaHint;
+        private TextMeshProUGUI _bananaHintText;
+        private Image _bananaHintArrow;
+        private float _bananaHintTimer;
+        private float _threatTimer;
+        private ThreatIndicatorView[] _threatIndicators;
 
         private Image _chaosFill;
         private Image _promptPill;
@@ -105,6 +118,16 @@ namespace ZooChaos.UI
             public Image Glow;
             public GameObject CooldownBar;
             public Image CooldownFill;
+        }
+
+        /// <summary>One pooled keeper cue: an on-screen ring or an edge arrow.</summary>
+        private sealed class ThreatIndicatorView
+        {
+            public GameObject Root;
+            public RectTransform Rect;
+            public Image Ring;
+            public TextMeshProUGUI Mark;
+            public Image Arrow;
         }
 
         /// <summary>
@@ -208,6 +231,8 @@ namespace ZooChaos.UI
             _safe.gameObject.AddComponent<SafeAreaFitter>();
 
             BuildTopBar();
+            BuildBananaCompass();
+            BuildThreatIndicators();
             BuildTouchControls();
             BuildPrompt();
             BuildTutorial();
@@ -402,6 +427,74 @@ namespace ZooChaos.UI
             _comboText.rectTransform.offsetMin = Vector2.zero;
             _comboText.rectTransform.offsetMax = Vector2.zero;
             _comboBackground.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Compact Golden Banana hint that appears after the player has explored
+        /// for 30 seconds. It is a compass, not a marker, so the hunt still matters.
+        /// </summary>
+        private void BuildBananaCompass()
+        {
+            Image panel = UIFactory.Panel(_safe, "BananaHint", UIFactory.Card);
+            UIFactory.Place(panel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -284f), new Vector2(330f, 56f));
+
+            Image icon = UIFactory.IconImage(panel.transform, "BananaIcon", UIIcons.Banana,
+                new Color(0.95f, 0.72f, 0.1f), 32f);
+            UIFactory.Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(14f, 0f), new Vector2(32f, 32f));
+
+            _bananaHintText = UIFactory.Text(panel.transform, "Label", "GOLDEN BANANA · 24m",
+                21f, UIFactory.Ink, TextAlignmentOptions.Left);
+            _bananaHintText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_bananaHintText.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(52f, 0f), new Vector2(220f, 32f));
+
+            _bananaHintArrow = UIFactory.IconImage(panel.transform, "Arrow", UIIcons.Arrow,
+                UIFactory.Orange, 26f);
+            UIFactory.Place(_bananaHintArrow.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-12f, 0f), new Vector2(26f, 26f));
+
+            _bananaHint = panel.gameObject;
+            _bananaHint.SetActive(false);
+        }
+
+        /// <summary>Builds the three reusable keeper awareness cues.</summary>
+        private void BuildThreatIndicators()
+        {
+            _threatIndicators = new ThreatIndicatorView[3];
+            for (int i = 0; i < _threatIndicators.Length; i++)
+            {
+                RectTransform root = UIFactory.CreateRect(_safe, "ThreatIndicator" + i);
+                root.anchorMin = new Vector2(0.5f, 0.5f);
+                root.anchorMax = new Vector2(0.5f, 0.5f);
+                root.pivot = new Vector2(0.5f, 0.5f);
+                root.sizeDelta = new Vector2(64f, 64f);
+
+                Image ring = UIFactory.IconImage(root, "Ring", UIIcons.Ring, UIFactory.Yellow, 54f);
+                ring.type = Image.Type.Filled;
+                ring.fillMethod = Image.FillMethod.Radial360;
+                ring.fillOrigin = (int)Image.Origin360.Top;
+                ring.fillAmount = 0.5f;
+
+                TextMeshProUGUI mark = UIFactory.Text(root, "Mark", "!", 30f, UIFactory.Red);
+                mark.fontStyle = FontStyles.Bold;
+                mark.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.75f);
+
+                Image arrow = UIFactory.IconImage(root, "Arrow", UIIcons.Arrow, UIFactory.Red, 32f);
+                arrow.rectTransform.anchoredPosition = Vector2.zero;
+                arrow.gameObject.SetActive(false);
+
+                root.gameObject.SetActive(false);
+                _threatIndicators[i] = new ThreatIndicatorView
+                {
+                    Root = root.gameObject,
+                    Rect = root,
+                    Ring = ring,
+                    Mark = mark,
+                    Arrow = arrow
+                };
+            }
         }
 
         private void BuildTouchControls()
@@ -782,54 +875,82 @@ namespace ZooChaos.UI
 
             Image card = UIFactory.Panel(backdrop.transform, "WinCard", UIFactory.Card);
             UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(820f, 700f));
+                Vector2.zero, new Vector2(820f, 820f));
 
-            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "LEVEL CLEAR!", 60f, UIFactory.Ink);
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "LEVEL CLEAR!", 58f, UIFactory.Ink);
             UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -28f), new Vector2(700f, 76f));
+                new Vector2(0f, -24f), new Vector2(700f, 72f));
 
             _winStars = new Image[3];
             for (int i = 0; i < _winStars.Length; i++)
             {
-                Image star = UIFactory.Diamond(card.transform, "WinStar" + i, new Color(0.8f, 0.78f, 0.72f), 64f);
+                Image star = UIFactory.Diamond(card.transform, "WinStar" + i, new Color(0.8f, 0.78f, 0.72f), 58f);
                 UIFactory.Place(star.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2((i - 1) * 96f, -148f), new Vector2(64f, 64f));
+                    new Vector2((i - 1) * 90f, -132f), new Vector2(58f, 58f));
                 _winStars[i] = star;
             }
 
-            _winScoreText = UIFactory.Text(card.transform, "Score", "Chaos 0", 36f, UIFactory.Ink);
+            _winScoreText = UIFactory.Text(card.transform, "Score", "Chaos 0", 34f, UIFactory.Ink);
             UIFactory.Place(_winScoreText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -232f), new Vector2(600f, 46f));
+                new Vector2(0f, -208f), new Vector2(620f, 42f));
 
-            _winCoinsText = UIFactory.Text(card.transform, "Coins", "+0 coins", 34f, UIFactory.Muted);
+            _winCoinsText = UIFactory.Text(card.transform, "Coins", "+0 coins", 30f, UIFactory.Muted);
             UIFactory.Place(_winCoinsText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -288f), new Vector2(600f, 46f));
+                new Vector2(0f, -252f), new Vector2(620f, 40f));
 
-            _winRulesText = UIFactory.Text(card.transform, "StarRules", string.Empty, 22f, UIFactory.Muted);
+            _winBestBadge = UIFactory.Text(card.transform, "BestBadge", "NEW BEST", 22f, UIFactory.Orange);
+            _winBestBadge.fontStyle = FontStyles.Bold;
+            UIFactory.Place(_winBestBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(-150f, -292f), new Vector2(240f, 30f));
+            _winBestBadge.gameObject.SetActive(false);
+
+            _winMasteredBadge = UIFactory.Text(card.transform, "MasteredBadge", "LEVEL MASTERED",
+                22f, new Color(0.55f, 0.42f, 0.05f));
+            _winMasteredBadge.fontStyle = FontStyles.Bold;
+            UIFactory.Place(_winMasteredBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(150f, -292f), new Vector2(280f, 30f));
+            _winMasteredBadge.gameObject.SetActive(false);
+
+            _winBreakdownText = UIFactory.Text(card.transform, "StarBreakdown", string.Empty,
+                24f, UIFactory.Ink);
+            UIFactory.Place(_winBreakdownText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -326f), new Vector2(720f, 64f));
+
+            _winRulesText = UIFactory.Text(card.transform, "StarRules", string.Empty, 22f, UIFactory.Green);
             UIFactory.Place(_winRulesText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -328f), new Vector2(740f, 34f));
+                new Vector2(0f, -394f), new Vector2(740f, 30f));
             _winRulesText.textWrappingMode = TextWrappingModes.NoWrap;
+            _winRulesText.fontStyle = FontStyles.Bold;
 
-            _winDailyText = UIFactory.Text(card.transform, "DailyResult", string.Empty, 23f,
+            _winBananaText = UIFactory.Text(card.transform, "BananaResult", string.Empty, 22f, UIFactory.Muted);
+            UIFactory.Place(_winBananaText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -428f), new Vector2(720f, 30f));
+
+            _winSummaryText = UIFactory.Text(card.transform, "RunSummary", string.Empty, 20f, UIFactory.Muted);
+            UIFactory.Place(_winSummaryText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -464f), new Vector2(760f, 30f));
+            _winSummaryText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            _winDailyText = UIFactory.Text(card.transform, "DailyResult", string.Empty, 22f,
                 new Color(0.13f, 0.43f, 0.31f));
             UIFactory.Place(_winDailyText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -360f), new Vector2(760f, 58f));
+                new Vector2(0f, -502f), new Vector2(760f, 54f));
             _winDailyText.fontStyle = FontStyles.Bold;
 
             Button next = UIFactory.Button(card.transform, "Next", "NEXT LEVEL", UIFactory.Green, Color.white,
                 () => _level?.LoadNextLevel());
             UIFactory.Place(next.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -428f), new Vector2(480f, 84f));
+                new Vector2(0f, -570f), new Vector2(480f, 84f));
 
             Button replay = UIFactory.Button(card.transform, "Replay", "REPLAY", UIFactory.Orange, Color.white,
                 RestartLevel);
             UIFactory.Place(replay.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-122f, -532f), new Vector2(232f, 74f));
+                new Vector2(-122f, -674f), new Vector2(232f, 74f));
 
             Button menu = UIFactory.Button(card.transform, "Menu", "MENU", UIFactory.Muted, Color.white,
                 () => GameManager.Instance?.LoadMainMenu());
             UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(122f, -532f), new Vector2(232f, 74f));
+                new Vector2(122f, -674f), new Vector2(232f, 74f));
 
             _winPanel.SetActive(false);
         }
@@ -845,32 +966,37 @@ namespace ZooChaos.UI
 
             Image card = UIFactory.Panel(backdrop.transform, "LoseCard", UIFactory.Card);
             UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(760f, 560f));
+                Vector2.zero, new Vector2(760f, 620f));
 
-            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "BUSTED!", 62f, UIFactory.Red);
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "BUSTED!", 60f, UIFactory.Red);
             UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -34f), new Vector2(600f, 80f));
+                new Vector2(0f, -28f), new Vector2(600f, 76f));
 
             _loseText = UIFactory.Text(card.transform, "Body",
-                "The zookeepers sent you back to the trees.\nTry a quieter route!", 30f, UIFactory.Muted);
+                "The zookeepers sent you back to the trees.\nTry a quieter route!", 29f, UIFactory.Muted);
             UIFactory.Place(_loseText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -160f), new Vector2(620f, 130f));
+                new Vector2(0f, -146f), new Vector2(620f, 120f));
 
-            _loseDailyText = UIFactory.Text(card.transform, "DailyResult", string.Empty, 23f,
+            _loseSummaryText = UIFactory.Text(card.transform, "RunSummary", string.Empty, 20f, UIFactory.Muted);
+            UIFactory.Place(_loseSummaryText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -286f), new Vector2(700f, 30f));
+            _loseSummaryText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            _loseDailyText = UIFactory.Text(card.transform, "DailyResult", string.Empty, 22f,
                 new Color(0.13f, 0.43f, 0.31f));
             UIFactory.Place(_loseDailyText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -304f), new Vector2(700f, 58f));
+                new Vector2(0f, -326f), new Vector2(700f, 54f));
             _loseDailyText.fontStyle = FontStyles.Bold;
 
             Button retry = UIFactory.Button(card.transform, "Retry", "TRY AGAIN", UIFactory.Green, Color.white,
                 RestartLevel);
             UIFactory.Place(retry.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -388f), new Vector2(460f, 84f));
+                new Vector2(0f, -408f), new Vector2(460f, 84f));
 
             Button menu = UIFactory.Button(card.transform, "Menu", "MAIN MENU", UIFactory.Muted, Color.white,
                 () => GameManager.Instance?.LoadMainMenu());
             UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -488f), new Vector2(460f, 74f));
+                new Vector2(0f, -508f), new Vector2(460f, 74f));
 
             _losePanel.SetActive(false);
         }
@@ -1200,15 +1326,63 @@ namespace ZooChaos.UI
             ShowToast(message);
         }
 
-        /// <summary>Shows the win modal with star results.</summary>
+        /// <summary>Shows the win modal with star results and a run summary.</summary>
         public void ShowWin(int stars, int chaos, int coins, int caught)
         {
             _winScoreText.text = $"Chaos score  {chaos}";
             _winCoinsText.text = $"+{coins} coins  ·  caught {caught}x";
-            if (_winRulesText != null && _level != null && _level.Definition != null)
+
+            LevelDefinition definition = _level != null ? _level.Definition : null;
+            if (definition != null)
             {
-                _winRulesText.text = LevelProgress.StarRuleText(
-                    _level.Definition.star2Chaos, _level.Definition.star3Chaos);
+                LevelProgress.StarBreakdown breakdown = LevelProgress.BuildStarBreakdown(
+                    chaos, definition.star2Chaos, definition.star3Chaos, caught > 0);
+                if (_winBreakdownText != null)
+                {
+                    _winBreakdownText.text = breakdown.SecondLine + "\n" + breakdown.ThirdLine;
+                }
+
+                if (_winRulesText != null)
+                {
+                    _winRulesText.text = breakdown.NextTip;
+                }
+            }
+
+            if (_winBananaText != null)
+            {
+                GameManager manager = GameManager.Instance;
+                bool found = manager != null &&
+                             manager.CurrentLevelIndex >= 0 &&
+                             manager.Save.goldenBananas != null &&
+                             manager.CurrentLevelIndex < manager.Save.goldenBananas.Length &&
+                             manager.Save.goldenBananas[manager.CurrentLevelIndex];
+                _winBananaText.text = found ? "GOLDEN BANANA: FOUND" : "GOLDEN BANANA: MISSING";
+                _winBananaText.color = found
+                    ? new Color(0.72f, 0.55f, 0.06f)
+                    : UIFactory.Muted;
+            }
+
+            if (_winSummaryText != null && _level != null)
+            {
+                _winSummaryText.text = LevelProgress.FormatRunSummary(
+                    _level.ElapsedSeconds,
+                    _level.Combo.PeakChain,
+                    _level.Objective.Pranks,
+                    _level.LevelCoins,
+                    _level.CaughtCount);
+            }
+
+            GameManager gameManager = GameManager.Instance;
+            if (_winBestBadge != null)
+            {
+                bool show = gameManager != null && gameManager.LastRunNewBest;
+                _winBestBadge.gameObject.SetActive(show);
+            }
+
+            if (_winMasteredBadge != null)
+            {
+                bool show = gameManager != null && gameManager.LastRunMastered;
+                _winMasteredBadge.gameObject.SetActive(show);
             }
 
             for (int i = 0; i < _winStars.Length; i++)
@@ -1222,10 +1396,20 @@ namespace ZooChaos.UI
             _toastText.text = string.Empty;
         }
 
-        /// <summary>Shows the lose modal.</summary>
+        /// <summary>Shows the lose modal with a compact run summary.</summary>
         public void ShowLose(int chaos, string progress)
         {
             _loseText.text = $"{progress}\nThe zookeepers sent you back to the trees.";
+            if (_loseSummaryText != null && _level != null)
+            {
+                _loseSummaryText.text = LevelProgress.FormatRunSummary(
+                    _level.ElapsedSeconds,
+                    _level.Combo.PeakChain,
+                    _level.Objective.Pranks,
+                    _level.LevelCoins,
+                    _level.CaughtCount);
+            }
+
             UpdateDailyResultText(_loseDailyText, false);
             _losePanel.SetActive(true);
             _pausePanel.SetActive(false);
@@ -1302,6 +1486,8 @@ namespace ZooChaos.UI
 
             UpdateHudValues();
             UpdateActionFeedback(deltaTime);
+            UpdateThreatIndicators(deltaTime);
+            UpdateBananaCompass(deltaTime);
             UpdateTransient(deltaTime);
             UpdateGoatMarker();
             UpdateEliteWarning();
@@ -1488,6 +1674,276 @@ namespace ZooChaos.UI
                     _crouchButton.Label.color = crouched ? UIFactory.Blue : Color.white;
                 }
             }
+        }
+
+        private bool CanShowLiveHud()
+        {
+            if (_level == null || _level.IsOver || _level.Player == null)
+            {
+                return false;
+            }
+
+            GameManager manager = GameManager.Instance;
+            if (manager == null || manager.State != GameState.Playing)
+            {
+                return false;
+            }
+
+            if (_pausePanel != null && _pausePanel.activeSelf)
+            {
+                return false;
+            }
+
+            if (_helpPanel != null && _helpPanel.activeSelf)
+            {
+                return false;
+            }
+
+            return _tour == null;
+        }
+
+        /// <summary>
+        /// Keeps suspicious keepers readable even when they are behind the camera.
+        /// Updates at 10 Hz and reuses three fixed views, so it adds no per-frame
+        /// allocations to the mobile HUD.
+        /// </summary>
+        private void UpdateThreatIndicators(float deltaTime)
+        {
+            if (_threatIndicators == null)
+            {
+                return;
+            }
+
+            _threatTimer -= deltaTime;
+            if (_threatTimer > 0f)
+            {
+                return;
+            }
+
+            _threatTimer = 0.1f;
+
+            if (!CanShowLiveHud() || _level.Player.IsHidden)
+            {
+                HideThreatIndicators();
+                return;
+            }
+
+            Camera camera = ThirdPersonCamera.Instance != null
+                ? ThirdPersonCamera.Instance.Camera
+                : Camera.main;
+            if (camera == null)
+            {
+                HideThreatIndicators();
+                return;
+            }
+
+            NpcController first = null;
+            NpcController second = null;
+            NpcController third = null;
+            float firstDistance = float.MaxValue;
+            float secondDistance = float.MaxValue;
+            float thirdDistance = float.MaxValue;
+            Vector3 playerPosition = _level.Player.Position;
+
+            IReadOnlyList<NpcController> npcs = NpcController.Active;
+            for (int i = 0; i < npcs.Count; i++)
+            {
+                NpcController npc = npcs[i];
+                if (npc == null || npc.Brain == null || !npc.IsKeeper)
+                {
+                    continue;
+                }
+
+                if (!ThreatIndicatorMath.ShouldShow(npc.Brain.State, npc.Brain.Suspicion))
+                {
+                    continue;
+                }
+
+                float distance = Vector3.Distance(npc.transform.position, playerPosition);
+                if (first == null || distance < firstDistance)
+                {
+                    third = second;
+                    thirdDistance = secondDistance;
+                    second = first;
+                    secondDistance = firstDistance;
+                    first = npc;
+                    firstDistance = distance;
+                }
+                else if (second == null || distance < secondDistance)
+                {
+                    third = second;
+                    thirdDistance = secondDistance;
+                    second = npc;
+                    secondDistance = distance;
+                }
+                else if (third == null || distance < thirdDistance)
+                {
+                    third = npc;
+                    thirdDistance = distance;
+                }
+            }
+
+            ApplyThreatIndicator(0, first, camera);
+            ApplyThreatIndicator(1, second, camera);
+            ApplyThreatIndicator(2, third, camera);
+        }
+
+        private void ApplyThreatIndicator(int slot, NpcController npc, Camera camera)
+        {
+            ThreatIndicatorView view = _threatIndicators[slot];
+            if (npc == null || camera == null)
+            {
+                if (view.Root != null)
+                {
+                    view.Root.SetActive(false);
+                }
+
+                return;
+            }
+
+            Vector3 world = npc.transform.position + Vector3.up * 2.2f;
+            Vector3 screen = camera.WorldToScreenPoint(world);
+            bool behind = screen.z <= 0f;
+            Vector2 point = new Vector2(screen.x, screen.y);
+            if (behind)
+            {
+                point = new Vector2(Screen.width - point.x, Screen.height - point.y);
+            }
+
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _safe, point, null, out Vector2 local))
+            {
+                view.Root.SetActive(false);
+                return;
+            }
+
+            Rect rect = _safe.rect;
+            rect.xMin += 80f;
+            rect.xMax -= 80f;
+            rect.yMin += 80f;
+            rect.yMax -= 80f;
+            if (rect.width <= 0f || rect.height <= 0f)
+            {
+                view.Root.SetActive(false);
+                return;
+            }
+
+            if (behind)
+            {
+                Vector2 direction = local - rect.center;
+                if (direction.sqrMagnitude < 0.0001f)
+                {
+                    direction = Vector2.down;
+                }
+
+                local = rect.center + direction.normalized * (rect.width + rect.height + 400f);
+            }
+
+            Vector2 position = ThreatIndicatorMath.ClampToRect(
+                local, rect, out bool onScreen, out float angle);
+            if (behind)
+            {
+                onScreen = false;
+            }
+
+            bool chase = npc.Brain != null && npc.Brain.State == NpcState.Chase;
+            float suspicion = npc.Brain != null ? npc.Brain.Suspicion : 0f;
+            Color color = chase
+                ? UIFactory.Red
+                : Color.Lerp(UIFactory.Yellow, UIFactory.Red, Mathf.Clamp01(suspicion));
+
+            view.Root.SetActive(true);
+            view.Rect.anchoredPosition = position;
+
+            if (onScreen)
+            {
+                view.Ring.gameObject.SetActive(true);
+                view.Mark.gameObject.SetActive(true);
+                view.Arrow.gameObject.SetActive(false);
+                view.Ring.color = color;
+                view.Mark.color = color;
+                view.Ring.fillAmount = chase ? 1f : Mathf.Clamp01(suspicion);
+                view.Rect.localScale = Vector3.one;
+            }
+            else
+            {
+                view.Ring.gameObject.SetActive(false);
+                view.Mark.gameObject.SetActive(false);
+                view.Arrow.gameObject.SetActive(true);
+                view.Arrow.color = color;
+                view.Arrow.rectTransform.localEulerAngles = new Vector3(0f, 0f, angle);
+
+                bool reduceMotion = GameManager.Instance != null &&
+                                    GameManager.Instance.Save != null &&
+                                    GameManager.Instance.Save.reduceMotion;
+                float pulse = !reduceMotion && chase
+                    ? 1f + Mathf.Sin(Time.unscaledTime * 8f) * 0.08f
+                    : 1f;
+                view.Rect.localScale = Vector3.one * pulse;
+            }
+        }
+
+        private void HideThreatIndicators()
+        {
+            if (_threatIndicators == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _threatIndicators.Length; i++)
+            {
+                ThreatIndicatorView view = _threatIndicators[i];
+                if (view != null && view.Root != null && view.Root.activeSelf)
+                {
+                    view.Root.SetActive(false);
+                }
+            }
+        }
+
+        /// <summary>Points the late-run compass chip at the level's Golden Banana.</summary>
+        private void UpdateBananaCompass(float deltaTime)
+        {
+            if (_bananaHint == null)
+            {
+                return;
+            }
+
+            _bananaHintTimer -= deltaTime;
+            if (_bananaHintTimer > 0f)
+            {
+                return;
+            }
+
+            _bananaHintTimer = 0.15f;
+
+            if (!CanShowLiveHud() || _level.ElapsedSeconds < 30f)
+            {
+                _bananaHint.SetActive(false);
+                return;
+            }
+
+            GoldenBanana banana = _level.GoldenBanana;
+            if (banana == null || banana.Collected)
+            {
+                _bananaHint.SetActive(false);
+                return;
+            }
+
+            Camera camera = ThirdPersonCamera.Instance != null
+                ? ThirdPersonCamera.Instance.Camera
+                : Camera.main;
+            if (camera == null)
+            {
+                _bananaHint.SetActive(false);
+                return;
+            }
+
+            Vector3 to = banana.transform.position - _level.Player.Position;
+            float distance = to.magnitude;
+            float bearing = CompassMath.BearingDegrees(camera.transform.forward, to);
+            _bananaHintArrow.rectTransform.localEulerAngles = new Vector3(0f, 0f, -bearing);
+            _bananaHintText.text = "GOLDEN BANANA · " + CompassMath.FormatDistance(distance);
+            _bananaHint.SetActive(true);
         }
 
         private void UpdateTransient(float deltaTime)

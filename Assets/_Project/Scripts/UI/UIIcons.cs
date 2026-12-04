@@ -20,6 +20,17 @@ namespace ZooChaos.UI
             new Vector2(0f, -0.74f)
         };
 
+        private static readonly Vector2[] ArrowPoints =
+        {
+            new Vector2(0f, 0.86f),
+            new Vector2(-0.58f, -0.02f),
+            new Vector2(-0.2f, -0.02f),
+            new Vector2(-0.2f, -0.8f),
+            new Vector2(0.2f, -0.8f),
+            new Vector2(0.2f, -0.02f),
+            new Vector2(0.58f, -0.02f)
+        };
+
         private static Sprite _target;
         private static Sprite _clock;
         private static Sprite _check;
@@ -32,6 +43,9 @@ namespace ZooChaos.UI
         private static Sprite _eye;
         private static Sprite _pause;
         private static Sprite _joystick;
+        private static Sprite _ring;
+        private static Sprite _arrow;
+        private static Sprite _banana;
 
         public static Sprite Target => Get(ref _target, "ZooIconTarget", TargetMask);
 
@@ -56,6 +70,12 @@ namespace ZooChaos.UI
         public static Sprite Pause => Get(ref _pause, "ZooIconPause", PauseMask);
 
         public static Sprite Joystick => Get(ref _joystick, "ZooIconJoystick", JoystickMask);
+
+        public static Sprite Ring => Get(ref _ring, "ZooIconRing", RingMask);
+
+        public static Sprite Arrow => Get(ref _arrow, "ZooIconArrow", ArrowMask);
+
+        public static Sprite Banana => Get(ref _banana, "ZooIconBanana", BananaMask);
 
         private static Sprite Get(ref Sprite cached, string name, Func<Vector2, float> mask)
         {
@@ -98,7 +118,7 @@ namespace ZooChaos.UI
 
         private static float TargetMask(Vector2 p)
         {
-            float ring = Ring(p, Vector2.zero, 0.6f, 0.085f);
+            float ring = RingShape(p, Vector2.zero, 0.6f, 0.085f);
             float dot = Circle(p, Vector2.zero, 0.16f);
             float ticks = Union(
                 Capsule(p, new Vector2(0f, 0.7f), new Vector2(0f, 0.88f), 0.045f),
@@ -112,7 +132,7 @@ namespace ZooChaos.UI
 
         private static float ClockMask(Vector2 p)
         {
-            float ring = Ring(p, Vector2.zero, 0.66f, 0.08f);
+            float ring = RingShape(p, Vector2.zero, 0.66f, 0.08f);
             float hour = Capsule(p, Vector2.zero, new Vector2(0f, 0.36f), 0.055f);
             float minute = Capsule(p, Vector2.zero, new Vector2(0.29f, 0.1f), 0.055f);
             float center = Circle(p, Vector2.zero, 0.07f);
@@ -195,10 +215,30 @@ namespace ZooChaos.UI
 
         private static float JoystickMask(Vector2 p)
         {
-            float baseRing = Ring(p, Vector2.zero, 0.58f, 0.075f);
+            float baseRing = RingShape(p, Vector2.zero, 0.58f, 0.075f);
             float stick = Capsule(p, Vector2.zero, new Vector2(0.26f, 0.3f), 0.07f);
             float knob = Circle(p, new Vector2(0.26f, 0.3f), 0.16f);
             return Union(Union(baseRing, stick), knob);
+        }
+
+        private static float RingMask(Vector2 p)
+        {
+            return RingShape(p, Vector2.zero, 0.62f, 0.085f);
+        }
+
+        private static float ArrowMask(Vector2 p)
+        {
+            return Polygon(p, ArrowPoints);
+        }
+
+        private static float BananaMask(Vector2 p)
+        {
+            float outer = Circle(p, new Vector2(-0.04f, 0.06f), 0.78f);
+            float inner = Circle(p, new Vector2(0.22f, 0.3f), 0.62f);
+            float body = Subtract(outer, inner);
+            float tip = Circle(p, new Vector2(-0.68f, -0.48f), 0.075f);
+            float stem = Capsule(p, new Vector2(0.42f, 0.48f), new Vector2(0.58f, 0.66f), 0.055f);
+            return Union(Union(body, tip), stem);
         }
 
         private static float Circle(Vector2 p, Vector2 center, float radius)
@@ -206,7 +246,7 @@ namespace ZooChaos.UI
             return (p - center).magnitude - radius;
         }
 
-        private static float Ring(Vector2 p, Vector2 center, float radius, float thickness)
+        private static float RingShape(Vector2 p, Vector2 center, float radius, float thickness)
         {
             return Mathf.Abs(Circle(p, center, radius)) - thickness;
         }

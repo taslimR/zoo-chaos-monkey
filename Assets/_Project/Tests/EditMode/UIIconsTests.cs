@@ -29,7 +29,10 @@ namespace ZooChaos.Tests.EditMode
             UIIcons.Sneak,
             UIIcons.Eye,
             UIIcons.Pause,
-            UIIcons.Joystick
+            UIIcons.Joystick,
+            UIIcons.Ring,
+            UIIcons.Arrow,
+            UIIcons.Banana
         };
 
         [Test]
@@ -62,6 +65,31 @@ namespace ZooChaos.Tests.EditMode
             Assert.AreSame(UIIcons.Heart, UIIcons.Heart);
             Assert.AreSame(UIIcons.Sparkle, UIIcons.Sparkle);
             Assert.AreNotSame(UIIcons.Heart, UIIcons.Sparkle);
+        }
+
+        [Test]
+        public void ThreatAndCompassIconsUseDistinctTextures()
+        {
+            string ring = UIIcons.Ring.texture.name;
+            string arrow = UIIcons.Arrow.texture.name;
+            string banana = UIIcons.Banana.texture.name;
+
+            Assert.AreNotEqual(ring, arrow);
+            Assert.AreNotEqual(ring, banana);
+            Assert.AreNotEqual(arrow, banana);
+        }
+
+        [Test]
+        public void DestroyedIconIsRebuiltOnNextAccess()
+        {
+            Sprite first = UIIcons.Banana;
+            Assert.IsNotNull(first);
+
+            Object.DestroyImmediate(first);
+
+            Sprite rebuilt = UIIcons.Banana;
+            Assert.IsNotNull(rebuilt, "A destroyed cached icon was not rebuilt.");
+            Assert.AreNotSame(first, rebuilt);
         }
     }
 }

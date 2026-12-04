@@ -22,7 +22,7 @@ Console-side upload and review.
 
 ## What exists
 
-- 77 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
+- 79 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
   Camera, Pranks, AI, Levels, UI, Audio, SaveSystem, and Art namespaces.
 - A cached procedural mesh kit (`Levels/ShapeKit.cs`) supplies rounded boxes,
   lathes, limbs, spheres, foliage blobs, cones, and discs to the whole art pass.
@@ -258,6 +258,42 @@ audio assets.
 - Store screenshots 02–08 were re-captured with the final HUD at 1280×720; the
   menu screenshot is unchanged.
 
+## Clarity and mastery pass
+
+- `LevelProgress.BuildStarBreakdown` explains each win star with plain words,
+  not check-mark glyphs: `"2 STARS: chaos 140  OK"`, `"(120/140)"`, and
+  `"3 STARS: needs 0 catches"`. `NextTip` names the exact chaos gap or the
+  catch-free requirement still missing. `FormatRunTime` and
+  `FormatRunSummary` share the `m:ss` and `TIME · BEST CHAIN · PRANKS · COINS ·
+  CAUGHT` line between the win and lose cards.
+- `GameManager.LastRunNewBest` and `LastRunMastered` are runtime-only flags set
+  in `CompleteLevel` and cleared by `SetLevelContext`; no save schema changed.
+  `ComboSystem.PeakChain` and `LevelController.ElapsedSeconds` supply the run
+  telemetry. `Finish` resets the combo only after the result card reads it.
+- The win card grew to 820×820 and now shows the two-line star breakdown, the
+  next-star tip, the Golden Banana result, the run summary, and NEW BEST /
+  LEVEL MASTERED chips only when true. The lose card grew to 760×620 and shows
+  the same summary. All button names and order are unchanged.
+- Mastery is derived as **3 stars + Golden Banana**. The menu header adds
+  `MASTERED X/12`, and mastered cards show `"{n} · MASTERED"` in gold with the
+  world name beneath. The smaller mastered label leaves room for the banana
+  badge on narrow cards.
+- `ThreatIndicatorMath` and `CompassMath` are pure helpers. The HUD builds a
+  three-slot threat pool (suspicion ring on-screen, red edge arrow off-screen or
+  behind the camera) and a Golden Banana compass chip. Both update at 10 Hz,
+  respect reduce motion, use unscaled time for pulses, and hide during pause,
+  help, tour, win/lose, or while the player is hidden. The compass appears after
+  30 s, shows `RIGHT HERE` inside 3 m, and hides on pickup.
+- `UIIcons` gained procedural `Ring`, `Arrow`, and `Banana` alpha masks.
+- New coverage: `ThreatIndicatorMathTests`, `CompassMathTests`,
+  `ResultsAndGuidancePlayModeTests`, and `MasteryPlayModeTests`, plus extended
+  `LevelProgressTests`, `ComboSystemTests`, `UIIconsTests`, and
+  `HudFeedbackPlayModeTests`. Final verification: **208/208 EditMode** and
+  **32/32 PlayMode**.
+- All eight 1280×720 store screenshots were re-captured; the menu shows the new
+  mastery line and the gameplay shots keep the monkey, objective card, and
+  action buttons clear.
+
 ## Permanent upgrade shop
 
 - The coin + XP shop now has **SKINS** and **UPGRADES** tabs. Six upgrades each
@@ -479,8 +515,8 @@ audio assets.
 | Check | Result |
 | --- | --- |
 | Script compilation (`unity command script recompile_status`) | Clean, 0 errors |
-| EditMode tests | **184/184 passed** (added replay-tutorial, partial-progress, and icon-cache coverage) |
-| PlayMode tests | **26/26 passed** (added `HudFeedbackPlayModeTests` for progress, timer, PRANK glow, THROW recharge, and help) |
+| EditMode tests | **208/208 passed** (added star-breakdown, run-summary, mastery, threat-math, compass, and new-icon coverage) |
+| PlayMode tests | **32/32 passed** (added results breakdown, mastery labels, threat pause gate, and compass pickup coverage) |
 | Play Mode: `Boot` → `MainMenu` | Menu renders, services start, console clean |
 | Play Mode: `Level_01_Entrance` | Fountain plaza, player, NPCs, props, HUD spawn; pranks award chaos; console clean |
 | Play Mode: `Level_02_Entrance` | Carousel, carnival tents, ring path, and dusk palette build without errors |

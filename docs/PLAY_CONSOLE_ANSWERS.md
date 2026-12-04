@@ -107,8 +107,10 @@ Upload the screenshots in this order:
 
 All eight are landscape 1280×720, inside Play’s 320–3840 px side limit and 16:9–9:16
 aspect-ratio range. The seven gameplay shots show the final mission card, help
-button, and icon-first action controls. Tablet screenshots are optional and not
-prepared.
+button, and icon-first action controls. The menu shot shows the `MASTERED X/12`
+header line. The gameplay HUD also supports keeper awareness rings/edge arrows
+and the late-run Golden Banana compass; those cues appear contextually and may
+not be visible in every still. Tablet screenshots are optional and not prepared.
 
 ## App bundle
 
