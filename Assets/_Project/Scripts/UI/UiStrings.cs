@@ -1,0 +1,110 @@
+namespace ZooChaos.UI
+{
+    /// <summary>
+    /// One source of truth for player-facing UI copy. This is deliberately
+    /// English-only for now; a future localization pass can swap the source
+    /// without hunting through screen builders.
+    /// </summary>
+    public static class UiStrings
+    {
+        // Brand
+        public const string Brand = "MONKEY PRANK";
+        public const string BrandSubtitle = "IN THE ZOO";
+        public const string BrandTagline = "IN THE ZOO  ·  CARTOON STEALTH";
+        public const string Publisher = "Monkey Prank Studio";
+
+        // Menu and shared CTAs
+        public const string Play = "PLAY";
+        public const string Levels = "LEVELS";
+        public const string Shop = "SHOP";
+        public const string HowToPlay = "HOW TO PLAY";
+        public const string Settings = "SETTINGS";
+        public const string Quit = "QUIT";
+        public const string Back = "BACK";
+        public const string Continue = "CONTINUE";
+        public const string StartAdventure = "START ADVENTURE";
+        public const string Cancel = "CANCEL";
+        public const string Retry = "TRY AGAIN";
+        public const string NextLevel = "NEXT LEVEL";
+        public const string Replay = "REPLAY";
+        public const string MainMenu = "MAIN MENU";
+        public const string Claim = "CLAIM";
+        public const string DoubleCoins = "DOUBLE COINS";
+
+        // Screen titles
+        public const string SelectLevel = "SELECT A LEVEL";
+        public const string ShopTitle = "MONKEY SHOP";
+        public const string SettingsTitle = "SETTINGS";
+        public const string HowToPlayTitle = "HOW TO PLAY";
+        public const string HowToPlaySubtitle = "TOUCH CONTROLS  ·  MOBILE PLAY";
+        public const string DailyChallenge = "DAILY CHALLENGE";
+
+        // Quit confirm
+        public const string QuitTitle = "QUIT GAME?";
+        public const string QuitBody = "Your progress is saved.\nLeave the zoo?";
+        public const string QuitConfirm = "QUIT";
+
+        // Results and pause
+        public const string WinTitle = "NICE PRANK!";
+        public const string LoseTitle = "BUSTED!";
+        public const string PausedTitle = "PAUSED";
+
+        // HUD labels
+        public const string Mission = "MISSION";
+        public const string Chaos = "CHAOS";
+        public const string Stars = "STARS";
+        public const string Coins = "COINS";
+        public const string GoldenBananas = "GOLDEN BANANAS";
+        public const string Mastered = "MASTERED";
+
+        /// <summary>Short, child-friendly loading and menu tips.</summary>
+        public static readonly string[] Tips =
+        {
+            "Sneak past keepers by staying out of their vision cone.",
+            "Chain nearby pranks for a bigger chaos combo.",
+            "Collect the Golden Banana in every level for mastery.",
+            "Tap the daily challenge for a fresh offline run.",
+            "Throw a ball to pull a keeper away from your path.",
+            "Hold sneak to crouch behind planters and benches.",
+            "Fill the chaos meter before the timer runs out.",
+            "Three stars means you pranked the whole zoo."
+        };
+
+        /// <summary>Deterministic, wrap-safe tip lookup.</summary>
+        public static string Tip(int index)
+        {
+            if (Tips.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            int wrapped = index % Tips.Length;
+            if (wrapped < 0)
+            {
+                wrapped += Tips.Length;
+            }
+
+            return Tips[wrapped];
+        }
+
+        public static string StarsProgress(int current, int max)
+        {
+            return "STARS " + current + "/" + max;
+        }
+
+        public static string CoinsProgress(int coins)
+        {
+            return coins.ToString();
+        }
+
+        public static string LevelNumber(int level)
+        {
+            return "LEVEL " + level;
+        }
+
+        public static string VersionLabel(string version)
+        {
+            return "Offline  ·  v" + version;
+        }
+    }
+}

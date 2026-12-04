@@ -184,26 +184,28 @@ namespace ZooChaos.UI
             backdrop.rectTransform.offsetMin = Vector2.zero;
             backdrop.rectTransform.offsetMax = Vector2.zero;
 
-            Image card = UIFactory.Panel(backdrop.transform, "QuitCard", UIFactory.Card);
+            Image card = UIFactory.ChunkyPanel(backdrop.transform, "QuitCard",
+                UITheme.Cream, UITheme.Outline, UITheme.RadiusLarge);
             UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(780f, 520f));
 
-            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "QUIT GAME?", 56f, UIFactory.Ink);
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", UiStrings.QuitTitle,
+                UITheme.FontTitle, UITheme.Ink);
             UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -44f), new Vector2(680f, 76f));
 
-            TextMeshProUGUI body = UIFactory.Text(card.transform, "Body",
-                "Your progress is saved.\nLeave the zoo?", 30f, UIFactory.Muted);
+            TextMeshProUGUI body = UIFactory.Text(card.transform, "Body", UiStrings.QuitBody,
+                UITheme.FontBody, UITheme.Muted);
             UIFactory.Place(body.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -176f), new Vector2(660f, 110f));
 
-            Button confirm = UIFactory.Button(card.transform, "ConfirmQuit", "QUIT",
-                new Color(0.85f, 0.3f, 0.28f), Color.white, ConfirmQuit, 34f);
+            Button confirm = UIFactory.GlossyButton(card.transform, "ConfirmQuit", UiStrings.QuitConfirm,
+                UITheme.Berry, Color.white, ConfirmQuit, new Vector2(240f, 86f));
             UIFactory.Place(confirm.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(-132f, 56f), new Vector2(240f, 86f));
 
-            Button cancel = UIFactory.Button(card.transform, "CancelQuit", "CANCEL", UIFactory.Muted, Color.white,
-                HideQuitConfirm, 32f);
+            Button cancel = UIFactory.GlossyButton(card.transform, "CancelQuit", UiStrings.Cancel,
+                UITheme.Muted, Color.white, HideQuitConfirm, new Vector2(240f, 86f));
             UIFactory.Place(cancel.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(132f, 56f), new Vector2(240f, 86f));
 

@@ -21,16 +21,18 @@ namespace ZooChaos.UI
             backdrop.rectTransform.offsetMin = Vector2.zero;
             backdrop.rectTransform.offsetMax = Vector2.zero;
 
-            Image card = UIFactory.Panel(backdrop.transform, "HowToPlayCard", UIFactory.Card);
+            Image card = UIFactory.ChunkyPanel(backdrop.transform, "HowToPlayCard",
+                UITheme.Cream, UITheme.Outline, UITheme.RadiusLarge);
             UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(1600f, 980f));
 
-            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "HOW TO PLAY", 58f, UIFactory.Ink);
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", UiStrings.HowToPlayTitle,
+                UITheme.FontTitle, UITheme.Ink);
             UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -28f), new Vector2(900f, 70f));
 
             TextMeshProUGUI subtitle = UIFactory.Text(card.transform, "Subtitle",
-                "TOUCH CONTROLS  ·  MOBILE PLAY", 27f, UIFactory.Muted);
+                UiStrings.HowToPlaySubtitle, 27f, UITheme.Muted);
             UIFactory.Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -98f), new Vector2(900f, 36f));
 
@@ -60,7 +62,8 @@ namespace ZooChaos.UI
                 "Tap the DAILY CHALLENGE card on the menu for a fresh offline run every day.",
                 UIIcons.Star, UIFactory.Yellow, new Vector2(360f, -210f));
 
-            Image goal = UIFactory.Panel(card.transform, "Goal", new Color(1f, 0.788f, 0.235f, 0.95f));
+            Image goal = UIFactory.ChunkyPanel(card.transform, "Goal",
+                UITheme.Banana, UITheme.Outline, UITheme.RadiusMedium);
             UIFactory.Place(goal.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 118f), new Vector2(1440f, 86f));
 
@@ -78,8 +81,8 @@ namespace ZooChaos.UI
             UIFactory.Place(goalText.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(78f, 0f), new Vector2(1320f, 64f));
 
-            Button back = UIFactory.Button(card.transform, "Back", "BACK", UIFactory.Muted, Color.white,
-                () => onBack?.Invoke(), 30f);
+            Button back = UIFactory.GlossyButton(card.transform, "Back", UiStrings.Back,
+                UITheme.Muted, Color.white, () => onBack?.Invoke(), new Vector2(300f, 72f));
             UIFactory.Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 26f), new Vector2(300f, 72f));
 
