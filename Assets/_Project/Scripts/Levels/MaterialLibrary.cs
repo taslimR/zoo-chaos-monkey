@@ -248,7 +248,7 @@ namespace ZooChaos.Levels
             _loggedMissingShaders = true;
             Debug.LogError(
                 "ZooChaos: one or more art shaders are missing from this player build. " +
-                "Props may render pink or untextured. Run Tools/Zoo Chaos/Build All and rebuild " +
+                "Props may render pink or untextured. Run Tools/Monkey Prank/Build All and rebuild " +
                 "so Resources/ZooChaos/ShaderReferences.asset includes URP/Lit and URP/Unlit.");
         }
 

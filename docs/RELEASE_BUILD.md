@@ -1,4 +1,4 @@
-# Zoo Chaos — Release Build Guide (Android)
+# Monkey Prank in the Zoo — Release Build Guide (Android)
 
 Target: Unity 6 LTS `6000.0.85f2`, URP, Android 8.0+ (minimum API 26, target API
 36), ARM64, IL2CPP, landscape. Package: `com.zoochaos.monkeyprank`.
@@ -32,10 +32,10 @@ The fix:
 ## One-time setup
 
 1. Install Unity `6000.0.85f2` with **Android Build Support** (SDK, NDK, OpenJDK).
-2. Open the project and run **Tools > Zoo Chaos > Build All**. This regenerates
+2. Open the project and run **Tools > Monkey Prank > Build All**. This regenerates
    input actions, data assets, shader references/templates, scenes, player settings,
    launcher icons, and the build scene list.
-3. Run **Tools > Zoo Chaos > Validate Release Build** and fix anything it reports.
+3. Run **Tools > Monkey Prank > Validate Release Build** and fix anything it reports.
 4. Confirm the launcher art in `Assets/_Project/StoreIcons/` and the
    Play listing art in `StoreAssets/` are the versions you want to ship.
 
@@ -72,7 +72,7 @@ unity projects open --batchmode --args \
 - `ReleaseInfo.AndroidPackageName` is `com.zoochaos.monkeyprank`.
 
 Bump `Version` and `AndroidVersionCode` together, then run
-**Tools > Zoo Chaos > Build All** so `PlayerSettings`, `GameConfig`, and the menu
+**Tools > Monkey Prank > Build All** so `PlayerSettings`, `GameConfig`, and the menu
 version label all follow. The release guard fails the build if the project
 settings drift from `ReleaseInfo`.
 
@@ -82,8 +82,8 @@ Use the menu items:
 
 | Command | Output | Use |
 | --- | --- | --- |
-| **Tools > Zoo Chaos > Build Android APK** | `Builds/Android/ZooChaos.apk` | Device testing |
-| **Tools > Zoo Chaos > Build Android AAB** | `Builds/Android/ZooChaos.aab` | Google Play upload |
+| **Tools > Monkey Prank > Build Android APK** | `Builds/Android/ZooChaos.apk` | Device testing |
+| **Tools > Monkey Prank > Build Android AAB** | `Builds/Android/ZooChaos.aab` | Google Play upload |
 
 Both run the release validation first. The APK is a non-development release build;
 the AAB is the store artifact. The AAB is signed with the keystore above.
@@ -142,8 +142,8 @@ Data safety answers. The short version:
 | Brown/blank screen on device | URP shaders or templates absent from the build | Run **Build All**, then rebuild; confirm validation passes |
 | Pink props | Shader variants stripped | Regenerate templates with **Build All**; do not delete `Resources/ZooChaos/ShaderTemplates` |
 | Build stops with "release validation failed" | Missing scene, shader asset, keystore, ARM64/IL2CPP, version, target API, product name, or icon | Read the list in the Console and fix each item |
-| Validation says launcher icons are incomplete | The generated PNGs were deleted or never imported | Run **Tools > Zoo Chaos > Apply Store Icons**, then validate again |
-| Validation says target API/version is stale | `ReleaseInfo` and `ProjectSettings` drifted apart | Run **Tools > Zoo Chaos > Build All**, then rebuild |
+| Validation says launcher icons are incomplete | The generated PNGs were deleted or never imported | Run **Tools > Monkey Prank > Apply Store Icons**, then validate again |
+| Validation says target API/version is stale | `ReleaseInfo` and `ProjectSettings` drifted apart | Run **Tools > Monkey Prank > Build All**, then rebuild |
 | Play rejects the upload because the version code was already used | `AndroidVersionCode` was not increased | Raise `ReleaseInfo.AndroidVersionCode` (and usually `Version`) and rebuild |
 | "Unable to sign the application" | Keystore/alias passwords not entered in this Editor session | Enter them in Publishing Settings and rebuild |
 | Menu shows "The menu could not be built" | A construction exception was caught | Check the preceding `Exception` in logcat; report it with the device model |

@@ -19,7 +19,7 @@ namespace ZooChaos.EditorTools
         private const string AdaptiveBackgroundPattern = "Icon_Adaptive_Background_{0}.png";
         private const string AdaptiveForegroundPattern = "Icon_Adaptive_Foreground_{0}.png";
 
-        [MenuItem("Tools/Zoo Chaos/Apply Store Icons", priority = 43)]
+        [MenuItem("Tools/Monkey Prank/Apply Store Icons", priority = 43)]
         public static void ApplyAndroidIcons()
         {
             EnsureImportSettings();

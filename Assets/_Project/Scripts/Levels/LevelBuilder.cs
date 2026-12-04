@@ -1236,7 +1236,7 @@ namespace ZooChaos.Levels
         private static void BuildEntrance(Transform parent, ZonePalette palette, System.Random rng)
         {
             PropFactory.TicketBooth(parent, "TicketBooth", new Vector3(-10f, 0f, -14f), palette.Structure, palette.Accent);
-            PropFactory.Sign(parent, "MainSign", new Vector3(0f, 0f, -18f), "ZOO CHAOS",
+            PropFactory.Sign(parent, "MainSign", new Vector3(0f, 0f, -18f), "MONKEY PRANK",
                 palette.Accent, palette.Structure, 0f);
             PropFactory.BalloonStand(parent, "Balloons", new Vector3(11f, 0f, -12f), palette.Structure,
                 new[] { palette.Accent, palette.Secondary, new Color(0.95f, 0.4f, 0.5f) });

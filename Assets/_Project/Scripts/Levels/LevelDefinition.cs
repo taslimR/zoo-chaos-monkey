@@ -22,7 +22,7 @@ namespace ZooChaos.Levels
     }
 
     /// <summary>Data-driven level contract. BuildTools generates one asset per level.</summary>
-    [CreateAssetMenu(fileName = "Level", menuName = "Zoo Chaos/Level Definition")]
+    [CreateAssetMenu(fileName = "Level", menuName = "Monkey Prank/Level Definition")]
     public sealed class LevelDefinition : ScriptableObject
     {
         [Header("Identity")]

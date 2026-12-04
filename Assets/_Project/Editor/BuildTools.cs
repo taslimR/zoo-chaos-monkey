@@ -26,7 +26,7 @@ namespace ZooChaos.EditorTools
         public static bool AllowUnsignedTestBuilds { get; set; }
 
         /// <summary>Regenerates input, data assets, scenes, and player settings.</summary>
-        [MenuItem("Tools/Zoo Chaos/Build All", priority = 0)]
+        [MenuItem("Tools/Monkey Prank/Build All", priority = 0)]
         public static void BuildAll()
         {
             InputActionsFactory.Build();
@@ -41,7 +41,7 @@ namespace ZooChaos.EditorTools
         }
 
         /// <summary>Applies the Android target, orientation, and scripting settings.</summary>
-        [MenuItem("Tools/Zoo Chaos/Configure Project Settings", priority = 40)]
+        [MenuItem("Tools/Monkey Prank/Configure Project Settings", priority = 40)]
         public static void ConfigureProjectSettings()
         {
             PlayerSettings.companyName = ReleaseInfo.CompanyName;
@@ -80,7 +80,7 @@ namespace ZooChaos.EditorTools
         }
 
         /// <summary>Rewrites the build scene list to Boot, MainMenu, then every level.</summary>
-        [MenuItem("Tools/Zoo Chaos/Apply Build Settings", priority = 41)]
+        [MenuItem("Tools/Monkey Prank/Apply Build Settings", priority = 41)]
         public static void ApplyBuildSettings()
         {
             string[] names = LevelSceneFactory.GetBuildSceneNames();
@@ -93,7 +93,7 @@ namespace ZooChaos.EditorTools
                 scenes[i] = new EditorBuildSettingsScene(path, exists);
                 if (!exists)
                 {
-                    Debug.LogWarning($"ZooChaos: build scene '{path}' is missing. Run Tools/Zoo Chaos/Build Scenes.");
+                    Debug.LogWarning($"ZooChaos: build scene '{path}' is missing. Run Tools/Monkey Prank/Build Scenes.");
                 }
             }
 
@@ -112,7 +112,7 @@ namespace ZooChaos.EditorTools
             string[] names = LevelSceneFactory.GetBuildSceneNames();
             if (names.Length < 3)
             {
-                problems.Add("Too few scenes in the build list. Run Tools/Zoo Chaos/Build All.");
+                problems.Add("Too few scenes in the build list. Run Tools/Monkey Prank/Build All.");
             }
 
             foreach (string name in names)
@@ -129,7 +129,7 @@ namespace ZooChaos.EditorTools
             if (references == null)
             {
                 problems.Add(
-                    $"Missing {AssetFactory.ShaderReferencesPath}. Run Tools/Zoo Chaos/Build All " +
+                    $"Missing {AssetFactory.ShaderReferencesPath}. Run Tools/Monkey Prank/Build All " +
                     "so player builds keep the art shaders.");
             }
             else
@@ -166,7 +166,7 @@ namespace ZooChaos.EditorTools
                 {
                     problems.Add(
                         "One or more template materials are missing under " +
-                        $"{AssetFactory.ShaderTemplatesPath}. Run Tools/Zoo Chaos/Build All.");
+                        $"{AssetFactory.ShaderTemplatesPath}. Run Tools/Monkey Prank/Build All.");
                 }
             }
 
@@ -218,7 +218,7 @@ namespace ZooChaos.EditorTools
             if (!StoreIconBuilder.HasAndroidIcons())
             {
                 problems.Add(
-                    "Android launcher icons are incomplete. Run Tools/Zoo Chaos/Apply Store Icons " +
+                    "Android launcher icons are incomplete. Run Tools/Monkey Prank/Apply Store Icons " +
                     $"and make sure {StoreIconBuilder.IconFolder} contains the generated PNGs.");
             }
 
@@ -253,7 +253,7 @@ namespace ZooChaos.EditorTools
         }
 
         /// <summary>Validates the project and logs a readable report.</summary>
-        [MenuItem("Tools/Zoo Chaos/Validate Release Build", priority = 42)]
+        [MenuItem("Tools/Monkey Prank/Validate Release Build", priority = 42)]
         public static void ValidateReleaseBuild()
         {
             List<string> problems = CollectBuildProblems();
@@ -268,14 +268,14 @@ namespace ZooChaos.EditorTools
         }
 
         /// <summary>Builds a signed Android App Bundle for store upload.</summary>
-        [MenuItem("Tools/Zoo Chaos/Build Android AAB", priority = 50)]
+        [MenuItem("Tools/Monkey Prank/Build Android AAB", priority = 50)]
         public static void BuildAndroidAppBundle()
         {
             BuildAndroid(AndroidBundlePath, true);
         }
 
         /// <summary>Builds a signed Android APK for direct device testing.</summary>
-        [MenuItem("Tools/Zoo Chaos/Build Android APK", priority = 51)]
+        [MenuItem("Tools/Monkey Prank/Build Android APK", priority = 51)]
         public static void BuildAndroidApk()
         {
             BuildAndroid(AndroidApkPath, false);

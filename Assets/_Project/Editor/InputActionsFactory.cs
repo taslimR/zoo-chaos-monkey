@@ -16,7 +16,7 @@ namespace ZooChaos.EditorTools
         public const string AssetPath = "Assets/_Project/Resources/Input/ZooChaosControls.inputactions";
 
         /// <summary>Creates or refreshes the input actions asset. Safe to call repeatedly.</summary>
-        [MenuItem("Tools/Zoo Chaos/Build Input Actions", priority = 20)]
+        [MenuItem("Tools/Monkey Prank/Build Input Actions", priority = 20)]
         public static void Build()
         {
             string folder = Path.GetDirectoryName(AssetPath);

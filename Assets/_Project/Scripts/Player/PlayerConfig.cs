@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ZooChaos.Player
 {
     /// <summary>All monkey movement and camera feel values in one asset.</summary>
-    [CreateAssetMenu(fileName = "PlayerConfig", menuName = "Zoo Chaos/Player Config")]
+    [CreateAssetMenu(fileName = "PlayerConfig", menuName = "Monkey Prank/Player Config")]
     public sealed class PlayerConfig : ScriptableObject
     {
         [Header("Locomotion")]

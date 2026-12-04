@@ -13,7 +13,7 @@ namespace ZooChaos.Levels
     /// shaders and their variants, and gives runtime code a direct reference.
     /// </para>
     /// </summary>
-    [CreateAssetMenu(menuName = "Zoo Chaos/Shader References", fileName = "ShaderReferences")]
+    [CreateAssetMenu(menuName = "Monkey Prank/Shader References", fileName = "ShaderReferences")]
     public sealed class ShaderReferences : ScriptableObject
     {
         /// <summary>Resources path without the extension.</summary>
@@ -75,7 +75,7 @@ namespace ZooChaos.Levels
             {
                 Debug.LogWarning(
                     "ZooChaos: Resources/" + ResourcesPath + ".asset is missing. " +
-                    "Run Tools/Zoo Chaos/Build All so player builds keep the URP shaders.");
+                    "Run Tools/Monkey Prank/Build All so player builds keep the URP shaders.");
             }
 
             return _cached;

@@ -29,7 +29,7 @@ namespace ZooChaos.EditorTools
         private const string MenuScene = "MainMenu";
 
         /// <summary>Creates boot, menu, sandbox, and all level scenes.</summary>
-        [MenuItem("Tools/Zoo Chaos/Build Scenes", priority = 30)]
+        [MenuItem("Tools/Monkey Prank/Build Scenes", priority = 30)]
         public static void BuildAll()
         {
             // Taking a new scene prompts when anything is dirty, so flush first.
@@ -40,7 +40,7 @@ namespace ZooChaos.EditorTools
             LevelDatabase database = LoadDatabase();
             if (database == null || database.Count == 0)
             {
-                Debug.LogError("ZooChaos: level database is missing or empty. Run Tools/Zoo Chaos/Build Data Assets first.");
+                Debug.LogError("ZooChaos: level database is missing or empty. Run Tools/Monkey Prank/Build Data Assets first.");
                 return;
             }
 

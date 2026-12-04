@@ -26,7 +26,7 @@ namespace ZooChaos.Pranks
     }
 
     /// <summary>Tunable prank data. Runtime behaviour switches on Type; assets only carry values.</summary>
-    [CreateAssetMenu(fileName = "Prank", menuName = "Zoo Chaos/Prank Definition")]
+    [CreateAssetMenu(fileName = "Prank", menuName = "Monkey Prank/Prank Definition")]
     public sealed class PrankDefinition : ScriptableObject
     {
         public string id = "banana_peel";

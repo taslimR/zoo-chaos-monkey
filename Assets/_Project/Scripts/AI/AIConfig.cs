@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ZooChaos.AI
 {
     /// <summary>Shared NPC tuning. Per-role multipliers keep keepers sharper than visitors.</summary>
-    [CreateAssetMenu(fileName = "AIConfig", menuName = "Zoo Chaos/AI Config")]
+    [CreateAssetMenu(fileName = "AIConfig", menuName = "Monkey Prank/AI Config")]
     public sealed class AIConfig : ScriptableObject
     {
         [Header("Patrol")]

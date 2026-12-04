@@ -122,7 +122,7 @@ namespace ZooChaos.UI
                 UIFactory.Fullscreen(canvas.transform, "Backdrop", new Color(0.08f, 0.07f, 0.06f, 1f));
 
                 TextMeshProUGUI message = UIFactory.Text(canvas.transform, "Message",
-                    "ZOO CHAOS\n\nThe menu could not be built.\n" +
+                    "MONKEY PRANK\n\nThe menu could not be built.\n" +
                     "Please reinstall the game from the store.\n\n" +
                     exception.GetType().Name + ": " + exception.Message,
                     34f, UIFactory.Cream);
@@ -193,7 +193,7 @@ namespace ZooChaos.UI
                 new Vector2(0f, -44f), new Vector2(680f, 76f));
 
             TextMeshProUGUI body = UIFactory.Text(card.transform, "Body",
-                "Your progress is saved.\nLeave Zoo Chaos?", 30f, UIFactory.Muted);
+                "Your progress is saved.\nLeave the zoo?", 30f, UIFactory.Muted);
             UIFactory.Place(body.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -176f), new Vector2(660f, 110f));
 
@@ -218,15 +218,18 @@ namespace ZooChaos.UI
             UIFactory.Place(logo.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(40f, -40f), new Vector2(800f, 220f));
 
-            TextMeshProUGUI title = UIFactory.Text(logo.transform, "Title", "ZOO CHAOS", 96f, UIFactory.Ink,
+            TextMeshProUGUI title = UIFactory.Text(logo.transform, "Title", "MONKEY PRANK", 88f, UIFactory.Ink,
                 TextAlignmentOptions.Left);
             UIFactory.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(34f, -22f), new Vector2(730f, 110f));
             title.fontStyle = FontStyles.Bold;
             title.characterSpacing = 6f;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 48f;
+            title.fontSizeMax = 88f;
 
             TextMeshProUGUI subtitle = UIFactory.Text(logo.transform, "Subtitle",
-                "MONKEY PRANK IN THE ZOO  ·  CARTOON STEALTH", 26f, UIFactory.Muted, TextAlignmentOptions.Left);
+                "IN THE ZOO  ·  CARTOON STEALTH", 26f, UIFactory.Muted, TextAlignmentOptions.Left);
             UIFactory.Place(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(36f, -132f), new Vector2(730f, 36f));
 
@@ -1099,7 +1102,7 @@ namespace ZooChaos.UI
 
             if (_database == null || _database.Count == 0)
             {
-                Toast("Levels are not built yet. Run Tools/ZooChaos/Build All.");
+                Toast("Levels are not built yet. Run Tools/Monkey Prank/Build All.");
                 return;
             }
 

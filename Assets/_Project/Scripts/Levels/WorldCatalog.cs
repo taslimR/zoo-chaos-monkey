@@ -207,7 +207,7 @@ namespace ZooChaos.Levels
                     Palette(0x87CEEB, 0xCFE8F3, 0x6BBF59, 0xE9D8A6, 0xF2C14E, 0xEE6C4D, 0x3E8E41, 0xB07D4A),
                     WorldGroundStyle.Plaza, WorldPathStyle.Cross, WorldPerimeterStyle.Fence,
                     WorldCenterpieceStyle.Fountain, new Color(1f, 0.94f, 0.82f), 1.25f, 36f, 112f,
-                    "WELCOME TO ZOO CHAOS"),
+                    "WELCOME TO THE ZOO"),
 
                 new WorldSpec(
                     WorldTheme.CarnivalGate, "Carnival Gate", ZoneTheme.Entrance,

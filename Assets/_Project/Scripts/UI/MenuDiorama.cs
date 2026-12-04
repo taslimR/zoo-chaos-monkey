@@ -47,7 +47,7 @@ namespace ZooChaos.UI
             PropFactory.Fountain(transform, "MenuFountain", new Vector3(0f, 0f, 0f),
                 palette.Structure, palette.Secondary);
 
-            PropFactory.Sign(transform, "MenuSign", new Vector3(0f, 0f, -7.5f), "ZOO CHAOS",
+            PropFactory.Sign(transform, "MenuSign", new Vector3(0f, 0f, -7.5f), "MONKEY PRANK",
                 palette.Accent, palette.Structure, 0f);
 
             for (int i = 0; i < 8; i++)

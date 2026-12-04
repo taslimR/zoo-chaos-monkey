@@ -34,7 +34,7 @@ namespace ZooChaos.EditorTools
 
             throw new BuildFailedException(
                 "ZooChaos release validation failed:\n - " + string.Join("\n - ", problems) +
-                "\nRun Tools/Zoo Chaos/Build All, then rebuild.");
+                "\nRun Tools/Monkey Prank/Build All, then rebuild.");
         }
     }
 }

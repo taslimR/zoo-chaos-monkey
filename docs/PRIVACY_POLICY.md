@@ -1,9 +1,9 @@
 # Privacy Policy — Monkey Prank in the Zoo
 
-**Effective date:** 2 December 2026
+**Effective date:** 5 December 2026
 
 Monkey Prank in the Zoo (`com.zoochaos.monkeyprank`) is a single-player,
-offline game published by Zoo Chaos Studio.
+offline game published by Monkey Prank Studio.
 
 A hosted copy of this policy is published at
 <https://taslimr.github.io/zoo-chaos-monkey/privacy-policy.html>. That is the URL
@@ -38,11 +38,15 @@ cannot make network requests.
 
 ## Children
 
-The game is a cartoon comedy with slapstick pranks and no personal data
-collection. It is not specifically directed to children under 13, and it does not
-use interest-based advertising or purchases. If you publish the game to a
-child-directed audience, complete Google Play’s Families policy requirements as
-well.
+The game is a cartoon comedy with slapstick pranks, designed for a child-directed
+audience. This release collects no personal data, shows no ads, and offers no
+purchases.
+
+Any future advertising release will use only Google Play Families self-certified
+ad SDK versions, will serve non-personalized and family-safe ads only, and will
+not transmit the Android advertising ID or other persistent identifiers from
+children. This policy and the Play Console Data safety answers will be updated
+before that release ships.
 
 ## Third-party services
 

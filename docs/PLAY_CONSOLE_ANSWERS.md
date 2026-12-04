@@ -14,7 +14,7 @@ billing SDK, no account, and local-only save data.
 | Ads | **No, the app does not contain ads.** The release UI has no ad offers, and no ad SDK is bundled. |
 | In-app purchases | **No.** The release UI has no purchase offers, and no billing SDK is bundled. |
 | Content rating | Complete the questionnaire with the answers below. |
-| Target audience | **13+ / general audience.** Do not select an audience under 13 and do not opt into Designed for Families. |
+| Target audience | **Child-directed.** Select child age groups only (proposed: **Ages 6–8** and **Ages 9–12**; confirm the final bands). Do not select 13+ or a mixed audience. Comply with Google Play’s Families policy. Decide separately whether to opt in to **Designed for Families** for discovery. |
 | News app | **No.** |
 | Data safety | **No data collected and no data shared.** See the section below. |
 | Government app | **No.** |
@@ -37,7 +37,7 @@ billing SDK, no account, and local-only save data.
 | Is all collected user data encrypted in transit? | Not applicable — no data leaves the device. |
 | Do you provide a way for users to request data deletion? | Not applicable — no server-side data exists. Local progress is deleted by clearing app storage or uninstalling. |
 | Has the app been independently validated against a security standard? | **No.** |
-| Families policy / Designed for Families | **Not participating.** |
+| Families policy / Designed for Families | **Child-directed, so Families policy applies.** This release collects no data and has no ads or IAP, so it meets the current data requirements. Designed for Families opt-in is a separate discovery decision; complete its obligations before opting in. |
 
 The Data safety summary should read **“No data collected”** and **“No data
 shared.”**
@@ -54,6 +54,35 @@ shared.”**
   bundled.
 - `IAdService` and `IPurchaseService` are code stubs; no provider is configured
   and no UI exposes them in this release.
+
+## Planned monetization (next release, not in 1.1.0)
+
+The product decision is **rewarded ads + capped interstitials** for a
+**child-directed** audience. That combination is allowed only under the Families
+ads rules, so the ad release must ship all of the following together:
+
+- **Rewarded ads** are optional, clearly labelled, and never required to finish a
+  level. Offer one reward placement on the win card only (for example, bonus
+  coins). The ad must be closeable after 5 seconds, even if that forfeits the
+  reward.
+- **Interstitials** are capped and appear only **between levels**, never at app
+  launch, never on the win/lose card, and never more than once per page. Use a
+  conservative cap (for example, one per 3 completed levels and not more than one
+  every 2 minutes) and suppress them for the first session.
+- **No banners** in gameplay, and no second ad placement on any page that already
+  shows a rewarded or interstitial offer.
+- **Non-personalized, family-safe ads only.** Set AdMob age treatment to
+  **CHILD** and maximum ad content rating to **G** on every request. Do not
+  transmit the Android advertising ID or other persistent identifiers; remove
+  the `AD_ID` permission from the merged manifest.
+- **Use only Google Play Families self-certified ad SDK versions.** AdMob is
+  self-certified; any mediation source must also be certified.
+- **No remove-ads IAP in the child-directed launch.** A paid remove-ads product
+  aimed at children needs legal and parental-consent review; defer it unless that
+  review is complete.
+- **Update all store surfaces in the same release:** ads declaration, Data safety,
+  content rating, privacy policy, store copy, and the in-app privacy/support
+  entry. The current “NO ADS” copy is accurate for 1.1.0 only.
 
 ## Content rating questionnaire
 

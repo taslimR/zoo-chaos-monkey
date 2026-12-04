@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ZooChaos.Pranks
 {
     /// <summary>Lookup table for prank tuning assets.</summary>
-    [CreateAssetMenu(fileName = "PrankDatabase", menuName = "Zoo Chaos/Prank Database")]
+    [CreateAssetMenu(fileName = "PrankDatabase", menuName = "Monkey Prank/Prank Database")]
     public sealed class PrankDatabase : ScriptableObject
     {
         public PrankDefinition[] pranks = new PrankDefinition[0];

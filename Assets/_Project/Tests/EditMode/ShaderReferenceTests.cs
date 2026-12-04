@@ -18,7 +18,7 @@ namespace ZooChaos.Tests.EditMode
         {
             ShaderReferences references = AssetDatabase.LoadAssetAtPath<ShaderReferences>(ReferencesPath);
 
-            Assert.IsNotNull(references, "Run Tools/Zoo Chaos/Build All to regenerate ShaderReferences.");
+            Assert.IsNotNull(references, "Run Tools/Monkey Prank/Build All to regenerate ShaderReferences.");
             Assert.IsNotNull(references.lit, "lit shader is not assigned");
             Assert.IsNotNull(references.unlit, "unlit shader is not assigned");
             Assert.IsNotNull(references.transparent, "transparent shader is not assigned");

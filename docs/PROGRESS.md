@@ -20,6 +20,21 @@ is a Play Console step: the signed AAB, listing art, screenshots, privacy policy
 and declaration answers are prepared in the project; the remaining work is
 Console-side upload and review.
 
+## Product decisions and brand transition (5 December 2026)
+
+- Consumer brand replaced with **Monkey Prank in the Zoo**; the publisher name is
+  **Monkey Prank Studio**. Internal identifiers — the C# namespace, resource
+  paths, package ID `com.zoochaos.monkeyprank`, and save schema — are unchanged.
+- Monetization decision: **rewarded ads + capped interstitials**, to be
+  implemented later behind `IAdService`.
+- Audience decision: **child-directed**, so the ad release must follow Google
+  Play Families rules: non-personalized family-safe ads, Families self-certified
+  SDK versions, no AAID/`AD_ID`, and updated privacy/Data safety/store copy.
+- Updated: menu and HUD wordmark, 3D signage, quit copy, feature graphic,
+  `01_main_menu.png`, `02_entrance_plaza.png`, privacy/support pages, Play
+  Console notes, and the professionalization audit.
+- Verification after the transition: **208/208 EditMode**, **32/32 PlayMode**.
+
 ## What exists
 
 - 79 runtime C# files under `Assets/_Project/Scripts` split across Core, Player,
@@ -585,7 +600,7 @@ and signature landmarks.
 
 ## Editor entry points
 
-`Tools/Zoo Chaos/…` menu items (all idempotent):
+`Tools/Monkey Prank/…` menu items (all idempotent):
 
 1. **Build All** — input actions → data assets → shader references/templates → scenes → player settings → launcher icons → build scene list.
 2. Build Input Actions / Build Data Assets / Build Scenes — individual steps.

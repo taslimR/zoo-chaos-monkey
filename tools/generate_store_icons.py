@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate original, procedural store/launcher art for Zoo Chaos.
+"""Generate original, procedural store/launcher art for Monkey Prank in the Zoo.
 
 Run from the project root:
     python3 tools/generate_store_icons.py
@@ -242,18 +242,20 @@ def make_feature_graphic() -> Image.Image:
     draw_monkey(monkey, 0.72)
     img.alpha_composite(monkey, (w - monkey_size - 18, int((h - monkey_size) / 2) + 8))
 
-    # Text block on the left.
+    # Text block on the left. The title is stacked so it stays clear of the
+    # monkey and remains legible at Play's small feature-graphic sizes.
     td = ImageDraw.Draw(img)
     title_font = ImageFont.truetype(FONT_BOLD, 82)
     sub_font = ImageFont.truetype(FONT_BOLD, 28)
     tag_font = ImageFont.truetype(FONT_REGULAR, 25)
 
     x = 56
-    td.rounded_rectangle([x, 116, x + 14, 356], radius=7, fill=(255, 205, 64, 255))
-    td.text((x + 38, 104), "ZOO CHAOS", font=title_font, fill=(255, 247, 225, 255))
-    td.text((x + 40, 210), "MONKEY PRANK IN THE ZOO", font=sub_font, fill=(255, 206, 64, 255))
-    td.text((x + 40, 268), "Sneak. Prank. Cause glorious chaos.", font=tag_font, fill=(220, 239, 224, 255))
-    td.text((x + 40, 312), "12 handcrafted worlds  ·  offline play", font=tag_font, fill=(190, 222, 199, 255))
+    td.rounded_rectangle([x, 92, x + 14, 356], radius=7, fill=(255, 205, 64, 255))
+    td.text((x + 38, 62), "MONKEY", font=title_font, fill=(255, 247, 225, 255))
+    td.text((x + 38, 136), "PRANK", font=title_font, fill=(255, 247, 225, 255))
+    td.text((x + 40, 226), "IN THE ZOO", font=sub_font, fill=(255, 206, 64, 255))
+    td.text((x + 40, 276), "Sneak. Prank. Cause glorious chaos.", font=tag_font, fill=(220, 239, 224, 255))
+    td.text((x + 40, 320), "12 handcrafted worlds  ·  offline play", font=tag_font, fill=(190, 222, 199, 255))
 
     return img.convert("RGB")
 

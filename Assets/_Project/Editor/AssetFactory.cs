@@ -63,7 +63,7 @@ namespace ZooChaos.EditorTools
         private static readonly LevelSpec[] LevelSpecs = BuildLevelSpecs();
 
         /// <summary>Rebuilds configs, prank assets, level assets, and both databases.</summary>
-        [MenuItem("Tools/Zoo Chaos/Build Data Assets", priority = 10)]
+        [MenuItem("Tools/Monkey Prank/Build Data Assets", priority = 10)]
         public static void BuildAll()
         {
             EnsureFolder(ResourcesRoot);

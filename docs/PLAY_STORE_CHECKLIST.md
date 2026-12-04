@@ -19,13 +19,13 @@ IL2CPP, landscape, offline.
 ## 1. Build the signed AAB
 
 - [ ] Open the project in Unity `6000.0.85f2` with Android Build Support.
-- [ ] Run **Tools > Zoo Chaos > Build All** (refreshes assets, scenes, player
+- [ ] Run **Tools > Monkey Prank > Build All** (refreshes assets, scenes, player
       settings, and launcher icons).
-- [ ] Run **Tools > Zoo Chaos > Validate Release Build**; the Console should say
+- [ ] Run **Tools > Monkey Prank > Validate Release Build**; the Console should say
       validation passed.
 - [ ] Confirm **Project Settings > Player > Publishing Settings** has the upload
       keystore, alias, and passwords for this Editor session.
-- [ ] Run **Tools > Zoo Chaos > Build Android AAB** and confirm
+- [ ] Run **Tools > Monkey Prank > Build Android AAB** and confirm
       `Builds/Android/ZooChaos.aab` was produced.
 - [ ] Verify the AAB reports version `1.1.0`, code `2`, target SDK `36`, and
       package `com.zoochaos.monkeyprank`:
@@ -81,6 +81,9 @@ Spend coins on permanent upgrades and unlock Classic, Banana, Party, Ninja,
 Royal, and Robot monkey skins.
 
 NO ADS. NO PURCHASES. NO ACCOUNT.
+This copy is accurate for the 1.1.0 release only. Replace it in the same release
+that adds ads; the planned model is rewarded ads plus capped interstitials under
+the child-directed Families rules.
 The release is fully offline. Progress is stored on your device, and the game
 requests only the vibration permission for optional haptics.
 
@@ -98,7 +101,7 @@ twelve levels without getting caught.
 - [ ] Optional tablet screenshots if you want tablet featuring.
 
 The launcher icons in `Assets/_Project/StoreIcons/` are applied by
-**Tools > Zoo Chaos > Apply Store Icons**; do not upload those small files as the
+**Tools > Monkey Prank > Apply Store Icons**; do not upload those small files as the
 listing icon. Use the 512×512 store asset.
 
 ## 4. App content declarations
@@ -128,10 +131,16 @@ issues.
 
 ### Target audience
 
-Choose **13+ / general audience** unless you intend to opt into Google Play’s
-Families programme. The game is child-friendly, but selecting a child audience
-adds Families policy obligations. Do not opt into “Designed for Families” unless
-you have completed those requirements.
+The product decision is **child-directed**. Select child age groups only
+(proposed: **Ages 6–8** and **Ages 9–12**; confirm the final bands) and comply
+with Google Play’s Families policy. Do not select 13+ or a mixed audience.
+
+Because the app will show ads in a later release, it must use only Google Play
+Families self-certified ad SDK versions, serve non-personalized family-safe ads
+only, and avoid transmitting the Android advertising ID. See the planned
+monetization section in [`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md).
+Decide separately whether to opt in to **Designed for Families** for discovery;
+complete its obligations before opting in.
 
 ### Privacy policy
 
