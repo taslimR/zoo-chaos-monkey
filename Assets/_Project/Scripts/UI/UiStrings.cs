@@ -39,6 +39,10 @@ namespace ZooChaos.UI
         public const string HowToPlaySubtitle = "TOUCH CONTROLS  ·  MOBILE PLAY";
         public const string DailyChallenge = "DAILY CHALLENGE";
 
+        // Loading screen
+        public const string GettingReady = "GETTING READY";
+        public const string TipLabel = "TIP";
+
         // Quit confirm
         public const string QuitTitle = "QUIT GAME?";
         public const string QuitBody = "Your progress is saved.\nLeave the zoo?";
