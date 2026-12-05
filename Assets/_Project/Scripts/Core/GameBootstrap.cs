@@ -6,6 +6,7 @@ using ZooChaos.Audio;
 using ZooChaos.Levels;
 using ZooChaos.Player;
 using ZooChaos.SaveSystem;
+using ZooChaos.UI;
 
 namespace ZooChaos.Core
 {
@@ -25,6 +26,8 @@ namespace ZooChaos.Core
         [SerializeField] private bool _autoLoadMenu;
 
         private bool _initialized;
+        private LoadingScreen _loadingScreen;
+        private SceneLoader _sceneLoader;
 
         public GameConfig Config => _config;
 
@@ -44,7 +47,23 @@ namespace ZooChaos.Core
 
             if (_autoLoadMenu)
             {
+                SetupLoadingScreen();
                 StartCoroutine(LoadMenuAfterBoot());
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_sceneLoader != null)
+            {
+                _sceneLoader.LoadProgress -= HandleLoadProgress;
+                _sceneLoader.LoadCompleted -= HandleLoadCompleted;
+                _sceneLoader.LoadFailed -= HandleLoadFailed;
+            }
+
+            if (Instance == this)
+            {
+                Instance = null;
             }
         }
 
@@ -113,6 +132,40 @@ namespace ZooChaos.Core
             EnsureEventSystem();
 
             QualitySettings.SetQualityLevel(Mathf.Clamp(save.Data.quality, 0, QualitySettings.names.Length - 1), true);
+        }
+
+        private void SetupLoadingScreen()
+        {
+            _sceneLoader = SceneLoader.Instance;
+            _loadingScreen = LoadingScreen.Create();
+            _loadingScreen.Show(null);
+
+            if (_sceneLoader == null)
+            {
+                Debug.LogWarning("ZooChaos: SceneLoader is missing; hiding the loading screen immediately.");
+                _loadingScreen.Hide();
+                return;
+            }
+
+            _sceneLoader.LoadProgress += HandleLoadProgress;
+            _sceneLoader.LoadCompleted += HandleLoadCompleted;
+            _sceneLoader.LoadFailed += HandleLoadFailed;
+        }
+
+        private void HandleLoadProgress(string sceneName, float progress)
+        {
+            _loadingScreen?.SetProgress(progress);
+        }
+
+        private void HandleLoadCompleted(string sceneName)
+        {
+            _loadingScreen?.Hide();
+        }
+
+        private void HandleLoadFailed(string sceneName)
+        {
+            Debug.LogError($"ZooChaos: failed to load scene '{sceneName}'.");
+            _loadingScreen?.Hide();
         }
 
         private void EnsureCamera()
