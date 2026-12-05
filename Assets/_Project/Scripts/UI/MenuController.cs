@@ -47,21 +47,37 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _starsText;
         private TextMeshProUGUI _bananaText;
         private TextMeshProUGUI _masteredText;
-        private TextMeshProUGUI _playerText;
         private TextMeshProUGUI _toastText;
-        private Image _xpFill;
         private TextMeshProUGUI _dailyModifierText;
         private TextMeshProUGUI _dailyProgressText;
         private TextMeshProUGUI _dailyStatusText;
+
+        private TextMeshProUGUI _wordmarkTitle;
+        private TextMeshProUGUI _continueTitle;
+        private TextMeshProUGUI _continueObjective;
+        private TextMeshProUGUI _continueButtonLabel;
+        private TextMeshProUGUI _nextUnlockText;
+        private Image[] _continueStars;
+        private int _continueIndex;
 
         private readonly List<Button> _levelButtons = new List<Button>();
         private readonly List<TextMeshProUGUI> _levelLabels = new List<TextMeshProUGUI>();
         private readonly List<TextMeshProUGUI> _levelRules = new List<TextMeshProUGUI>();
         private readonly List<Image[]> _levelStars = new List<Image[]>();
         private readonly List<Image> _levelBananas = new List<Image>();
+        private readonly List<GameObject> _levelLocks = new List<GameObject>();
+        private TextMeshProUGUI _levelStickerText;
 
         private readonly List<Button> _shopButtons = new List<Button>();
         private readonly List<TextMeshProUGUI> _shopButtonLabels = new List<TextMeshProUGUI>();
+        private readonly List<Image> _shopCards = new List<Image>();
+        private readonly List<Outline> _shopOutlines = new List<Outline>();
+        private readonly List<GameObject> _shopSelected = new List<GameObject>();
+        private readonly List<GameObject> _shopLocks = new List<GameObject>();
+        private readonly List<GameObject> _shopDims = new List<GameObject>();
+        private readonly List<GameObject> _shopPricePills = new List<GameObject>();
+        private readonly List<TextMeshProUGUI> _shopPriceTexts = new List<TextMeshProUGUI>();
+        private TextMeshProUGUI _shopNextUnlockText;
 
         private readonly List<Button> _upgradeButtons = new List<Button>();
         private readonly List<TextMeshProUGUI> _upgradeCostLabels = new List<TextMeshProUGUI>();
@@ -215,81 +231,148 @@ namespace ZooChaos.UI
         private GameObject BuildHome()
         {
             RectTransform home = UIFactory.CreateRect(_safe, "Home");
-
-            Image logo = UIFactory.Panel(home, "LogoCard", new Color(1f, 0.976f, 0.929f, 0.94f));
-            UIFactory.Place(logo.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(40f, -40f), new Vector2(800f, 220f));
-
-            TextMeshProUGUI title = UIFactory.Text(logo.transform, "Title", "MONKEY PRANK", 88f, UIFactory.Ink,
-                TextAlignmentOptions.Left);
-            UIFactory.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(34f, -22f), new Vector2(730f, 110f));
-            title.fontStyle = FontStyles.Bold;
-            title.characterSpacing = 6f;
-            title.enableAutoSizing = true;
-            title.fontSizeMin = 48f;
-            title.fontSizeMax = 88f;
-
-            TextMeshProUGUI subtitle = UIFactory.Text(logo.transform, "Subtitle",
-                "IN THE ZOO  ·  CARTOON STEALTH", 26f, UIFactory.Muted, TextAlignmentOptions.Left);
-            UIFactory.Place(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(36f, -132f), new Vector2(730f, 36f));
-
-            Image progressCard = UIFactory.Panel(home, "ProgressCard", new Color(1f, 0.976f, 0.929f, 0.94f));
-            UIFactory.Place(progressCard.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(40f, -276f), new Vector2(800f, 170f));
-
-            _starsText = UIFactory.Text(progressCard.transform, "Stars", "STARS 0/36", 28f, UIFactory.Ink,
-                TextAlignmentOptions.Left);
-            UIFactory.Place(_starsText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(28f, -16f), new Vector2(400f, 34f));
-
-            _bananaText = UIFactory.Text(progressCard.transform, "GoldenBananas", "GOLDEN BANANAS 0/12",
-                24f, new Color(0.72f, 0.55f, 0.06f), TextAlignmentOptions.Left);
-            UIFactory.Place(_bananaText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(28f, -54f), new Vector2(500f, 30f));
-
-            _masteredText = UIFactory.Text(progressCard.transform, "Mastered", "MASTERED 0/12",
-                22f, new Color(0.55f, 0.42f, 0.05f), TextAlignmentOptions.Left);
-            UIFactory.Place(_masteredText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(28f, -88f), new Vector2(500f, 28f));
-
-            _playerText = UIFactory.Text(progressCard.transform, "PlayerLevel", "LEVEL 1", 28f, UIFactory.Muted,
-                TextAlignmentOptions.Right);
-            UIFactory.Place(_playerText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -16f), new Vector2(300f, 34f));
-
-            Image xpBar = UIFactory.ProgressBar(progressCard.transform, "XpBar",
-                new Color(0.88f, 0.84f, 0.76f), UIFactory.Green, out _xpFill);
-            UIFactory.Place(xpBar.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(28f, 24f), new Vector2(744f, 26f));
-
+            BuildWordmark(home);
+            BuildCurrencyRail(home);
+            BuildContinueCard(home);
             BuildDailyCard(home);
+            BuildPrimaryActions(home);
+            BuildFooter(home);
+            return home.gameObject;
+        }
 
-            Image coinPill = UIFactory.Panel(home, "CoinPill", new Color(1f, 0.976f, 0.929f, 0.94f));
+        /// <summary>Top-left brand plaque with the mascot face and display wordmark.</summary>
+        private void BuildWordmark(Transform home)
+        {
+            Image plaque = UIFactory.ChunkyPanel(home, "Wordmark",
+                UITheme.Cream, UITheme.Outline, UITheme.RadiusLarge);
+            UIFactory.Place(plaque.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(48f, -48f), new Vector2(720f, 210f));
+
+            BuildSkinBadge(plaque.transform, "WordmarkMonkey", SkinColors[0],
+                new Vector2(0f, 0.5f), new Vector2(84f, 0f));
+
+            TextMeshProUGUI title = UIFactory.Text(plaque.transform, "Title", UiStrings.Brand,
+                UITheme.FontDisplay, UITheme.Ink, TextAlignmentOptions.Left);
+            UIFactory.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(154f, -20f), new Vector2(540f, 92f));
+            title.fontStyle = FontStyles.Bold;
+            title.characterSpacing = 4f;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 56f;
+            title.fontSizeMax = UITheme.FontDisplay;
+            _wordmarkTitle = title;
+
+            TextMeshProUGUI subtitle = UIFactory.Text(plaque.transform, "Subtitle",
+                "IN THE ZOO  /  CARTOON STEALTH", 24f, UITheme.Muted, TextAlignmentOptions.Left);
+            UIFactory.Place(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(156f, -124f), new Vector2(540f, 34f));
+        }
+
+        /// <summary>Top-right coin count, star chip, settings gear, and shop bag.</summary>
+        private void BuildCurrencyRail(Transform home)
+        {
+            Image coinPill = UIFactory.ChunkyPanel(home, "CoinPill",
+                UITheme.Cream, UITheme.Outline, UITheme.RadiusMedium);
             UIFactory.Place(coinPill.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-40f, -40f), new Vector2(260f, 70f));
-            UIFactory.CircleImage(coinPill.transform, "CoinIcon", UIFactory.Yellow, 40f)
-                .rectTransform.anchoredPosition = new Vector2(-92f, 0f);
-            _coinsText = UIFactory.Text(coinPill.transform, "Coins", "0", 36f, UIFactory.Ink,
+                new Vector2(-256f, -48f), new Vector2(220f, 72f));
+
+            Image coinChip = UIFactory.CircleImage(coinPill.transform, "CoinChip", UITheme.Banana, 48f);
+            UIFactory.Place(coinChip.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(38f, 0f), new Vector2(48f, 48f));
+            Image banana = UIFactory.IconImage(coinChip.transform, "Banana", UIIcons.Banana,
+                UITheme.Ink, 30f);
+            UIFactory.Place(banana.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(30f, 30f));
+
+            _coinsText = UIFactory.Text(coinPill.transform, "Coins", "0", 34f, UITheme.Ink,
                 TextAlignmentOptions.Right);
             UIFactory.Place(_coinsText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-24f, 0f), new Vector2(170f, 48f));
+                new Vector2(-20f, 0f), new Vector2(150f, 48f));
 
-            BuildMenuButton(home, "PLAY", UIFactory.Green, 266f, () => PlayNextLevel());
-            BuildMenuButton(home, "LEVELS", UIFactory.Orange, 156f, ShowLevels);
-            BuildMenuButton(home, "SHOP", UIFactory.Blue, 46f, ShowShop);
-            BuildMenuButton(home, "HOW TO PLAY", new Color(0.45f, 0.35f, 0.62f), -64f, ShowHowToPlay);
-            BuildMenuButton(home, "SETTINGS", UIFactory.Muted, -174f, ShowSettings);
-            BuildMenuButton(home, "QUIT", new Color(0.62f, 0.6f, 0.56f), -284f, RequestQuit);
+            Image starsChip = UIFactory.ChunkyPanel(home, "StarsChip",
+                UITheme.Cream, UITheme.Outline, UITheme.RadiusMedium);
+            UIFactory.Place(starsChip.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-48f, -128f), new Vector2(220f, 56f));
 
-            TextMeshProUGUI version = UIFactory.Text(home, "Version",
-                $"Offline  ·  v{ReleaseInfo.Version}", 22f,
-                new Color(1f, 1f, 1f, 0.85f), TextAlignmentOptions.Left);
-            UIFactory.Place(version.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(42f, 32f), new Vector2(600f, 34f));
+            Image starIcon = UIFactory.IconImage(starsChip.transform, "Star", UIIcons.Star,
+                UITheme.Banana, 28f);
+            UIFactory.Place(starIcon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(26f, 0f), new Vector2(28f, 28f));
 
-            return home.gameObject;
+            _starsText = UIFactory.Text(starsChip.transform, "Stars", "STARS 0/36", 22f, UITheme.Ink,
+                TextAlignmentOptions.Right);
+            UIFactory.Place(_starsText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-18f, 0f), new Vector2(160f, 38f));
+
+            Button settings = UIFactory.IconButton(home, "SettingsButton", UIIcons.Gear, ShowSettings, 72f);
+            UIFactory.Place(settings.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-48f, -48f), new Vector2(72f, 72f));
+
+            Button shop = UIFactory.IconButton(home, "ShopBagButton", UIIcons.Bag, ShowShop, 72f);
+            UIFactory.Place(shop.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-136f, -48f), new Vector2(72f, 72f));
+        }
+
+        /// <summary>Bottom-left continue card that always points at the next unplayed level.</summary>
+        private void BuildContinueCard(Transform home)
+        {
+            Image card = UIFactory.ChunkyPanel(home, "ContinueCard",
+                UITheme.Cream, UITheme.Outline, UITheme.RadiusLarge);
+            UIFactory.Place(card.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(48f, 64f), new Vector2(560f, 210f));
+            AddCardButton(card, ContinueLevel);
+
+            _continueTitle = UIFactory.Text(card.transform, "LevelTitle",
+                "LEVEL 1  /  NEXT LEVEL", 26f, UITheme.Ink, TextAlignmentOptions.Left);
+            _continueTitle.fontStyle = FontStyles.Bold;
+            _continueTitle.enableAutoSizing = true;
+            _continueTitle.fontSizeMin = 18f;
+            _continueTitle.fontSizeMax = 26f;
+            UIFactory.Place(_continueTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -14f), new Vector2(512f, 34f));
+
+            _continueStars = new Image[3];
+            for (int i = 0; i < _continueStars.Length; i++)
+            {
+                Image star = UIFactory.IconImage(card.transform, "Star" + i, UIIcons.Star,
+                    new Color(0.82f, 0.8f, 0.76f), 22f);
+                UIFactory.Place(star.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f),
+                    new Vector2(34f + i * 28f, -62f), new Vector2(22f, 22f));
+                _continueStars[i] = star;
+            }
+
+            _bananaText = UIFactory.Text(card.transform, "GoldenBananas",
+                "GOLDEN BANANAS 0/12", 17f, UITheme.Wood, TextAlignmentOptions.Left);
+            UIFactory.Place(_bananaText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(118f, -51f), new Vector2(420f, 22f));
+
+            _masteredText = UIFactory.Text(card.transform, "Mastered", "MASTERED 0/12",
+                16f, UITheme.Muted, TextAlignmentOptions.Left);
+            UIFactory.Place(_masteredText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(118f, -75f), new Vector2(420f, 20f));
+
+            _continueObjective = UIFactory.Text(card.transform, "Objective",
+                "Prank 3 props to start the chaos", 18f, UITheme.Ink, TextAlignmentOptions.Left);
+            _continueObjective.enableAutoSizing = true;
+            _continueObjective.fontSizeMin = 15f;
+            _continueObjective.fontSizeMax = 18f;
+            UIFactory.Place(_continueObjective.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -96f), new Vector2(512f, 34f));
+
+            _nextUnlockText = UIFactory.Text(card.transform, "NextUnlock", string.Empty,
+                14f, UITheme.Muted, TextAlignmentOptions.Left);
+            _nextUnlockText.enableAutoSizing = true;
+            _nextUnlockText.fontSizeMin = 12f;
+            _nextUnlockText.fontSizeMax = 14f;
+            UIFactory.Place(_nextUnlockText.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(24f, 16f), new Vector2(292f, 34f));
+
+            Button continueButton = UIFactory.GlossyButton(card.transform, "ContinueButton",
+                UiStrings.Continue, UITheme.Banana, UITheme.Ink, ContinueLevel, new Vector2(200f, 56f));
+            UIFactory.Place(continueButton.GetComponent<RectTransform>(),
+                new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-20f, 20f), new Vector2(200f, 56f));
+            _continueButtonLabel = continueButton.GetComponentInChildren<TextMeshProUGUI>();
         }
 
         /// <summary>
@@ -298,57 +381,106 @@ namespace ZooChaos.UI
         /// </summary>
         private void BuildDailyCard(Transform parent)
         {
-            Image card = UIFactory.Panel(parent, "DailyCard",
-                new Color(0.13f, 0.31f, 0.24f, 0.97f));
-            UIFactory.Place(card.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(40f, -470f), new Vector2(800f, 190f));
+            Image card = UIFactory.ChunkyPanel(parent, "DailyCard",
+                new Color(0.13f, 0.31f, 0.24f, 0.97f), UITheme.Outline, UITheme.RadiusLarge);
+            UIFactory.Place(card.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(632f, 64f), new Vector2(480f, 190f));
+            AddCardButton(card, () => GameManager.Instance?.StartDailyRun());
 
-            Button button = card.gameObject.AddComponent<Button>();
-            button.targetGraphic = card;
-            ColorBlock colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1f, 1f, 1f, 0.93f);
-            colors.pressedColor = new Color(0.82f, 0.82f, 0.82f);
-            button.colors = colors;
-            button.onClick.AddListener(() =>
-            {
-                AudioManager.Instance?.Play("click", 0.6f);
-                GameManager.Instance?.StartDailyRun();
-            });
-
-            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "DAILY CHALLENGE",
-                32f, UIFactory.Cream, TextAlignmentOptions.Left);
+            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", UiStrings.DailyChallenge,
+                28f, UITheme.Cream, TextAlignmentOptions.Left);
             title.fontStyle = FontStyles.Bold;
             UIFactory.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(26f, -16f), new Vector2(560f, 40f));
+                new Vector2(20f, -12f), new Vector2(300f, 36f));
 
-            TextMeshProUGUI play = UIFactory.Text(card.transform, "Play", "TAP TO PLAY",
-                20f, new Color(1f, 0.79f, 0.24f), TextAlignmentOptions.Right);
-            UIFactory.Place(play.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-24f, -18f), new Vector2(260f, 36f));
+            Button play = UIFactory.GlossyButton(card.transform, "DailyPlay", UiStrings.Play,
+                UITheme.Banana, UITheme.Ink, () => GameManager.Instance?.StartDailyRun(),
+                new Vector2(120f, 46f));
+            UIFactory.Place(play.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-18f, 16f), new Vector2(120f, 46f));
 
             _dailyModifierText = UIFactory.Text(card.transform, "Modifiers", "TODAY",
-                24f, UIFactory.Cream, TextAlignmentOptions.Left);
+                19f, UITheme.Cream, TextAlignmentOptions.Left);
+            _dailyModifierText.enableAutoSizing = true;
+            _dailyModifierText.fontSizeMin = 13f;
+            _dailyModifierText.fontSizeMax = 19f;
             UIFactory.Place(_dailyModifierText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(26f, -60f), new Vector2(740f, 34f));
+                new Vector2(20f, -48f), new Vector2(310f, 26f));
 
             _dailyProgressText = UIFactory.Text(card.transform, "Progress", "STREAK 0  ·  BEST 0",
-                24f, new Color(0.75f, 0.93f, 0.8f), TextAlignmentOptions.Left);
+                19f, new Color(0.75f, 0.93f, 0.8f), TextAlignmentOptions.Left);
             UIFactory.Place(_dailyProgressText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(26f, -98f), new Vector2(740f, 32f));
+                new Vector2(20f, -76f), new Vector2(310f, 26f));
 
             _dailyStatusText = UIFactory.Text(card.transform, "Status",
-                "ONE REWARD PER DAY  ·  RETRIES ALLOWED", 20f, new Color(0.85f, 0.9f, 0.84f),
+                "ONE REWARD PER DAY  ·  RETRIES ALLOWED", 14f, new Color(0.85f, 0.9f, 0.84f),
                 TextAlignmentOptions.Left);
+            _dailyStatusText.enableAutoSizing = true;
+            _dailyStatusText.fontSizeMin = 12f;
+            _dailyStatusText.fontSizeMax = 14f;
             UIFactory.Place(_dailyStatusText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(26f, -134f), new Vector2(740f, 30f));
+                new Vector2(20f, -104f), new Vector2(320f, 38f));
         }
 
-        private void BuildMenuButton(Transform parent, string label, Color color, float y, UnityEngine.Events.UnityAction action)
+        /// <summary>Bottom-right action stack: one primary Play plus three secondary screens.</summary>
+        private void BuildPrimaryActions(Transform home)
         {
-            Button button = UIFactory.Button(parent, label + "Button", label, color, Color.white, () => action(), 40f);
-            UIFactory.Place(button.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-40f, y), new Vector2(400f, 96f));
+            Button play = UIFactory.GlossyButton(home, "PlayButton", UiStrings.Play,
+                UITheme.Banana, UITheme.Ink, ContinueLevel, new Vector2(360f, 110f), UIIcons.Play);
+            UIFactory.Place(play.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-48f, 364f), new Vector2(360f, 110f));
+
+            Button levels = UIFactory.GlossyButton(home, "LevelsButton", UiStrings.Levels,
+                UITheme.Leaf, Color.white, ShowLevels, new Vector2(300f, 84f), UIIcons.Star);
+            UIFactory.Place(levels.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-48f, 264f), new Vector2(300f, 84f));
+
+            Button shop = UIFactory.GlossyButton(home, "ShopButton", UiStrings.Shop,
+                UITheme.Sky, Color.white, ShowShop, new Vector2(300f, 84f), UIIcons.Bag);
+            UIFactory.Place(shop.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-48f, 164f), new Vector2(300f, 84f));
+
+            Button howTo = UIFactory.GlossyButton(home, "HowToPlayButton", UiStrings.HowToPlay,
+                UITheme.Grape, Color.white, ShowHowToPlay, new Vector2(300f, 84f), UIIcons.Joystick);
+            UIFactory.Place(howTo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-48f, 64f), new Vector2(300f, 84f));
+        }
+
+        private void BuildFooter(Transform home)
+        {
+            TextMeshProUGUI footer = UIFactory.Text(home, "Footer",
+                UiStrings.MenuFooter(ReleaseInfo.Version), 18f,
+                new Color(1f, 1f, 1f, 0.82f), TextAlignmentOptions.Center);
+            UIFactory.Place(footer.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 16f), new Vector2(420f, 26f));
+            UIFactory.ApplyTextOutline(footer, new Color(0f, 0f, 0f, 0.45f), 1f);
+        }
+
+        /// <summary>Adds a chunky press + click sound to a card that acts as a button.</summary>
+        private static Button AddCardButton(Image target, UnityEngine.Events.UnityAction action)
+        {
+            Button button = target.gameObject.AddComponent<Button>();
+            button.targetGraphic = target;
+            ColorBlock colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1f, 1f, 1f, 0.95f);
+            colors.pressedColor = new Color(0.9f, 0.9f, 0.9f);
+            colors.selectedColor = Color.white;
+            colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
+            colors.fadeDuration = 0.06f;
+            button.colors = colors;
+
+            if (action != null)
+            {
+                button.onClick.AddListener(() =>
+                {
+                    AudioManager.Instance?.Play("click", 0.6f);
+                    action();
+                });
+            }
+
+            target.gameObject.AddComponent<UiPress>();
+            return button;
         }
 
         private GameObject BuildLevelSelect()
@@ -360,13 +492,20 @@ namespace ZooChaos.UI
             root.offsetMin = Vector2.zero;
             root.offsetMax = Vector2.zero;
 
-            Image card = UIFactory.Panel(root, "LevelsCard", UIFactory.Card);
+            Image card = UIFactory.ChunkyPanel(root, "LevelsCard",
+                UITheme.Cream, UITheme.Outline, UITheme.RadiusLarge);
             UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(1420f, 920f));
+                Vector2.zero, new Vector2(1420f, 880f));
 
-            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "SELECT A LEVEL", 54f, UIFactory.Ink);
-            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -30f), new Vector2(900f, 66f));
+            Image ribbon = UIFactory.Ribbon(card.transform, "TitleRibbon", UiStrings.SelectLevel,
+                UITheme.Leaf, Color.white);
+            UIFactory.Place(ribbon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -18f), new Vector2(620f, 84f));
+
+            Image sticker = UIFactory.Sticker(card.transform, "StarsSticker", "STARS 0/36", UITheme.Banana);
+            UIFactory.Place(sticker.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-30f, -26f), new Vector2(210f, 60f));
+            _levelStickerText = sticker.GetComponentInChildren<TextMeshProUGUI>();
 
             _levelGrid = UIFactory.CreateRect(card.transform, "Grid");
             UIFactory.Place(_levelGrid, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -374,10 +513,10 @@ namespace ZooChaos.UI
 
             BuildLevelButtons();
 
-            Button back = UIFactory.Button(card.transform, "Back", "BACK", UIFactory.Muted, Color.white,
-                ShowHome, 30f);
+            Button back = UIFactory.GlossyButton(card.transform, "Back", UiStrings.Back,
+                UITheme.Muted, Color.white, ShowHome, new Vector2(280f, 72f));
             UIFactory.Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 34f), new Vector2(280f, 74f));
+                new Vector2(0f, 30f), new Vector2(280f, 72f));
 
             backdrop.gameObject.SetActive(false);
             return backdrop.gameObject;
@@ -390,6 +529,7 @@ namespace ZooChaos.UI
             _levelRules.Clear();
             _levelStars.Clear();
             _levelBananas.Clear();
+            _levelLocks.Clear();
 
             int count = _database != null && _database.Count > 0 ? _database.Count : 12;
             for (int i = 0; i < count; i++)
@@ -400,41 +540,50 @@ namespace ZooChaos.UI
                 float x = -450f + column * 300f;
                 float y = 200f - row * 200f;
 
-                Button button = UIFactory.Button(_levelGrid, "Level" + i, string.Empty, UIFactory.Card, UIFactory.Ink,
-                    () => PlayLevel(index), 30f);
-                UIFactory.Place(button.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Image background = UIFactory.ChunkyPanel(_levelGrid, "Level" + i,
+                    new Color(0.99f, 0.95f, 0.87f), UITheme.Outline, UITheme.RadiusMedium);
+                UIFactory.Place(background.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                     new Vector2(x, y), new Vector2(272f, 168f));
+                Button button = AddCardButton(background, () => PlayLevel(index));
 
-                Image background = button.GetComponent<Image>();
-                background.color = new Color(0.99f, 0.95f, 0.87f);
-
-                TextMeshProUGUI label = UIFactory.Text(button.transform, "Label", string.Empty, 28f, UIFactory.Ink);
+                TextMeshProUGUI label = UIFactory.Text(background.transform, "Label", string.Empty,
+                    26f, UITheme.Ink, TextAlignmentOptions.Top);
                 label.textWrappingMode = TextWrappingModes.Normal;
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 18f;
+                label.fontSizeMax = 26f;
                 UIFactory.Place(label.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0f, -4f), new Vector2(252f, 56f));
+                    new Vector2(0f, -8f), new Vector2(238f, 66f));
 
                 // Golden Banana badge (hidden until collected)
-                Image banana = UIFactory.Panel(button.transform, "GoldenBananaBadge",
+                Image banana = UIFactory.Panel(background.transform, "GoldenBananaBadge",
                     new Color(1f, 0.82f, 0.16f));
-                UIFactory.Place(banana.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
-                    new Vector2(-36f, -28f), new Vector2(50f, 20f));
+                UIFactory.Place(banana.rectTransform, new Vector2(1f, 0f), new Vector2(0.5f, 0.5f),
+                    new Vector2(-34f, 22f), new Vector2(50f, 20f));
                 banana.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -26f);
                 Image bananaTip = UIFactory.CircleImage(banana.transform, "Tip",
                     new Color(0.42f, 0.28f, 0.1f), 7f);
                 bananaTip.rectTransform.anchoredPosition = new Vector2(-22f, 0f);
                 banana.gameObject.SetActive(false);
 
-                TextMeshProUGUI rules = UIFactory.Text(button.transform, "StarRules", string.Empty,
-                    16f, UIFactory.Muted);
+                Image lockIcon = UIFactory.IconImage(background.transform, "LockIcon", UIIcons.Lock,
+                    new Color(0.32f, 0.29f, 0.25f), 26f);
+                UIFactory.Place(lockIcon.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                    new Vector2(-23f, -23f), new Vector2(26f, 26f));
+                lockIcon.gameObject.SetActive(false);
+
+                TextMeshProUGUI rules = UIFactory.Text(background.transform, "StarRules", string.Empty,
+                    15f, UITheme.Muted);
                 UIFactory.Place(rules.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0f, -58f), new Vector2(248f, 76f));
+                    new Vector2(0f, -58f), new Vector2(244f, 74f));
                 rules.textWrappingMode = TextWrappingModes.Normal;
-                rules.fontSize = 16f;
+                rules.fontSize = 15f;
 
                 Image[] stars = new Image[3];
                 for (int s = 0; s < 3; s++)
                 {
-                    Image star = UIFactory.Diamond(button.transform, "Star" + s, new Color(0.82f, 0.8f, 0.76f), 20f);
+                    Image star = UIFactory.IconImage(background.transform, "Star" + s, UIIcons.Star,
+                        new Color(0.82f, 0.8f, 0.76f), 20f);
                     UIFactory.Place(star.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                         new Vector2((s - 1) * 30f, 16f), new Vector2(20f, 20f));
                     stars[s] = star;
@@ -445,6 +594,7 @@ namespace ZooChaos.UI
                 _levelRules.Add(rules);
                 _levelStars.Add(stars);
                 _levelBananas.Add(banana);
+                _levelLocks.Add(lockIcon.gameObject);
             }
         }
 
@@ -456,45 +606,57 @@ namespace ZooChaos.UI
             backdrop.rectTransform.offsetMin = Vector2.zero;
             backdrop.rectTransform.offsetMax = Vector2.zero;
 
-            Image card = UIFactory.Panel(backdrop.transform, "SettingsCard", UIFactory.Card);
+            Image card = UIFactory.ChunkyPanel(backdrop.transform, "SettingsCard",
+                UITheme.Cream, UITheme.Outline, UITheme.RadiusLarge);
             UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(1000f, 960f));
+                Vector2.zero, new Vector2(1100f, 780f));
 
-            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "SETTINGS", 54f, UIFactory.Ink);
-            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -30f), new Vector2(700f, 66f));
+            Image ribbon = UIFactory.Ribbon(card.transform, "TitleRibbon", UiStrings.SettingsTitle,
+                UITheme.Grape, Color.white);
+            UIFactory.Place(ribbon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -18f), new Vector2(620f, 84f));
 
-            _soundText = SettingRow(card.transform, "Sound", -120f, ToggleSound);
-            _musicText = SettingRow(card.transform, "Music", -208f, ToggleMusic);
-            _vibrationText = SettingRow(card.transform, "Vibration", -296f, ToggleVibration);
-            _leftHandText = SettingRow(card.transform, "Controls", -384f, ToggleLeftHanded);
-            _sensitivityText = SettingRow(card.transform, "Sensitivity", -472f, CycleSensitivity);
-            _qualityText = SettingRow(card.transform, "Graphics", -560f, CycleQuality);
-            _reduceMotionText = SettingRow(card.transform, "ReduceMotion", -648f, ToggleReduceMotion);
-            SettingRow(card.transform, "REPLAY TUTORIAL", -724f, ReplayTutorial, "ReplayTutorialRow");
+            Image sticker = UIFactory.Sticker(card.transform, "OfflineSticker", "OFFLINE", UITheme.Banana);
+            UIFactory.Place(sticker.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-30f, -110f), new Vector2(210f, 60f));
 
-            Button reset = UIFactory.Button(card.transform, "Reset", "RESET PROGRESS", new Color(0.85f, 0.3f, 0.28f),
-                Color.white, ResetProgress, 26f);
-            UIFactory.Place(reset.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -808f), new Vector2(420f, 70f));
+            _soundText = SettingRow(card.transform, "SOUND", new Vector2(-250f, 140f), ToggleSound);
+            _musicText = SettingRow(card.transform, "MUSIC", new Vector2(-250f, 50f), ToggleMusic);
+            _vibrationText = SettingRow(card.transform, "VIBRATION", new Vector2(-250f, -40f), ToggleVibration);
+            _leftHandText = SettingRow(card.transform, "CONTROLS", new Vector2(-250f, -130f), ToggleLeftHanded);
+            _sensitivityText = SettingRow(card.transform, "SENSITIVITY", new Vector2(250f, 140f), CycleSensitivity);
+            _qualityText = SettingRow(card.transform, "GRAPHICS", new Vector2(250f, 50f), CycleQuality);
+            _reduceMotionText = SettingRow(card.transform, "REDUCE MOTION", new Vector2(250f, -40f), ToggleReduceMotion);
+            SettingRow(card.transform, "REPLAY TUTORIAL", new Vector2(250f, -130f), ReplayTutorial,
+                "ReplayTutorialRow");
 
-            Button back = UIFactory.Button(card.transform, "Back", "BACK", UIFactory.Muted, Color.white,
-                ShowHome, 30f);
-            UIFactory.Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -884f), new Vector2(300f, 72f));
+            Button reset = UIFactory.GlossyButton(card.transform, "Reset", "RESET PROGRESS",
+                UITheme.Berry, Color.white, ResetProgress, new Vector2(320f, 64f));
+            UIFactory.Place(reset.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(-350f, 28f), new Vector2(320f, 64f));
+
+            Button quit = UIFactory.GlossyButton(card.transform, "Quit", UiStrings.QuitGame,
+                UITheme.Muted, Color.white, RequestQuit, new Vector2(240f, 64f));
+            UIFactory.Place(quit.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 28f), new Vector2(240f, 64f));
+
+            Button back = UIFactory.GlossyButton(card.transform, "Back", UiStrings.Back,
+                UITheme.Leaf, Color.white, ShowHome, new Vector2(280f, 68f));
+            UIFactory.Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(330f, 28f), new Vector2(280f, 68f));
 
             backdrop.gameObject.SetActive(false);
             return backdrop.gameObject;
         }
 
-        private TextMeshProUGUI SettingRow(Transform card, string label, float y,
-            UnityEngine.Events.UnityAction action, string objectName = null)
+        private TextMeshProUGUI SettingRow(Transform card, string label, Vector2 position,
+            Action action, string objectName = null)
         {
             string name = string.IsNullOrEmpty(objectName) ? label + "Row" : objectName;
-            Button button = UIFactory.Button(card, name, label, new Color(1f, 0.95f, 0.87f), UIFactory.Ink,
-                () => action(), 30f);
-            UIFactory.Place(button.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, y), new Vector2(700f, 72f));
+            Button button = UIFactory.GlossyButton(card, name, label,
+                new Color(1f, 0.95f, 0.87f), UITheme.Ink, action, new Vector2(460f, 72f));
+            UIFactory.Place(button.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), position, new Vector2(460f, 72f));
             return button.GetComponentInChildren<TextMeshProUGUI>();
         }
 
@@ -506,40 +668,57 @@ namespace ZooChaos.UI
             backdrop.rectTransform.offsetMin = Vector2.zero;
             backdrop.rectTransform.offsetMax = Vector2.zero;
 
-            Image card = UIFactory.Panel(backdrop.transform, "ShopCard", UIFactory.Card);
+            Image card = UIFactory.ChunkyPanel(backdrop.transform, "ShopCard",
+                UITheme.Cream, UITheme.Outline, UITheme.RadiusLarge);
             UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(1420f, 940f));
+                Vector2.zero, new Vector2(1420f, 880f));
 
-            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "MONKEY SHOP", 54f, UIFactory.Ink);
-            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -28f), new Vector2(800f, 66f));
+            Image ribbon = UIFactory.Ribbon(card.transform, "TitleRibbon", UiStrings.ShopTitle,
+                UITheme.Sky, Color.white);
+            UIFactory.Place(ribbon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -18f), new Vector2(620f, 84f));
+
+            _skinsTab = UIFactory.GlossyButton(card.transform, "SkinsTab", "SKINS",
+                UITheme.Leaf, Color.white, () => SetShopTab(false), new Vector2(230f, 60f), UIIcons.Banana);
+            UIFactory.Place(_skinsTab.GetComponent<RectTransform>(), new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f), new Vector2(-140f, -118f), new Vector2(230f, 60f));
+
+            _upgradesTab = UIFactory.GlossyButton(card.transform, "UpgradesTab", "UPGRADES",
+                UITheme.Muted, Color.white, () => SetShopTab(true), new Vector2(230f, 60f), UIIcons.Sparkle);
+            UIFactory.Place(_upgradesTab.GetComponent<RectTransform>(), new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f), new Vector2(140f, -118f), new Vector2(230f, 60f));
+
+            Image nextUnlock = UIFactory.ChunkyPanel(card.transform, "NextUnlockCard",
+                UITheme.Banana, UITheme.Outline, UITheme.RadiusMedium);
+            UIFactory.Place(nextUnlock.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-24f, -118f), new Vector2(380f, 86f));
+
+            TextMeshProUGUI nextTitle = UIFactory.Text(nextUnlock.transform, "Title",
+                UiStrings.NextUnlock, 18f, UITheme.Ink, TextAlignmentOptions.Left);
+            nextTitle.fontStyle = FontStyles.Bold;
+            UIFactory.Place(nextTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(20f, -10f), new Vector2(340f, 24f));
+            _shopNextUnlockText = UIFactory.Text(nextUnlock.transform, "Detail", string.Empty,
+                21f, UITheme.Ink, TextAlignmentOptions.Left);
+            UIFactory.Place(_shopNextUnlockText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(20f, -40f), new Vector2(340f, 32f));
 
             _shopGrid = UIFactory.CreateRect(card.transform, "ShopGrid");
-            UIFactory.Place(_shopGrid, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -10f), new Vector2(1300f, 600f));
+            UIFactory.Place(_shopGrid, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -216f), new Vector2(1300f, 560f));
 
             _upgradeGrid = UIFactory.CreateRect(card.transform, "UpgradeGrid");
-            UIFactory.Place(_upgradeGrid, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -10f), new Vector2(1300f, 600f));
-
-            _skinsTab = UIFactory.Button(card.transform, "SkinsTab", "SKINS", UIFactory.Green,
-                Color.white, () => SetShopTab(false), 28f);
-            UIFactory.Place(_skinsTab.GetComponent<RectTransform>(), new Vector2(0.5f, 1f),
-                new Vector2(0.5f, 1f), new Vector2(-130f, -112f), new Vector2(230f, 56f));
-
-            _upgradesTab = UIFactory.Button(card.transform, "UpgradesTab", "UPGRADES", UIFactory.Muted,
-                Color.white, () => SetShopTab(true), 28f);
-            UIFactory.Place(_upgradesTab.GetComponent<RectTransform>(), new Vector2(0.5f, 1f),
-                new Vector2(0.5f, 1f), new Vector2(130f, -112f), new Vector2(230f, 56f));
+            UIFactory.Place(_upgradeGrid, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -216f), new Vector2(1300f, 560f));
 
             BuildShopCards();
             BuildUpgradeCards();
             SetShopTab(false);
 
-            Button back = UIFactory.Button(card.transform, "Back", "BACK", UIFactory.Muted, Color.white,
-                ShowHome, 30f);
+            Button back = UIFactory.GlossyButton(card.transform, "Back", UiStrings.Back,
+                UITheme.Muted, Color.white, ShowHome, new Vector2(280f, 72f));
             UIFactory.Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 26f), new Vector2(280f, 70f));
+                new Vector2(0f, 24f), new Vector2(280f, 72f));
 
             backdrop.gameObject.SetActive(false);
             return backdrop.gameObject;
@@ -554,6 +733,13 @@ namespace ZooChaos.UI
         {
             _shopButtons.Clear();
             _shopButtonLabels.Clear();
+            _shopCards.Clear();
+            _shopOutlines.Clear();
+            _shopSelected.Clear();
+            _shopLocks.Clear();
+            _shopDims.Clear();
+            _shopPricePills.Clear();
+            _shopPriceTexts.Clear();
 
             for (int i = 0; i < SkinNames.Length; i++)
             {
@@ -561,34 +747,81 @@ namespace ZooChaos.UI
                 int column = i % 3;
                 int row = i / 3;
                 float x = -420f + column * 420f;
-                float y = 150f - row * 300f;
+                float y = 140f - row * 280f;
 
-                Image item = UIFactory.Panel(_shopGrid, "Skin" + i, new Color(1f, 0.95f, 0.87f));
+                Image item = UIFactory.ChunkyPanel(_shopGrid, "Skin" + i,
+                    new Color(0.99f, 0.95f, 0.87f), UITheme.Outline, UITheme.RadiusMedium);
                 UIFactory.Place(item.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(x, y), new Vector2(380f, 268f));
+                    new Vector2(x, y), new Vector2(360f, 250f));
 
-                // Icon sits in the upper-left of the card; the name and price form
-                // a column to its right so nothing overlaps.
-                BuildSkinBadge(item.transform, "Badge", SkinColors[i]);
+                // Icon sits in the upper-left of the card; the name, lock, and
+                // price pill occupy the right column so nothing overlaps.
+                BuildSkinBadge(item.transform, "Badge", SkinColors[i],
+                    new Vector2(0f, 1f), new Vector2(72f, -72f));
 
-                TextMeshProUGUI name = UIFactory.Text(item.transform, "Name", SkinNames[i], 32f, UIFactory.Ink,
-                    TextAlignmentOptions.Left);
+                TextMeshProUGUI name = UIFactory.Text(item.transform, "Name", SkinNames[i],
+                    26f, UITheme.Ink, TextAlignmentOptions.Left);
+                name.fontStyle = FontStyles.Bold;
+                name.enableAutoSizing = true;
+                name.fontSizeMin = 18f;
+                name.fontSizeMax = 26f;
                 UIFactory.Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(148f, -30f), new Vector2(210f, 44f));
+                    new Vector2(132f, -16f), new Vector2(160f, 34f));
 
-                TextMeshProUGUI price = UIFactory.Text(item.transform, "Price",
-                    SkinPrices[i] <= 0 ? "STARTER" : SkinPrices[i] + " coins", 24f, UIFactory.Muted,
-                    TextAlignmentOptions.Left);
-                UIFactory.Place(price.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(148f, -82f), new Vector2(210f, 32f));
+                Image lockIcon = UIFactory.IconImage(item.transform, "LockIcon", UIIcons.Lock,
+                    new Color(0.32f, 0.29f, 0.25f), 24f);
+                UIFactory.Place(lockIcon.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                    new Vector2(-23f, -23f), new Vector2(24f, 24f));
+                lockIcon.gameObject.SetActive(false);
 
-                Button action = UIFactory.Button(item.transform, "Action", "BUY", UIFactory.Green, Color.white,
-                    () => BuySkin(index), 28f);
-                UIFactory.Place(action.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(0f, 22f), new Vector2(320f, 68f));
+                Button action = UIFactory.Button(item.transform, "Action", "BUY", UITheme.Leaf,
+                    Color.white, () => BuySkin(index), 26f);
+                UIFactory.Place(action.GetComponent<RectTransform>(), new Vector2(0.5f, 0f),
+                    new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(320f, 54f));
+
+                Image dim = UIFactory.Panel(item.transform, "LockDim",
+                    new Color(0.08f, 0.06f, 0.05f, 0.22f), false);
+                dim.rectTransform.anchorMin = Vector2.zero;
+                dim.rectTransform.anchorMax = Vector2.one;
+                dim.rectTransform.offsetMin = Vector2.zero;
+                dim.rectTransform.offsetMax = Vector2.zero;
+                dim.raycastTarget = false;
+                dim.gameObject.SetActive(false);
+
+                Image pricePill = UIFactory.ChunkyPanel(item.transform, "PricePill",
+                    UITheme.Ink, UITheme.Outline, UITheme.RadiusSmall);
+                UIFactory.Place(pricePill.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                    new Vector2(-18f, -58f), new Vector2(150f, 30f));
+
+                Image coin = UIFactory.IconImage(pricePill.transform, "Coin", UIIcons.Banana,
+                    UITheme.Banana, 18f);
+                UIFactory.Place(coin.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(18f, 0f), new Vector2(18f, 18f));
+
+                TextMeshProUGUI priceText = UIFactory.Text(pricePill.transform, "PriceText",
+                    string.Empty, 18f, UITheme.Cream, TextAlignmentOptions.Right);
+                UIFactory.Place(priceText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                    new Vector2(-12f, 0f), new Vector2(106f, 24f));
+
+                Image selected = UIFactory.Sticker(item.transform, "SelectedSticker",
+                    UiStrings.Selected, UITheme.Banana);
+                UIFactory.Place(selected.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                    new Vector2(-14f, 72f), new Vector2(170f, 56f));
+                selected.gameObject.SetActive(false);
+
+                // Lock badge and price pill must stay readable above the dim veil.
+                lockIcon.rectTransform.SetAsLastSibling();
+                pricePill.rectTransform.SetAsLastSibling();
 
                 _shopButtons.Add(action);
                 _shopButtonLabels.Add(action.GetComponentInChildren<TextMeshProUGUI>());
+                _shopCards.Add(item);
+                _shopOutlines.Add(item.GetComponent<Outline>());
+                _shopSelected.Add(selected.gameObject);
+                _shopLocks.Add(lockIcon.gameObject);
+                _shopDims.Add(dim.gameObject);
+                _shopPricePills.Add(pricePill.gameObject);
+                _shopPriceTexts.Add(priceText);
             }
         }
 
@@ -609,49 +842,51 @@ namespace ZooChaos.UI
                 int index = i;
                 int column = i % 3;
                 int row = i / 3;
-                float x = -430f + column * 430f;
-                float y = 145f - row * 290f;
+                float x = -420f + column * 420f;
+                float y = 130f - row * 260f;
 
-                Image item = UIFactory.Panel(_upgradeGrid, "Upgrade" + i, new Color(1f, 0.95f, 0.87f));
+                Image item = UIFactory.ChunkyPanel(_upgradeGrid, "Upgrade" + i,
+                    new Color(0.99f, 0.95f, 0.87f), UITheme.Outline, UITheme.RadiusMedium);
                 UIFactory.Place(item.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(x, y), new Vector2(400f, 240f));
+                    new Vector2(x, y), new Vector2(360f, 230f));
 
                 UpgradeDefinition definition = UpgradeCatalog.Get(i);
                 TextMeshProUGUI name = UIFactory.Text(item.transform, "Name", definition.DisplayName,
-                    27f, UIFactory.Ink, TextAlignmentOptions.Left);
+                    23f, UITheme.Ink, TextAlignmentOptions.Left);
+                name.fontStyle = FontStyles.Bold;
                 UIFactory.Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(20f, -10f), new Vector2(300f, 32f));
+                    new Vector2(18f, -10f), new Vector2(250f, 30f));
 
                 Image[] pips = new Image[UpgradeCatalog.MaxTier];
                 for (int p = 0; p < pips.Length; p++)
                 {
                     pips[p] = UIFactory.CircleImage(item.transform, "Pip" + p,
-                        new Color(0.82f, 0.8f, 0.76f), 20f);
+                        new Color(0.82f, 0.8f, 0.76f), 18f);
                     UIFactory.Place(pips[p].rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                        new Vector2(-20f - p * 26f, -16f), new Vector2(20f, 20f));
+                        new Vector2(-18f - p * 24f, -16f), new Vector2(18f, 18f));
                 }
 
                 _upgradePips.Add(pips);
 
                 TextMeshProUGUI effect = UIFactory.Text(item.transform, "Effect",
-                    UpgradeCatalog.EffectText(i, 0), 21f, UIFactory.Muted, TextAlignmentOptions.Left);
+                    UpgradeCatalog.EffectText(i, 0), 18f, UITheme.Muted, TextAlignmentOptions.Left);
                 UIFactory.Place(effect.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(20f, -46f), new Vector2(360f, 24f));
+                    new Vector2(18f, -42f), new Vector2(324f, 24f));
 
                 TextMeshProUGUI cost = UIFactory.Text(item.transform, "Cost", string.Empty,
-                    20f, UIFactory.Ink, TextAlignmentOptions.Left);
+                    17f, UITheme.Ink, TextAlignmentOptions.Left);
                 UIFactory.Place(cost.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(20f, -74f), new Vector2(360f, 24f));
+                    new Vector2(18f, -68f), new Vector2(324f, 22f));
 
                 TextMeshProUGUI reason = UIFactory.Text(item.transform, "Reason", string.Empty,
-                    18f, UIFactory.Red, TextAlignmentOptions.Left);
+                    15f, UITheme.Berry, TextAlignmentOptions.Left);
                 UIFactory.Place(reason.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(20f, -100f), new Vector2(360f, 22f));
+                    new Vector2(18f, -92f), new Vector2(324f, 22f));
 
-                Button action = UIFactory.Button(item.transform, "Action", "BUY", UIFactory.Green,
-                    Color.white, () => BuyUpgrade(index), 24f);
+                Button action = UIFactory.GlossyButton(item.transform, "Action", "BUY",
+                    UITheme.Leaf, Color.white, () => BuyUpgrade(index), new Vector2(320f, 50f));
                 UIFactory.Place(action.GetComponent<RectTransform>(), new Vector2(0.5f, 0f),
-                    new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(360f, 52f));
+                    new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(320f, 50f));
 
                 _upgradeButtons.Add(action);
                 _upgradeCostLabels.Add(cost);
@@ -666,9 +901,15 @@ namespace ZooChaos.UI
         /// </summary>
         private static void BuildSkinBadge(Transform parent, string name, Color skin)
         {
+            BuildSkinBadge(parent, name, skin, new Vector2(0f, 1f), new Vector2(78f, -78f));
+        }
+
+        private static void BuildSkinBadge(Transform parent, string name, Color skin,
+            Vector2 anchor, Vector2 position)
+        {
             Image head = UIFactory.CircleImage(parent, name, skin, 100f);
-            UIFactory.Place(head.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(78f, -78f), new Vector2(100f, 100f));
+            UIFactory.Place(head.rectTransform, anchor, new Vector2(0.5f, 0.5f),
+                position, new Vector2(100f, 100f));
 
             Color ear = Color.Lerp(skin, Color.black, 0.18f);
             Image leftEar = UIFactory.CircleImage(head.transform, "EarLeft", ear, 34f);
@@ -761,8 +1002,8 @@ namespace ZooChaos.UI
             if (_dailyStatusText != null)
             {
                 _dailyStatusText.text = DailyChallengeProgress.HasRewardedToday(save, DateTime.UtcNow)
-                    ? "CLEARED TODAY  ·  RETRY FOR A BETTER BEST"
-                    : $"CLEAR FOR +{DailyChallenge.CompletionRewardCoins} COINS  ·  RETRIES ALLOWED";
+                    ? "CLEARED TODAY  ·  COME BACK TOMORROW"
+                    : $"CLEAR FOR +{DailyChallenge.CompletionRewardCoins} COINS  ·  RETRY ANYTIME";
             }
         }
 
@@ -771,6 +1012,21 @@ namespace ZooChaos.UI
 
         /// <summary>Today's streak/best line; exposed for UI verification.</summary>
         public string DailyProgressText => _dailyProgressText != null ? _dailyProgressText.text : null;
+
+        /// <summary>Hero wordmark text; exposed for UI verification.</summary>
+        public string WordmarkText => _wordmarkTitle != null ? _wordmarkTitle.text : null;
+
+        /// <summary>Continue-card heading such as "LEVEL 3  /  ENTRANCE MAYHEM".</summary>
+        public string ContinueCardTitle => _continueTitle != null ? _continueTitle.text : null;
+
+        /// <summary>Continue-card action label, "CONTINUE" or "START ADVENTURE".</summary>
+        public string ContinueButtonLabel => _continueButtonLabel != null ? _continueButtonLabel.text : null;
+
+        /// <summary>Continue-card unlock hint.</summary>
+        public string NextUnlockText => _nextUnlockText != null ? _nextUnlockText.text : null;
+
+        /// <summary>Level index targeted by the continue card.</summary>
+        public int ContinueCardLevelIndex => _continueIndex;
 
         private void RefreshHeader()
         {
@@ -806,14 +1062,67 @@ namespace ZooChaos.UI
                 _masteredText.text = $"MASTERED {totalMastered}/{levelCount}";
             }
 
-            if (_playerText != null)
+            if (_levelStickerText != null)
             {
-                _playerText.text = $"LEVEL {LevelProgress.PlayerLevel(save.xp)}";
+                _levelStickerText.text = $"STARS {totalStars}/{LevelProgress.MaxStars(levelCount)}";
             }
 
-            if (_xpFill != null)
+            RefreshContinueCard(save, levelCount, totalStars);
+        }
+
+        /// <summary>
+        /// Points the hero continue card at the first unfinished unlocked level and
+        /// falls back to the final level once every stage is complete.
+        /// </summary>
+        private void RefreshContinueCard(SaveData save, int levelCount, int totalStars)
+        {
+            if (_continueTitle == null || _database == null || _database.Count == 0)
             {
-                _xpFill.fillAmount = LevelProgress.PlayerLevelProgress(save.xp);
+                return;
+            }
+
+            int count = Mathf.Min(levelCount, _database.Count);
+            _continueIndex = Mathf.Clamp(save.unlockedLevels - 1, 0, Mathf.Max(0, count - 1));
+
+            LevelDefinition definition = _database.Get(_continueIndex);
+            _continueTitle.text = UiStrings.ContinueTitle(
+                _continueIndex + 1,
+                definition != null ? definition.displayName : string.Empty);
+
+            if (_continueObjective != null)
+            {
+                _continueObjective.text = definition != null ? definition.objectiveText : string.Empty;
+            }
+
+            int stars = save.stars != null && _continueIndex < save.stars.Length
+                ? Mathf.Clamp(save.stars[_continueIndex], 0, 3)
+                : 0;
+            if (_continueStars != null)
+            {
+                for (int i = 0; i < _continueStars.Length; i++)
+                {
+                    if (_continueStars[i] != null)
+                    {
+                        _continueStars[i].color = i < stars
+                            ? UITheme.Banana
+                            : new Color(0.82f, 0.8f, 0.76f);
+                    }
+                }
+            }
+
+            if (_continueButtonLabel != null)
+            {
+                bool newPlayer = save.unlockedLevels <= 1 && totalStars <= 0;
+                _continueButtonLabel.text = newPlayer ? UiStrings.StartAdventure : UiStrings.Continue;
+            }
+
+            if (_nextUnlockText != null)
+            {
+                bool allUnlocked = count <= 0 || save.unlockedLevels >= count;
+                _nextUnlockText.text = UiStrings.NextUnlockLine(
+                    Mathf.Clamp(save.unlockedLevels, 1, Mathf.Max(1, count)),
+                    Mathf.Clamp(save.unlockedLevels + 1, 1, Mathf.Max(1, count)),
+                    allUnlocked);
             }
         }
 
@@ -850,8 +1159,7 @@ namespace ZooChaos.UI
                 bool mastered = unlocked && LevelProgress.IsMastered(stars, collected);
 
                 TextMeshProUGUI label = _levelLabels[i];
-                label.fontSize = mastered ? 23f : 28f;
-                label.rectTransform.anchoredPosition = new Vector2(mastered ? -10f : 0f, -4f);
+                label.fontSizeMax = mastered ? 23f : 26f;
 
                 if (!available)
                 {
@@ -887,10 +1195,22 @@ namespace ZooChaos.UI
                     banana.gameObject.SetActive(collected);
                 }
 
-                TextMeshProUGUI rules = _levelRules[i];
-                if (rules != null && definition != null)
+                if (i < _levelLocks.Count && _levelLocks[i] != null)
                 {
-                    rules.text = LevelProgress.StarRuleText(definition.star2Chaos, definition.star3Chaos);
+                    _levelLocks[i].SetActive(!unlocked || !available);
+                }
+
+                TextMeshProUGUI rules = _levelRules[i];
+                if (rules != null)
+                {
+                    // Locked cards show LOCKED plus a dimmed card; star rules
+                    // behind the veil read as visual noise, so hide them.
+                    bool showRules = unlocked && available;
+                    rules.gameObject.SetActive(showRules);
+                    if (showRules)
+                    {
+                        rules.text = LevelProgress.StarRuleText(definition.star2Chaos, definition.star3Chaos);
+                    }
                 }
             }
         }
@@ -958,6 +1278,7 @@ namespace ZooChaos.UI
             RefreshSkinCards(manager.Save);
             RefreshUpgradeCards(manager.Save);
             RefreshShopTabs();
+            RefreshShopNextUnlock(manager.Save);
         }
 
         private void RefreshSkinCards(SaveData save)
@@ -986,6 +1307,55 @@ namespace ZooChaos.UI
                     label.text = SkinPrices[i] <= 0 ? "FREE" : "BUY  " + SkinPrices[i];
                     button.interactable = save.coins >= SkinPrices[i];
                 }
+
+                if (i < _shopCards.Count && _shopOutlines[i] != null)
+                {
+                    Outline outline = _shopOutlines[i];
+                    outline.effectColor = equipped ? UITheme.Banana : UITheme.Outline;
+                    float width = equipped ? UITheme.OutlineThick : UITheme.OutlineThin;
+                    outline.effectDistance = new Vector2(width, -width);
+                }
+
+                Toggle(_shopSelected, i, equipped);
+                Toggle(_shopLocks, i, !owned);
+                Toggle(_shopDims, i, !owned);
+                Toggle(_shopPricePills, i, !owned && SkinPrices[i] > 0);
+
+                if (i < _shopPriceTexts.Count && _shopPriceTexts[i] != null)
+                {
+                    _shopPriceTexts[i].text = SkinPrices[i].ToString();
+                }
+            }
+        }
+
+        /// <summary>Shows the cheapest skin the player still does not own.</summary>
+        private void RefreshShopNextUnlock(SaveData save)
+        {
+            if (_shopNextUnlockText == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < SkinNames.Length; i++)
+            {
+                bool owned = save.ownedSkins != null && save.ownedSkins.Contains(SkinNames[i]);
+                if (!owned)
+                {
+                    _shopNextUnlockText.text = SkinPrices[i] <= 0
+                        ? SkinNames[i] + "  ·  FREE"
+                        : SkinNames[i] + "  ·  " + SkinPrices[i] + " COINS";
+                    return;
+                }
+            }
+
+            _shopNextUnlockText.text = UiStrings.AllSkinsOwned;
+        }
+
+        private static void Toggle(List<GameObject> list, int index, bool visible)
+        {
+            if (index >= 0 && index < list.Count && list[index] != null)
+            {
+                list[index].SetActive(visible);
             }
         }
 
@@ -1039,12 +1409,12 @@ namespace ZooChaos.UI
         {
             if (_skinsTab != null)
             {
-                _skinsTab.GetComponent<Image>().color = _showUpgrades ? UIFactory.Muted : UIFactory.Green;
+                _skinsTab.GetComponent<Image>().color = _showUpgrades ? UITheme.Muted : UITheme.Leaf;
             }
 
             if (_upgradesTab != null)
             {
-                _upgradesTab.GetComponent<Image>().color = _showUpgrades ? UIFactory.Green : UIFactory.Muted;
+                _upgradesTab.GetComponent<Image>().color = _showUpgrades ? UITheme.Leaf : UITheme.Muted;
             }
         }
 
@@ -1094,7 +1464,8 @@ namespace ZooChaos.UI
             RefreshShop();
         }
 
-        private void PlayNextLevel()
+        /// <summary>Loads the next unfinished level shown on the continue card.</summary>
+        private void ContinueLevel()
         {
             GameManager manager = GameManager.Instance;
             if (manager == null)
@@ -1108,7 +1479,7 @@ namespace ZooChaos.UI
                 return;
             }
 
-            int index = Mathf.Clamp(manager.Save.unlockedLevels - 1, 0, _database.Count - 1);
+            int index = Mathf.Clamp(_continueIndex, 0, _database.Count - 1);
             PlayLevel(index);
         }
 

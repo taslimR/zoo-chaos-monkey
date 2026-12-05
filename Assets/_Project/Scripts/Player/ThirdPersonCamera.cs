@@ -29,6 +29,9 @@ namespace ZooChaos.Player
         private Vector3 _smoothVelocity;
         private float _trauma;
 
+        /// <summary>Slow menu orbit, 20% calmer than the original 4 degrees/second.</summary>
+        public const float MenuOrbitDegreesPerSecond = 3.2f;
+
         /// <summary>How quickly camera trauma drains per second.</summary>
         public const float TraumaDecayPerSecond = 1.6f;
 
@@ -187,7 +190,7 @@ namespace ZooChaos.Player
             if (_menuMode)
             {
                 _trauma = 0f;
-                _yaw += 4f * Time.unscaledDeltaTime;
+                _yaw += MenuOrbitDegreesPerSecond * Time.unscaledDeltaTime;
                 Quaternion rotation = Quaternion.Euler(_pitch, _yaw, 0f);
                 Vector3 position = _menuCenter - rotation * Vector3.forward * 19f + Vector3.up * 7.5f;
                 transform.position = Vector3.SmoothDamp(transform.position, position, ref _smoothVelocity, 0.4f, Mathf.Infinity, Time.unscaledDeltaTime);

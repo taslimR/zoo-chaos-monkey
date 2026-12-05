@@ -12,8 +12,14 @@ namespace ZooChaos.UI
     [DisallowMultipleComponent]
     public sealed class MenuDiorama : MonoBehaviour
     {
+        private const float WaveSeconds = 1.15f;
+        private const float WaveSwingDegrees = 20f;
+
         private Transform _monkey;
+        private Transform _monkeyRig;
         private MonkeyVisual _monkeyVisual;
+        private float _nextWaveAt;
+        private float _waveEndsAt;
 
         /// <summary>Builds the menu diorama under this transform.</summary>
         public void Build()
@@ -118,14 +124,41 @@ namespace ZooChaos.UI
             PropFactory.Animal(transform, "MenuGiraffe", new Vector3(8.5f, 0f, 6.5f), "giraffe",
                 new Color(0.94f, 0.78f, 0.42f), palette.Accent);
 
+            GameObject rigObject = new GameObject("MenuMascotRig");
+            rigObject.transform.SetParent(transform, false);
+            _monkeyRig = rigObject.transform;
+
             GameObject monkeyObject = new GameObject("MenuMonkey");
-            monkeyObject.transform.SetParent(transform, false);
-            // Stand the hero on the near rim of the fountain so the opening
-            // camera sees the face instead of the fountain blocking the model.
-            monkeyObject.transform.localPosition = new Vector3(0f, 0.1f, -3.6f);
+            monkeyObject.transform.SetParent(_monkeyRig, false);
+            // Keep the hero at a camera-relative offset so the slow menu orbit
+            // can never swing it behind the HUD or off the frame.
+            monkeyObject.transform.localPosition = new Vector3(3.1f, 0.1f, -2.2f);
+            monkeyObject.transform.localRotation = Quaternion.Euler(0f, 218f, 0f);
+            monkeyObject.transform.localScale = Vector3.one * 2.2f;
             _monkey = monkeyObject.transform;
             _monkeyVisual = monkeyObject.AddComponent<MonkeyVisual>();
             _monkeyVisual.ApplySkin(GameManager.Instance != null ? GameManager.Instance.Save.selectedSkin : "Classic");
+
+            // A warm rim spot lifts the mascot off the dusk background. It rides
+            // on the mascot rig so the light stays camera-relative too.
+            GameObject spotlight = new GameObject("MenuSpotlight");
+            spotlight.transform.SetParent(_monkeyRig, false);
+            spotlight.transform.localPosition = new Vector3(3.1f, 6.2f, -6.0f);
+            spotlight.transform.localRotation = Quaternion.LookRotation(
+                new Vector3(3.1f, 1f, -2.2f) - spotlight.transform.localPosition);
+            Light spot = spotlight.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.color = new Color(1f, 0.93f, 0.8f);
+            spot.intensity = 2.2f;
+            spot.range = 22f;
+            spot.spotAngle = 54f;
+            spot.innerSpotAngle = 22f;
+            spot.shadows = LightShadows.Soft;
+            spot.shadowStrength = 0.35f;
+
+            // First friendly wave lands shortly after the menu appears, then the
+            // mascot waves again every six to eight seconds.
+            _nextWaveAt = Time.unscaledTime + 2.5f;
 
             for (int i = 0; i < 3; i++)
             {
@@ -154,10 +187,46 @@ namespace ZooChaos.UI
             }
 
             float time = Time.unscaledTime;
-            _monkey.localRotation = Quaternion.Euler(0f, 155f + Mathf.Sin(time * 0.5f) * 22f, 0f);
+            // Turn the mascot rig with the orbit so the hero keeps the same
+            // right-of-center screen spot while still standing in the diorama.
+            if (Camera.main != null && _monkeyRig != null)
+            {
+                Vector3 toCamera = Camera.main.transform.position - transform.position;
+                toCamera.y = 0f;
+                float cameraYaw = Mathf.Atan2(toCamera.x, toCamera.z) * Mathf.Rad2Deg;
+                _monkeyRig.localRotation = Quaternion.Euler(0f, cameraYaw + 180f, 0f);
+            }
+
+            // Keep the hero facing the orbiting camera so it always reads as the
+            // menu mascot instead of turning its back on the player.
+            float yaw = 218f;
+            if (Camera.main != null)
+            {
+                Vector3 toCamera = Camera.main.transform.position - _monkey.position;
+                yaw = Mathf.Atan2(toCamera.x, toCamera.z) * Mathf.Rad2Deg;
+            }
+
+            _monkey.rotation = Quaternion.Euler(0f, yaw + Mathf.Sin(time * 0.5f) * 8f, 0f);
             float prankPulse = Mathf.Max(0f, Mathf.Sin(time * 1.6f));
             _monkeyVisual.Animate(1.3f, true, false, false, false,
                 prankPulse > 0.86f ? 0.45f : 0f, false, false);
+
+            if (time >= _nextWaveAt)
+            {
+                _waveEndsAt = time + WaveSeconds;
+                _nextWaveAt = _waveEndsAt + Random.Range(6f, 8f);
+            }
+
+            if (time < _waveEndsAt)
+            {
+                Transform arm = _monkeyVisual.ArmRight;
+                if (arm != null)
+                {
+                    float wave = Mathf.Sin((time - (_waveEndsAt - WaveSeconds)) * 9f);
+                    arm.localRotation = Quaternion.Euler(-150f + wave * 6f, 0f,
+                        20f + wave * WaveSwingDegrees);
+                }
+            }
         }
     }
 }

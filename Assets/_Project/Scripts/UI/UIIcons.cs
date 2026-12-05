@@ -31,6 +31,21 @@ namespace ZooChaos.UI
             new Vector2(0.58f, -0.02f)
         };
 
+        private static readonly Vector2[] PlayPoints =
+        {
+            new Vector2(-0.46f, 0.76f),
+            new Vector2(0.72f, 0f),
+            new Vector2(-0.46f, -0.76f)
+        };
+
+        private static readonly Vector2[] BagPoints =
+        {
+            new Vector2(-0.54f, 0.1f),
+            new Vector2(0.54f, 0.1f),
+            new Vector2(0.6f, -0.76f),
+            new Vector2(-0.6f, -0.76f)
+        };
+
         private static Sprite _target;
         private static Sprite _clock;
         private static Sprite _check;
@@ -46,6 +61,10 @@ namespace ZooChaos.UI
         private static Sprite _ring;
         private static Sprite _arrow;
         private static Sprite _banana;
+        private static Sprite _gear;
+        private static Sprite _bag;
+        private static Sprite _lock;
+        private static Sprite _play;
 
         public static Sprite Target => Get(ref _target, "ZooIconTarget", TargetMask);
 
@@ -75,7 +94,15 @@ namespace ZooChaos.UI
 
         public static Sprite Arrow => Get(ref _arrow, "ZooIconArrow", ArrowMask);
 
+        public static Sprite Play => Get(ref _play, "ZooIconPlay", PlayMask);
+
         public static Sprite Banana => Get(ref _banana, "ZooIconBanana", BananaMask);
+
+        public static Sprite Gear => Get(ref _gear, "ZooIconGear", GearMask);
+
+        public static Sprite Bag => Get(ref _bag, "ZooIconBag", BagMask);
+
+        public static Sprite Lock => Get(ref _lock, "ZooIconLock", LockMask);
 
         private static Sprite Get(ref Sprite cached, string name, Func<Vector2, float> mask)
         {
@@ -231,6 +258,11 @@ namespace ZooChaos.UI
             return Polygon(p, ArrowPoints);
         }
 
+        private static float PlayMask(Vector2 p)
+        {
+            return Polygon(p, PlayPoints);
+        }
+
         private static float BananaMask(Vector2 p)
         {
             float outer = Circle(p, new Vector2(-0.04f, 0.06f), 0.78f);
@@ -239,6 +271,45 @@ namespace ZooChaos.UI
             float tip = Circle(p, new Vector2(-0.68f, -0.48f), 0.075f);
             float stem = Capsule(p, new Vector2(0.42f, 0.48f), new Vector2(0.58f, 0.66f), 0.055f);
             return Union(Union(body, tip), stem);
+        }
+
+        private static float GearMask(Vector2 p)
+        {
+            float ring = RingShape(p, Vector2.zero, 0.5f, 0.105f);
+            float teeth = 1f;
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * Mathf.PI * 0.25f;
+                Vector2 center = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 0.72f;
+                teeth = Union(teeth, RoundedBox(p, center, new Vector2(0.11f, 0.11f), 0.035f));
+            }
+
+            return Subtract(Union(ring, teeth), Circle(p, Vector2.zero, 0.17f));
+        }
+
+        private static float BagMask(Vector2 p)
+        {
+            float body = Polygon(p, BagPoints);
+            float leftHandle = Subtract(
+                RingShape(p, new Vector2(-0.28f, 0.16f), 0.13f, 0.05f),
+                RoundedBox(p, new Vector2(0f, -0.08f), new Vector2(0.4f, 0.18f), 0.02f));
+            float rightHandle = Subtract(
+                RingShape(p, new Vector2(0.28f, 0.16f), 0.13f, 0.05f),
+                RoundedBox(p, new Vector2(0f, -0.08f), new Vector2(0.4f, 0.18f), 0.02f));
+            return Union(body, Union(leftHandle, rightHandle));
+        }
+
+        private static float LockMask(Vector2 p)
+        {
+            float body = RoundedBox(p, new Vector2(0f, -0.2f), new Vector2(0.46f, 0.34f), 0.09f);
+            float shackle = Subtract(
+                RingShape(p, new Vector2(0f, 0.24f), 0.3f, 0.085f),
+                RoundedBox(p, new Vector2(0f, 0.1f), new Vector2(0.36f, 0.2f), 0.02f));
+            float shape = Union(body, shackle);
+            float keyhole = Union(
+                Circle(p, new Vector2(0f, -0.14f), 0.095f),
+                RoundedBox(p, new Vector2(0f, -0.3f), new Vector2(0.055f, 0.12f), 0.02f));
+            return Subtract(shape, keyhole);
         }
 
         private static float Circle(Vector2 p, Vector2 center, float radius)

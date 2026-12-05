@@ -30,6 +30,11 @@ namespace ZooChaos.UI
         public const string MainMenu = "MAIN MENU";
         public const string Claim = "CLAIM";
         public const string DoubleCoins = "DOUBLE COINS";
+        public const string Selected = "SELECTED";
+        public const string NextUnlock = "NEXT UNLOCK";
+        public const string AllSkinsOwned = "ALL SKINS OWNED";
+        public const string QuitGame = "QUIT GAME";
+        public const string AllLevelsUnlocked = "ALL LEVELS UNLOCKED";
 
         // Screen titles
         public const string SelectLevel = "SELECT A LEVEL";
@@ -109,6 +114,27 @@ namespace ZooChaos.UI
         public static string VersionLabel(string version)
         {
             return "Offline  ·  v" + version;
+        }
+
+        /// <summary>Footer line for the recomposed menu.</summary>
+        public static string MenuFooter(string version)
+        {
+            return "OFFLINE  /  v" + version;
+        }
+
+        /// <summary>Continue-card title such as "LEVEL 3  /  ENTRANCE MAYHEM".</summary>
+        public static string ContinueTitle(int level, string displayName)
+        {
+            string name = string.IsNullOrEmpty(displayName) ? "NEXT LEVEL" : displayName.ToUpperInvariant();
+            return "LEVEL " + level + "  /  " + name;
+        }
+
+        /// <summary>Compact next-unlock line for the continue card.</summary>
+        public static string NextUnlockLine(int currentLevel, int nextLevel, bool allUnlocked)
+        {
+            return allUnlocked
+                ? AllLevelsUnlocked
+                : "FINISH LEVEL " + currentLevel + " TO UNLOCK LEVEL " + nextLevel;
         }
     }
 }

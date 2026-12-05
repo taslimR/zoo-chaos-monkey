@@ -32,7 +32,11 @@ namespace ZooChaos.Tests.EditMode
             UIIcons.Joystick,
             UIIcons.Ring,
             UIIcons.Arrow,
-            UIIcons.Banana
+            UIIcons.Play,
+            UIIcons.Banana,
+            UIIcons.Gear,
+            UIIcons.Bag,
+            UIIcons.Lock
         };
 
         [Test]
