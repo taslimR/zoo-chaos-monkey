@@ -17,9 +17,19 @@ namespace ZooChaos.UI
         public const float MinActionClusterScale = 0.72f;
         public const float MaxActionClusterScale = 1.15f;
 
+        /// <summary>Prompt pill width on 16:9 and wider canvases.</summary>
+        public const float PromptWidthWide = 620f;
+
+        /// <summary>Prompt pill width on 4:3 (and squarer) canvases.</summary>
+        public const float PromptWidthNarrow = 520f;
+
+        /// <summary>Prompt pill height used by the HUD.</summary>
+        public const float PromptHeight = 72f;
+
         private const float WideAspect = 16f / 9f;
         private const float NarrowAspect = 4f / 3f;
         private const float UltraWideAspect = 21f / 9f;
+        private const float NarrowPromptAspect = 3f / 2f;
 
         /// <summary>
         /// Bottom-anchored Y for the prompt pill. The prompt always sits above
@@ -55,6 +65,24 @@ namespace ZooChaos.UI
 
             float scale = Mathf.Min(width / ReferenceWidth, height / ReferenceHeight);
             return Mathf.Clamp(scale, MinActionClusterScale, MaxActionClusterScale);
+        }
+
+        /// <summary>
+        /// Prompt pill width. Narrow (3:2 and squarer) canvases use the shorter
+        /// pill so it clears the action cluster, and the pill never grows wider
+        /// than the usable safe area.
+        /// </summary>
+        public static float PromptWidth(float canvasWidth, float aspect)
+        {
+            if (canvasWidth <= 0f)
+            {
+                return PromptWidthWide;
+            }
+
+            float safeAspect = SanitizeAspect(aspect);
+            float desired = safeAspect <= NarrowPromptAspect ? PromptWidthNarrow : PromptWidthWide;
+            float usable = Mathf.Max(320f, canvasWidth - SafeMargin(canvasWidth) * 2f);
+            return Mathf.Min(desired, usable);
         }
 
         /// <summary>

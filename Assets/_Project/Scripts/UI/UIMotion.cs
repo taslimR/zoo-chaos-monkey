@@ -68,6 +68,27 @@ namespace ZooChaos.UI
             UiMotionRunner.For(target).Play(PulseRoutine(target, duration, scale));
         }
 
+        /// <summary>
+        /// Quick emphasis pop. Used for combos, coins, stars, and lost hearts.
+        /// The optional delay lets a caller stagger a row of stars.
+        /// </summary>
+        public static void Pop(RectTransform target, float duration = 0.22f,
+            float scale = 1.12f, float delay = 0f)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            if (ReduceMotion || duration <= 0f || !target.gameObject.activeInHierarchy)
+            {
+                target.localScale = Vector3.one;
+                return;
+            }
+
+            UiMotionRunner.For(target).Play(PopRoutine(target, duration, scale, delay));
+        }
+
         /// <summary>Horizontal shake that decays to rest.</summary>
         public static void Shake(RectTransform target, float duration = 0.3f, float magnitude = 12f)
         {
@@ -121,6 +142,27 @@ namespace ZooChaos.UI
 
         private static IEnumerator PulseRoutine(RectTransform target, float duration, float scale)
         {
+            float elapsed = 0f;
+            float peak = Mathf.Max(1f, scale);
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float value = 1f + Mathf.Sin(t * Mathf.PI) * (peak - 1f);
+                target.localScale = new Vector3(value, value, 1f);
+                yield return null;
+            }
+
+            target.localScale = Vector3.one;
+        }
+
+        private static IEnumerator PopRoutine(RectTransform target, float duration, float scale, float delay)
+        {
+            if (delay > 0f)
+            {
+                yield return new WaitForSecondsRealtime(delay);
+            }
+
             float elapsed = 0f;
             float peak = Mathf.Max(1f, scale);
             while (elapsed < duration)

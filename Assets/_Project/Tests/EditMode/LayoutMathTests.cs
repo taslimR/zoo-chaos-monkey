@@ -91,6 +91,38 @@ namespace ZooChaos.Tests.EditMode
         }
 
         [Test]
+        public void PromptWidthMatchesThePlanAtEachAspect()
+        {
+            Assert.AreEqual(LayoutMath.PromptWidthWide,
+                LayoutMath.PromptWidth(1920f, SixteenNine), 0.001f);
+            Assert.AreEqual(LayoutMath.PromptWidthWide,
+                LayoutMath.PromptWidth(2400f, TwentyNine), 0.001f);
+            Assert.AreEqual(LayoutMath.PromptWidthNarrow,
+                LayoutMath.PromptWidth(1440f, FourThree), 0.001f);
+        }
+
+        [Test]
+        public void PromptWidthNeverExceedsTheCanvas()
+        {
+            Assert.LessOrEqual(LayoutMath.PromptWidth(360f, FourThree), 360f);
+            Assert.LessOrEqual(LayoutMath.PromptWidth(480f, SixteenNine), 480f);
+            Assert.Greater(LayoutMath.PromptWidth(0f, SixteenNine), 0f);
+        }
+
+        [Test]
+        public void NarrowPromptClearsTheScaledActionClusterAtFourThree()
+        {
+            float promptY = LayoutMath.PromptY(1080f, FourThree);
+            float promptWidth = LayoutMath.PromptWidth(1440f, FourThree);
+            float clusterScale = LayoutMath.ActionClusterScale(1440f, 1080f);
+
+            Assert.Greater(promptY, LayoutMath.ActionClusterHeight * clusterScale,
+                "The prompt must sit above the scaled action cluster at 4:3.");
+            Assert.Less(promptWidth, LayoutMath.PromptWidthWide,
+                "The prompt must narrow at 4:3 so it does not reach the action cluster.");
+        }
+
+        [Test]
         public void SafeMarginMatchesThePlan()
         {
             Assert.AreEqual(48f, LayoutMath.SafeMargin(1920f), 0.001f);

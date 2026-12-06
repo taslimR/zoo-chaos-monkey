@@ -8,6 +8,14 @@ namespace ZooChaos.Core
     {
         bool IsInitialized { get; }
         bool RemoveAds { get; set; }
+
+        /// <summary>
+        /// True only when this adapter will actually serve between-level
+        /// interstitials. The offline stub reports false so the pause panel
+        /// hides its transparency line.
+        /// </summary>
+        bool InterstitialsEnabled { get; }
+
         void Initialize();
         void ShowRewarded(string placement, Action<bool> completed);
         void ShowInterstitial(Action completed);

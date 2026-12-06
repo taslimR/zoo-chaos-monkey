@@ -23,6 +23,9 @@ namespace ZooChaos.UI
         /// <summary>Current normalized stick value.</summary>
         public Vector2 Value { get; private set; }
 
+        /// <summary>True while a finger is holding the stick.</summary>
+        public bool IsDragging => _dragging;
+
         public void Setup(RectTransform area, RectTransform handle, Canvas canvas, float radius)
         {
             _area = area;

@@ -25,7 +25,6 @@ namespace ZooChaos.UI
         private RectTransform _safe;
 
         private TextMeshProUGUI _objectiveText;
-        private TextMeshProUGUI _progressText;
         private TextMeshProUGUI _timerText;
         private TextMeshProUGUI _coinsText;
         private TextMeshProUGUI _promptText;
@@ -50,6 +49,14 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _loseDailyText;
         private TextMeshProUGUI _soundLabel;
         private TextMeshProUGUI _musicLabel;
+        private TextMeshProUGUI _levelChipText;
+        private TextMeshProUGUI _questObjectiveText;
+        private TextMeshProUGUI _questRewardText;
+        private TextMeshProUGUI _questProgressText;
+        private TextMeshProUGUI _chaosGoalText;
+        private TextMeshProUGUI _threatBadgeText;
+        private TextMeshProUGUI _moveLabel;
+        private TextMeshProUGUI _adTransparencyText;
         private GameObject _bananaHint;
         private TextMeshProUGUI _bananaHintText;
         private Image _bananaHintArrow;
@@ -62,8 +69,9 @@ namespace ZooChaos.UI
         private Image _comboBackground;
         private Image[] _hearts;
         private Image[] _winStars;
-        private Image _progressIcon;
         private Image _objectiveFill;
+        private Image _questProgressFill;
+        private Image _threatBadgeFill;
         private CanvasGroup _bannerGroup;
         private GameObject _pausePanel;
         private GameObject _winPanel;
@@ -79,21 +87,29 @@ namespace ZooChaos.UI
         private bool _helpFromPause;
         private float _prankScanTimer;
         private bool _prankReady;
-        private float _heartPunch;
-        private int _heartPunchIndex = -1;
         private int _lastLives = -1;
         private bool _objectiveComplete;
+        private bool _threatBadgeAlert;
 
         private RectTransform _joystickArea;
         private RectTransform _hiddenRect;
+        private VirtualJoystick _joystick;
         private readonly List<ActionPlacement> _actionPlacements = new List<ActionPlacement>();
         private bool _leftHanded;
         private bool _layoutBuilt;
+        private float _clusterScale = 1f;
+        private Vector2 _lastSafeSize;
+        private bool _hasSafeSize;
 
+        private int _lastTimerSecond = -1;
+        private int _lastPranks = -1;
+        private int _lastFocusPranks = -1;
+        private int _lastCollected = -1;
+        private int _lastTargetPranks = -1;
+        private int _lastFocusTarget = -1;
+        private int _lastCollectTarget = -1;
         private const float FloatingChaosLifetime = 0.8f;
-        private const float ComboPunchDuration = 0.3f;
         private readonly List<FloatingChaos> _floatingChaos = new List<FloatingChaos>();
-        private float _comboPunch;
 
         private sealed class FloatingChaos
         {
@@ -106,6 +122,7 @@ namespace ZooChaos.UI
         {
             public RectTransform Rect;
             public Vector2 Position;
+            public Vector2 Size;
         }
 
         /// <summary>Runtime parts of one touch action so the HUD can animate it.</summary>
@@ -190,7 +207,8 @@ namespace ZooChaos.UI
             Vector2 anchor,
             Vector2 pivot,
             Vector2 position,
-            bool leftHanded)
+            bool leftHanded,
+            Vector2? sizeDelta = null)
         {
             if (rect == null)
             {
@@ -205,15 +223,17 @@ namespace ZooChaos.UI
             rect.anchorMax = resolvedAnchor;
             rect.pivot = resolvedPivot;
             rect.anchoredPosition = resolvedPosition;
+            if (sizeDelta.HasValue)
+            {
+                rect.sizeDelta = sizeDelta.Value;
+            }
         }
 
         private float _toastTimer;
         private float _bannerTimer;
         private float _comboTimer;
         private float _tutorialTimer = 14f;
-        private string _lastSummary;
         private string _lastPrompt;
-        private string _lastTimer;
         private int _lastCoins = -1;
         private float _chaosTarget;
         private Vector3 _goatMarkerWorld;
@@ -241,6 +261,7 @@ namespace ZooChaos.UI
             BuildHelpPanel();
             BuildWinPanel();
             BuildLosePanel();
+            ApplyResponsiveLayout();
 
             SetPrompt(string.Empty);
             ShowBanner(level.Definition.displayName, level.Definition.ObjectiveSummary());
@@ -285,127 +306,385 @@ namespace ZooChaos.UI
 
         private void BuildTopBar()
         {
-            Image objectiveCard = UIFactory.Panel(_safe, "ObjectiveCard", UIFactory.Card);
-            UIFactory.Place(objectiveCard.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(28f, -24f), new Vector2(470f, 248f));
+            BuildPauseRail();
+            BuildObjectiveRibbon();
+            BuildQuestCard();
+            BuildChaosMeter();
+            BuildComboRibbon();
+            BuildTopTransient();
+        }
 
-            Image headingIcon = UIFactory.IconImage(objectiveCard.transform, "HeadingIcon",
-                UIIcons.Target, UIFactory.Orange, 28f);
-            UIFactory.Place(headingIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(25f, -13f), new Vector2(28f, 28f));
+        /// <summary>
+        /// Top-left corner group: pause, help, coin pill, level chip, and lives.
+        /// One job per corner keeps the HUD readable at every aspect ratio.
+        /// </summary>
+        private void BuildPauseRail()
+        {
+            Button pauseButton = UIFactory.IconButton(_safe, "PauseButton", UIIcons.Pause,
+                TogglePause, 72f);
+            UIFactory.Place(pauseButton.GetComponent<RectTransform>(), new Vector2(0f, 1f),
+                new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(72f, 72f));
 
-            TextMeshProUGUI heading = UIFactory.Text(objectiveCard.transform, "Heading", "MISSION",
-                21f, UIFactory.Muted, TextAlignmentOptions.Left);
+            Button helpButton = UIFactory.GlossyButton(_safe, "HelpButton", "?",
+                UITheme.Banana, UITheme.Ink, ToggleHelp, new Vector2(72f, 72f));
+            UIFactory.Place(helpButton.GetComponent<RectTransform>(), new Vector2(0f, 1f),
+                new Vector2(0f, 1f), new Vector2(108f, -24f), new Vector2(72f, 72f));
+
+            Image coinPill = UIFactory.ChunkyPanel(_safe, "CoinCard", UITheme.Cream,
+                UITheme.Outline, UITheme.RadiusMedium);
+            UIFactory.Place(coinPill.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(188f, -24f), new Vector2(250f, 62f));
+
+            Image banana = UIFactory.IconImage(coinPill.transform, "CoinIcon", UIIcons.Banana,
+                UITheme.Banana, 40f);
+            UIFactory.Place(banana.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(16f, 0f), new Vector2(40f, 40f));
+
+            _coinsText = UIFactory.Text(coinPill.transform, "Coins", "0", 30f, UITheme.Ink,
+                TextAlignmentOptions.Right);
+            _coinsText.fontStyle = FontStyles.Bold;
+            _coinsText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_coinsText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-18f, 0f), new Vector2(170f, 40f));
+            _coinsText.gameObject.AddComponent<UiMotionRunner>();
+
+            Image levelChip = UIFactory.ChunkyPanel(_safe, "LevelChip", UITheme.Cream,
+                UITheme.Outline, UITheme.RadiusSmall);
+            UIFactory.Place(levelChip.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -104f), new Vector2(380f, 44f));
+
+            Image levelIcon = UIFactory.IconImage(levelChip.transform, "Icon", UIIcons.Target,
+                UITheme.Tangerine, 26f);
+            UIFactory.Place(levelIcon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(14f, 0f), new Vector2(26f, 26f));
+
+            LevelDefinition definition = _level != null ? _level.Definition : null;
+            string levelTitle = definition != null
+                ? UiStrings.ContinueTitle(definition.levelNumber, definition.displayName)
+                : "LEVEL 1";
+            _levelChipText = UIFactory.Text(levelChip.transform, "LevelTitle", levelTitle,
+                22f, UITheme.Ink, TextAlignmentOptions.Left);
+            _levelChipText.fontStyle = FontStyles.Bold;
+            _levelChipText.enableAutoSizing = true;
+            _levelChipText.fontSizeMin = 16f;
+            _levelChipText.fontSizeMax = 22f;
+            _levelChipText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_levelChipText.rectTransform, new Vector2(0f, 0.5f),
+                new Vector2(0f, 0.5f), new Vector2(50f, 0f), new Vector2(316f, 32f));
+
+            Image heartsCard = UIFactory.ChunkyPanel(_safe, "HeartsCard", UITheme.Cream,
+                UITheme.Outline, UITheme.RadiusSmall);
+            UIFactory.Place(heartsCard.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -158f), new Vector2(172f, 54f));
+
+            _hearts = new Image[3];
+            for (int i = 0; i < _hearts.Length; i++)
+            {
+                Image heart = UIFactory.IconImage(heartsCard.transform, "Heart" + i,
+                    UIIcons.Heart, UITheme.Berry, 34f);
+                UIFactory.Place(heart.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(32f + i * 54f, 0f), new Vector2(34f, 34f));
+
+                Outline outline = heart.gameObject.AddComponent<Outline>();
+                outline.effectColor = UITheme.Outline;
+                outline.effectDistance = new Vector2(2f, -2f);
+                outline.useGraphicAlpha = true;
+
+                heart.gameObject.AddComponent<UiMotionRunner>();
+                _hearts[i] = heart;
+            }
+        }
+
+        /// <summary>
+        /// Top-centre mission ribbon with the objective, timer, and a thin
+        /// progress bar. The timer turns red and pulses under 30 seconds.
+        /// </summary>
+        private void BuildObjectiveRibbon()
+        {
+            Image ribbon = UIFactory.ChunkyPanel(_safe, "ObjectiveRibbon", UITheme.Cream,
+                UITheme.Outline, UITheme.RadiusMedium);
+            UIFactory.Place(ribbon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -24f), new Vector2(620f, 84f));
+            AddRibbonFold(ribbon.transform, -306f);
+            AddRibbonFold(ribbon.transform, 306f);
+
+            // The fold wraps 45px into the ribbon at each end, so every piece
+            // of copy starts past it instead of running underneath.
+            Image missionIcon = UIFactory.IconImage(ribbon.transform, "MissionIcon",
+                UIIcons.Target, UITheme.Tangerine, 22f);
+            UIFactory.Place(missionIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(58f, -10f), new Vector2(22f, 22f));
+
+            TextMeshProUGUI heading = UIFactory.Text(ribbon.transform, "Heading",
+                UiStrings.Mission, 18f, UITheme.Muted, TextAlignmentOptions.Left);
             heading.fontStyle = FontStyles.Bold;
             UIFactory.Place(heading.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(62f, -13f), new Vector2(390f, 28f));
+                new Vector2(88f, -8f), new Vector2(200f, 24f));
 
-            Image objectiveIcon = UIFactory.IconImage(objectiveCard.transform, "ObjectiveIcon",
-                UIIcons.Target, UIFactory.Orange, 32f);
-            UIFactory.Place(objectiveIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(26f, -48f), new Vector2(32f, 32f));
+            Image timerIcon = UIFactory.IconImage(ribbon.transform, "TimerIcon",
+                UIIcons.Clock, UITheme.Sky, 24f);
+            UIFactory.Place(timerIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(466f, -8f), new Vector2(24f, 24f));
 
-            _objectiveText = UIFactory.Text(objectiveCard.transform, "Objective", string.Empty,
-                24f, UIFactory.Ink, TextAlignmentOptions.Left);
+            _timerText = UIFactory.Text(ribbon.transform, "Timer", "2:30",
+                26f, UIFactory.Ink, TextAlignmentOptions.Left);
+            _timerText.fontStyle = FontStyles.Bold;
+            _timerText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_timerText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(496f, -5f), new Vector2(106f, 32f));
+
+            _objectiveText = UIFactory.Text(ribbon.transform, "Objective", string.Empty,
+                24f, UITheme.Ink, TextAlignmentOptions.Left);
             _objectiveText.enableAutoSizing = true;
             _objectiveText.fontSizeMin = 18f;
             _objectiveText.fontSizeMax = 24f;
+            _objectiveText.textWrappingMode = TextWrappingModes.NoWrap;
             UIFactory.Place(_objectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(66f, -46f), new Vector2(386f, 64f));
+                new Vector2(58f, -34f), new Vector2(390f, 34f));
 
-            _progressIcon = UIFactory.IconImage(objectiveCard.transform, "ProgressIcon",
-                UIIcons.Check, UIFactory.Green, 28f);
-            UIFactory.Place(_progressIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(29f, -111f), new Vector2(28f, 28f));
+            LevelDefinition definition = _level != null ? _level.Definition : null;
+            if (definition != null)
+            {
+                _objectiveText.SetText(definition.ObjectiveSummary());
+            }
 
-            _progressText = UIFactory.Text(objectiveCard.transform, "Progress", string.Empty,
-                21f, UIFactory.Muted, TextAlignmentOptions.Left);
-            _progressText.textWrappingMode = TextWrappingModes.NoWrap;
-            _progressText.enableAutoSizing = true;
-            _progressText.fontSizeMin = 15f;
-            _progressText.fontSizeMax = 21f;
-            UIFactory.Place(_progressText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(66f, -109f), new Vector2(386f, 28f));
-
-            Image progressTrack = UIFactory.Panel(objectiveCard.transform, "ObjectiveBar",
-                new Color(0.25f, 0.2f, 0.14f, 0.2f));
+            Image progressTrack = UIFactory.Panel(ribbon.transform, "ObjectiveBar",
+                new Color(0.25f, 0.2f, 0.14f, 0.18f));
             UIFactory.Place(progressTrack.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(66f, -140f), new Vector2(386f, 9f));
-            _objectiveFill = UIFactory.Panel(progressTrack.transform, "Fill", UIFactory.Green);
+                new Vector2(18f, -68f), new Vector2(584f, 8f));
+
+            _objectiveFill = UIFactory.Panel(progressTrack.transform, "Fill", UITheme.Leaf);
             RectTransform fillRect = _objectiveFill.rectTransform;
             fillRect.anchorMin = Vector2.zero;
             fillRect.anchorMax = Vector2.one;
-            fillRect.offsetMin = Vector2.zero;
-            fillRect.offsetMax = Vector2.zero;
+            fillRect.offsetMin = new Vector2(2f, 2f);
+            fillRect.offsetMax = new Vector2(-2f, -2f);
             _objectiveFill.sprite = UIFactory.Circle;
             _objectiveFill.type = Image.Type.Filled;
             _objectiveFill.fillMethod = Image.FillMethod.Horizontal;
             _objectiveFill.fillOrigin = 0;
             _objectiveFill.fillAmount = 0f;
+        }
 
-            Image timerIcon = UIFactory.IconImage(objectiveCard.transform, "TimerIcon",
-                UIIcons.Clock, UIFactory.Blue, 28f);
-            UIFactory.Place(timerIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(29f, -160f), new Vector2(28f, 28f));
+        private static void AddRibbonFold(Transform parent, float x)
+        {
+            Image fold = UIFactory.Panel(parent, x < 0f ? "FoldLeft" : "FoldRight",
+                UITheme.Darken(UITheme.Cream, 0.12f));
+            fold.sprite = UIFactory.RoundedFor(UITheme.RadiusSmall);
+            fold.type = Image.Type.Sliced;
+            fold.raycastTarget = false;
+            UIFactory.Place(fold.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(x, 0f), new Vector2(58f, 58f));
+            fold.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
 
-            _timerText = UIFactory.Text(objectiveCard.transform, "Timer", "2:30",
-                27f, UIFactory.Ink, TextAlignmentOptions.Left);
-            _timerText.fontStyle = FontStyles.Bold;
-            UIFactory.Place(_timerText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(66f, -158f), new Vector2(220f, 34f));
+            Outline outline = fold.gameObject.AddComponent<Outline>();
+            outline.effectColor = UITheme.Outline;
+            outline.effectDistance = new Vector2(4f, -4f);
+            fold.rectTransform.SetAsFirstSibling();
+        }
 
-            _hearts = new Image[3];
-            for (int i = 0; i < _hearts.Length; i++)
+        /// <summary>
+        /// Top-right quest card: portrait, objective, reward preview, progress,
+        /// and a compact keeper-status badge underneath.
+        /// </summary>
+        private void BuildQuestCard()
+        {
+            Image card = UIFactory.ChunkyPanel(_safe, "QuestCard", UITheme.Cream,
+                UITheme.Outline, UITheme.RadiusMedium);
+            UIFactory.Place(card.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-28f, -24f), new Vector2(360f, 150f));
+
+            BuildMonkeyPortrait(card.transform, new Vector2(14f, -14f), 92f);
+
+            TextMeshProUGUI heading = UIFactory.Text(card.transform, "QuestHeading", "OBJECTIVE",
+                16f, UITheme.Muted, TextAlignmentOptions.Left);
+            heading.fontStyle = FontStyles.Bold;
+            UIFactory.Place(heading.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(122f, -10f), new Vector2(220f, 20f));
+
+            LevelDefinition definition = _level != null ? _level.Definition : null;
+            _questObjectiveText = UIFactory.Text(card.transform, "QuestObjective",
+                definition != null ? definition.ObjectiveSummary() : string.Empty,
+                19f, UITheme.Ink, TextAlignmentOptions.Left);
+            _questObjectiveText.fontStyle = FontStyles.Bold;
+            _questObjectiveText.enableAutoSizing = true;
+            _questObjectiveText.fontSizeMin = 13f;
+            _questObjectiveText.fontSizeMax = 19f;
+            _questObjectiveText.textWrappingMode = TextWrappingModes.Normal;
+            UIFactory.Place(_questObjectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(122f, -28f), new Vector2(224f, 40f));
+
+            Image rewardIcon = UIFactory.IconImage(card.transform, "RewardIcon", UIIcons.Banana,
+                UITheme.Banana, 22f);
+            UIFactory.Place(rewardIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(122f, -74f), new Vector2(22f, 22f));
+
+            _questRewardText = UIFactory.Text(card.transform, "QuestReward", string.Empty,
+                18f, UITheme.Muted, TextAlignmentOptions.Left);
+            _questRewardText.fontStyle = FontStyles.Bold;
+            _questRewardText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_questRewardText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(148f, -70f), new Vector2(190f, 26f));
+            if (definition != null)
             {
-                Image heart = UIFactory.IconImage(objectiveCard.transform, "Heart" + i,
-                    UIIcons.Heart, UIFactory.Red, 30f);
-                UIFactory.Place(heart.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(30f + i * 38f, -203f), new Vector2(30f, 30f));
-                _hearts[i] = heart;
+                _questRewardText.SetText("REWARD +{0}", definition.rewardCoins);
             }
 
-            Image chaosCard = UIFactory.Panel(_safe, "ChaosCard", UIFactory.Card);
-            UIFactory.Place(chaosCard.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -24f), new Vector2(660f, 96f));
+            _questProgressText = UIFactory.Text(card.transform, "Progress", string.Empty,
+                17f, UITheme.Muted, TextAlignmentOptions.Left);
+            _questProgressText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_questProgressText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(122f, -98f), new Vector2(224f, 20f));
 
-            TextMeshProUGUI chaosLabel = UIFactory.Text(chaosCard.transform, "ChaosLabel", "CHAOS METER",
-                22f, UIFactory.Muted);
-            UIFactory.Place(chaosLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -8f), new Vector2(600f, 26f));
+            Image questTrack = UIFactory.Panel(card.transform, "QuestProgress",
+                new Color(0.25f, 0.2f, 0.14f, 0.16f));
+            UIFactory.Place(questTrack.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(122f, -122f), new Vector2(224f, 10f));
 
-            Image bar = UIFactory.ProgressBar(chaosCard.transform, "ChaosBar", new Color(0.88f, 0.84f, 0.76f),
-                UIFactory.Orange, out _chaosFill);
-            UIFactory.Place(bar.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 14f), new Vector2(612f, 38f));
+            _questProgressFill = UIFactory.Panel(questTrack.transform, "Fill", UITheme.Leaf);
+            RectTransform questFillRect = _questProgressFill.rectTransform;
+            questFillRect.anchorMin = Vector2.zero;
+            questFillRect.anchorMax = Vector2.one;
+            questFillRect.offsetMin = new Vector2(2f, 2f);
+            questFillRect.offsetMax = new Vector2(-2f, -2f);
+            _questProgressFill.sprite = UIFactory.Circle;
+            _questProgressFill.type = Image.Type.Filled;
+            _questProgressFill.fillMethod = Image.FillMethod.Horizontal;
+            _questProgressFill.fillOrigin = 0;
+            _questProgressFill.fillAmount = 0f;
 
-            Image coinCard = UIFactory.Panel(_safe, "CoinCard", UIFactory.Card);
-            UIFactory.Place(coinCard.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -24f), new Vector2(240f, 62f));
+            BuildThreatBadge();
+        }
 
-            UIFactory.CircleImage(coinCard.transform, "CoinIcon", UIFactory.Yellow, 38f)
-                .rectTransform.anchoredPosition = new Vector2(-82f, 0f);
+        private void BuildThreatBadge()
+        {
+            _threatBadgeFill = UIFactory.ChunkyPanel(_safe, "ThreatBadge", UITheme.Cream,
+                UITheme.Outline, UITheme.RadiusSmall);
+            UIFactory.Place(_threatBadgeFill.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-28f, -182f), new Vector2(360f, 42f));
 
-            _coinsText = UIFactory.Text(coinCard.transform, "Coins", "0", 32f, UIFactory.Ink,
-                TextAlignmentOptions.Right);
-            UIFactory.Place(_coinsText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-22f, 0f), new Vector2(160f, 44f));
+            _threatBadgeText = UIFactory.Text(_threatBadgeFill.transform, "Label",
+                "KEEPERS: CALM", 18f, UITheme.Ink);
+            _threatBadgeText.fontStyle = FontStyles.Bold;
+            _threatBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
+            _threatBadgeText.rectTransform.offsetMin = new Vector2(10f, 4f);
+            _threatBadgeText.rectTransform.offsetMax = new Vector2(-10f, -4f);
+        }
 
-            Button pauseButton = UIFactory.Button(_safe, "PauseButton", string.Empty, UIFactory.Card,
-                UIFactory.Ink, TogglePause, 34f);
-            UIFactory.Place(pauseButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -98f), new Vector2(72f, 72f));
-            Image pauseIcon = UIFactory.IconImage(pauseButton.transform, "Icon", UIIcons.Pause,
-                UIFactory.Ink, 34f);
-            pauseIcon.rectTransform.anchoredPosition = Vector2.zero;
+        private static void BuildMonkeyPortrait(Transform parent, Vector2 topLeft, float size)
+        {
+            Image frame = UIFactory.CircleImage(parent, "Portrait", UITheme.Banana, size);
+            UIFactory.Place(frame.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f),
+                topLeft + new Vector2(size * 0.5f, -size * 0.5f), new Vector2(size, size));
 
-            Button helpButton = UIFactory.Button(_safe, "HelpButton", "?", UIFactory.Card,
-                UIFactory.Ink, ToggleHelp, 40f);
-            UIFactory.Place(helpButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-110f, -98f), new Vector2(72f, 72f));
+            Outline frameOutline = frame.gameObject.AddComponent<Outline>();
+            frameOutline.effectColor = UITheme.Outline;
+            frameOutline.effectDistance = new Vector2(3f, -3f);
 
-            _toastText = UIFactory.Text(_safe, "Toast", string.Empty, 34f, Color.white);
+            Color skin = new Color(0.55f, 0.36f, 0.2f);
+            Image head = UIFactory.CircleImage(frame.transform, "Head", skin, size * 0.62f);
+            UIFactory.Place(head.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, size * 0.02f), new Vector2(size * 0.62f, size * 0.62f));
+
+            Color ear = Color.Lerp(skin, Color.black, 0.18f);
+            Image leftEar = UIFactory.CircleImage(frame.transform, "EarLeft", ear, size * 0.22f);
+            UIFactory.Place(leftEar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-size * 0.29f, size * 0.08f), new Vector2(size * 0.22f, size * 0.22f));
+
+            Image rightEar = UIFactory.CircleImage(frame.transform, "EarRight", ear, size * 0.22f);
+            UIFactory.Place(rightEar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(size * 0.29f, size * 0.08f), new Vector2(size * 0.22f, size * 0.22f));
+
+            Image muzzle = UIFactory.CircleImage(frame.transform, "Muzzle",
+                new Color(1f, 0.91f, 0.8f), size * 0.31f);
+            UIFactory.Place(muzzle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -size * 0.12f), new Vector2(size * 0.31f, size * 0.31f));
+
+            Image leftEye = UIFactory.CircleImage(frame.transform, "EyeLeft",
+                UITheme.Ink, size * 0.06f);
+            UIFactory.Place(leftEye.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-size * 0.10f, size * 0.09f), new Vector2(size * 0.06f, size * 0.06f));
+
+            Image rightEye = UIFactory.CircleImage(frame.transform, "EyeRight",
+                UITheme.Ink, size * 0.06f);
+            UIFactory.Place(rightEye.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(size * 0.10f, size * 0.09f), new Vector2(size * 0.06f, size * 0.06f));
+        }
+
+        /// <summary>
+        /// Segmented chaos meter below the mission ribbon with a target flag at
+        /// the required score.
+        /// </summary>
+        private void BuildChaosMeter()
+        {
+            _chaosFill = UIFactory.MilestoneBar(_safe, "ChaosBar", UITheme.Tangerine,
+                new[] { 1f });
+            RectTransform track = _chaosFill.rectTransform.parent as RectTransform;
+            if (track == null)
+            {
+                return;
+            }
+
+            UIFactory.Place(track, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -120f), new Vector2(560f, 28f));
+
+            Image firstDivider = UIFactory.Panel(track, "SegmentOne", UITheme.Cream);
+            PlaceChaosDivider(firstDivider, 1f / 3f);
+            Image secondDivider = UIFactory.Panel(track, "SegmentTwo", UITheme.Cream);
+            PlaceChaosDivider(secondDivider, 2f / 3f);
+
+            TextMeshProUGUI label = UIFactory.Text(track, "ChaosLabel", "CHAOS",
+                14f, UITheme.Ink, TextAlignmentOptions.Left);
+            label.fontStyle = FontStyles.Bold;
+            UIFactory.ApplyTextOutline(label, UITheme.Cream, 2f);
+            UIFactory.Place(label.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(12f, 0f), new Vector2(90f, 20f));
+
+            _chaosGoalText = UIFactory.Text(track, "ChaosGoal", string.Empty,
+                14f, UITheme.Ink, TextAlignmentOptions.Right);
+            _chaosGoalText.fontStyle = FontStyles.Bold;
+            _chaosGoalText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.ApplyTextOutline(_chaosGoalText, UITheme.Cream, 2f);
+            _chaosGoalText.SetText("GOAL {0}", _chaosTarget);
+            UIFactory.Place(_chaosGoalText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-12f, 0f), new Vector2(120f, 20f));
+        }
+
+        private static void PlaceChaosDivider(Image divider, float t)
+        {
+            divider.raycastTarget = false;
+            RectTransform rect = divider.rectTransform;
+            rect.anchorMin = new Vector2(t, 0f);
+            rect.anchorMax = new Vector2(t, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(4f, 18f);
+            rect.anchoredPosition = Vector2.zero;
+        }
+
+        private void BuildComboRibbon()
+        {
+            _comboBackground = UIFactory.ChunkyPanel(_safe, "Combo", UITheme.Tangerine,
+                UITheme.Outline, UITheme.RadiusMedium);
+            UIFactory.Place(_comboBackground.rectTransform, new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(360f, 74f));
+
+            _comboText = UIFactory.Text(_comboBackground.transform, "ComboLabel", "COMBO x1.5",
+                34f, Color.white);
+            _comboText.fontStyle = FontStyles.Bold;
+            _comboText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.ApplyTextOutline(_comboText, UITheme.Outline, 2f);
+            _comboText.rectTransform.offsetMin = new Vector2(12f, 4f);
+            _comboText.rectTransform.offsetMax = new Vector2(-12f, -4f);
+
+            _comboBackground.gameObject.AddComponent<UiMotionRunner>();
+            _comboBackground.gameObject.SetActive(false);
+        }
+
+        private void BuildTopTransient()
+        {
+            _toastText = UIFactory.Text(_safe, "Toast", string.Empty, 30f, Color.white);
             UIFactory.Place(_toastText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -142f), new Vector2(1000f, 56f));
+                new Vector2(0f, -166f), new Vector2(1000f, 48f));
             _toastText.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
 
             Image eliteWarning = UIFactory.Panel(_safe, "EliteWarning",
@@ -419,14 +698,6 @@ namespace ZooChaos.UI
             _eliteWarning = eliteWarning.gameObject;
             _eliteWarningRect = eliteWarning.rectTransform;
             _eliteWarning.SetActive(false);
-
-            _comboBackground = UIFactory.Panel(_safe, "Combo", new Color(1f, 0.549f, 0.259f, 0.95f));
-            UIFactory.Place(_comboBackground.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 190f), new Vector2(360f, 74f));
-            _comboText = UIFactory.Text(_comboBackground.transform, "ComboLabel", "COMBO x1.5", 36f, Color.white);
-            _comboText.rectTransform.offsetMin = Vector2.zero;
-            _comboText.rectTransform.offsetMax = Vector2.zero;
-            _comboBackground.gameObject.SetActive(false);
         }
 
         /// <summary>
@@ -504,43 +775,56 @@ namespace ZooChaos.UI
             RectTransform area = UIFactory.CreateRect(_safe, "Joystick");
             _joystickArea = area;
             UIFactory.Place(area, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(58f, 58f), new Vector2(310f, 310f));
+                new Vector2(58f, 58f), new Vector2(300f, 300f));
 
-            Image background = UIFactory.Panel(area, "Background", new Color(1f, 1f, 1f, 0.22f));
-            background.sprite = UIFactory.Circle;
-            background.type = Image.Type.Simple;
-            background.rectTransform.offsetMin = Vector2.zero;
-            background.rectTransform.offsetMax = Vector2.zero;
-            background.raycastTarget = true;
+            // A transparent graphic keeps the whole 300 px stick area draggable
+            // even when the chunky base art is inset or tinted.
+            Image hitArea = area.gameObject.AddComponent<Image>();
+            hitArea.color = new Color(0f, 0f, 0f, 0f);
+            hitArea.raycastTarget = true;
 
-            RectTransform handleRect = UIFactory.CreateRect(area, "Handle");
-            UIFactory.Place(handleRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(132f, 132f));
-            Image handle = handleRect.gameObject.AddComponent<Image>();
-            handle.sprite = UIFactory.Circle;
-            handle.type = Image.Type.Simple;
-            handle.color = new Color(1f, 1f, 1f, 0.75f);
+            Image basePanel = UIFactory.ChunkyPanel(area, "Base",
+                new Color(1f, 1f, 1f, 0.26f), UITheme.Outline, UITheme.RadiusLarge);
+            UIFactory.Place(basePanel.rectTransform, new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 300f));
+
+            Image innerRing = UIFactory.CircleImage(basePanel.transform, "Ring",
+                new Color(1f, 1f, 1f, 0.18f), 196f);
+            innerRing.raycastTarget = false;
+
+            Image handle = UIFactory.CircleImage(area, "Handle", UITheme.Cream, 116f);
             handle.raycastTarget = false;
+            Outline handleOutline = handle.gameObject.AddComponent<Outline>();
+            handleOutline.effectColor = UITheme.Outline;
+            handleOutline.effectDistance = new Vector2(4f, -4f);
+            handleOutline.useGraphicAlpha = true;
 
-            VirtualJoystick joystick = area.gameObject.AddComponent<VirtualJoystick>();
-            joystick.Setup(area, handleRect, _canvas, 110f);
+            _moveLabel = UIFactory.Text(area, "MoveLabel", "MOVE", 20f, UITheme.Ink);
+            _moveLabel.fontStyle = FontStyles.Bold;
+            _moveLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.ApplyTextOutline(_moveLabel, UITheme.Cream, 2f);
+            UIFactory.Place(_moveLabel.rectTransform, new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(140f, 28f));
 
-            _prankButton = CreateActionButton("PrankButton", "PRANK", UIIcons.Sparkle, UIFactory.Orange,
+            _joystick = area.gameObject.AddComponent<VirtualJoystick>();
+            _joystick.Setup(area, handle.rectTransform, _canvas, 100f);
+
+            _prankButton = CreateActionButton("PrankButton", "PRANK", UIIcons.Sparkle, UITheme.Tangerine,
                 new Vector2(1f, 0f), new Vector2(-320f, 255f),
-                new Vector2(186f, 186f), () => InputReader.Instance?.QueuePrank(), null);
+                new Vector2(200f, 200f), () => InputReader.Instance?.QueuePrank(), null);
 
-            CreateActionButton("JumpButton", "JUMP", UIIcons.Jump, UIFactory.Green,
+            CreateActionButton("JumpButton", "JUMP", UIIcons.Jump, UITheme.Leaf,
                 new Vector2(1f, 0f), new Vector2(-120f, 120f),
-                new Vector2(150f, 150f), () => InputReader.Instance?.QueueJump(), null);
+                new Vector2(140f, 140f), () => InputReader.Instance?.QueueJump(), null);
 
-            _throwButton = CreateActionButton("ThrowButton", "THROW", UIIcons.Throw, UIFactory.Blue,
+            _throwButton = CreateActionButton("ThrowButton", "THROW", UIIcons.Throw, UITheme.Sky,
                 new Vector2(1f, 0f), new Vector2(-135f, 388f),
-                new Vector2(128f, 128f), () => InputReader.Instance?.QueueThrow(), null);
-            AttachCooldownBar(_throwButton, 86f, 7f);
+                new Vector2(130f, 130f), () => InputReader.Instance?.QueueThrow(), null);
+            AttachCooldownRing(_throwButton);
 
-            _crouchButton = CreateActionButton("CrouchButton", "SNEAK", UIIcons.Sneak, UIFactory.Muted,
+            _crouchButton = CreateActionButton("CrouchButton", "SNEAK", UIIcons.Sneak, UITheme.Muted,
                 new Vector2(1f, 0f), new Vector2(-492f, 342f),
-                new Vector2(122f, 122f), null, held => InputReader.Instance?.SetVirtualCrouch(held));
+                new Vector2(120f, 120f), null, held => InputReader.Instance?.SetVirtualCrouch(held));
 
             _hiddenText = UIFactory.Text(_safe, "Hidden", "HIDDEN", 30f, UIFactory.Blue);
             UIFactory.Place(_hiddenText.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
@@ -563,13 +847,9 @@ namespace ZooChaos.UI
             Action pressed,
             Action<bool> held)
         {
-            RectTransform rect = UIFactory.CreateRect(_safe, name);
+            Image image = UIFactory.ChunkyPanel(_safe, name, color, UITheme.Outline, UITheme.RadiusLarge);
+            RectTransform rect = image.rectTransform;
             UIFactory.Place(rect, anchor, new Vector2(0.5f, 0.5f), position, size);
-
-            Image image = rect.gameObject.AddComponent<Image>();
-            image.sprite = UIFactory.Rounded;
-            image.type = Image.Type.Sliced;
-            image.color = color;
 
             ActionButtonView view = new ActionButtonView
             {
@@ -601,17 +881,18 @@ namespace ZooChaos.UI
                 touch.HeldChanged += held;
             }
 
-            float iconSize = size.x * 0.52f;
+            float iconSize = size.x * 0.46f;
             Image iconImage = UIFactory.IconImage(rect, "Icon", icon, Color.white, iconSize);
             UIFactory.Place(iconImage.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -size.y * 0.37f), new Vector2(iconSize, iconSize));
+                new Vector2(0f, -size.y * 0.40f), new Vector2(iconSize, iconSize));
             view.Icon = iconImage;
 
-            float labelSize = size.x > 170f ? 20f : size.x > 140f ? 17f : 15f;
+            float labelSize = size.x > 180f ? 24f : size.x > 140f ? 20f : 17f;
             TextMeshProUGUI text = UIFactory.Text(rect, "Label", label, labelSize, Color.white);
             text.fontStyle = FontStyles.Bold;
+            UIFactory.ApplyTextOutline(text, UITheme.Outline, 1.5f);
             UIFactory.Place(text.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, size.y * 0.20f), new Vector2(size.x - 12f, labelSize + 10f));
+                new Vector2(0f, size.y * 0.18f), new Vector2(size.x - 12f, labelSize + 10f));
             text.textWrappingMode = TextWrappingModes.NoWrap;
             view.Label = text;
 
@@ -624,38 +905,44 @@ namespace ZooChaos.UI
                 };
             }
 
-            _actionPlacements.Add(new ActionPlacement { Rect = rect, Position = position });
+            _actionPlacements.Add(new ActionPlacement
+            {
+                Rect = rect,
+                Position = position,
+                Size = size
+            });
             return view;
         }
 
-        /// <summary>Adds a thin recharge bar at the top edge of an action button.</summary>
-        private static void AttachCooldownBar(ActionButtonView view, float width, float height)
+        /// <summary>
+        /// Adds a recharge ring around an action button. The object keeps the
+        /// established <c>CooldownBar</c> name because the play-mode HUD test
+        /// looks it up directly.
+        /// </summary>
+        private static void AttachCooldownRing(ActionButtonView view)
         {
             if (view == null)
             {
                 return;
             }
 
-            Image track = UIFactory.Panel(view.Rect, "CooldownBar",
-                new Color(0f, 0f, 0f, 0.28f));
-            UIFactory.Place(track.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -7f), new Vector2(width, height));
+            Image ring = UIFactory.Panel(view.Rect, "CooldownBar",
+                new Color(1f, 1f, 1f, 0.92f));
+            RectTransform ringRect = ring.rectTransform;
+            UIFactory.Place(ringRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, view.Rect.sizeDelta * CooldownRingScale);
+            ring.sprite = UIIcons.Ring;
+            ring.type = Image.Type.Filled;
+            ring.fillMethod = Image.FillMethod.Radial360;
+            ring.fillOrigin = (int)Image.Origin360.Top;
+            ring.fillClockwise = true;
+            ring.fillAmount = 1f;
+            ring.raycastTarget = false;
+            ring.rectTransform.SetAsFirstSibling();
 
-            Image fill = UIFactory.Panel(track.transform, "Fill", Color.white);
-            RectTransform fillRect = fill.rectTransform;
-            fillRect.anchorMin = Vector2.zero;
-            fillRect.anchorMax = Vector2.one;
-            fillRect.offsetMin = Vector2.zero;
-            fillRect.offsetMax = Vector2.zero;
-            fill.sprite = UIFactory.Circle;
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillOrigin = 0;
-            fill.fillAmount = 1f;
-
-            view.CooldownBar = track.gameObject;
-            view.CooldownFill = fill;
-            track.gameObject.SetActive(false);
+            view.CooldownBar = ring.gameObject;
+            view.CooldownFill = ring;
+            ring.gameObject.SetActive(false);
         }
 
         /// <summary>Repositions the stick, action cluster, and hidden label for the profile's handedness.</summary>
@@ -666,14 +953,38 @@ namespace ZooChaos.UI
                 return;
             }
 
-            PlaceMirrored(_joystickArea, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(58f, 58f), _leftHanded);
-            PlaceMirrored(_hiddenRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(62f, 388f), _leftHanded);
+            PlaceMirrored(_joystickArea, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(58f, 58f), _leftHanded, new Vector2(300f, 300f));
+            PlaceMirrored(_hiddenRect, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(62f, 388f), _leftHanded);
 
             for (int i = 0; i < _actionPlacements.Count; i++)
             {
                 ActionPlacement placement = _actionPlacements[i];
                 PlaceMirrored(placement.Rect, new Vector2(1f, 0f), new Vector2(0.5f, 0.5f),
-                    placement.Position, _leftHanded);
+                    placement.Position * _clusterScale, _leftHanded, placement.Size * _clusterScale);
+            }
+
+            SyncCooldownRing();
+        }
+
+        /// <summary>
+        /// The ring sprite only paints its outer 31% band, so the rect is sized
+        /// larger than the button to put the visible stroke on the button edge.
+        /// </summary>
+        private const float CooldownRingScale = 1.72f;
+
+        private void SyncCooldownRing()
+        {
+            if (_throwButton == null || _throwButton.CooldownBar == null)
+            {
+                return;
+            }
+
+            RectTransform rect = _throwButton.CooldownBar.transform as RectTransform;
+            if (rect != null)
+            {
+                rect.sizeDelta = _throwButton.Rect.sizeDelta * CooldownRingScale;
             }
         }
 
@@ -683,14 +994,47 @@ namespace ZooChaos.UI
             return manager != null && manager.Save != null && manager.Save.leftHanded;
         }
 
+        /// <summary>
+        /// Applies the aspect-aware layout: one prompt width/height for 4:3,
+        /// the wider pill for 16:9+, and a scaled action cluster.
+        /// </summary>
+        private void ApplyResponsiveLayout()
+        {
+            if (_safe == null)
+            {
+                return;
+            }
+
+            Rect rect = _safe.rect;
+            float width = rect.width > 1f ? rect.width : Screen.width;
+            float height = rect.height > 1f ? rect.height : Screen.height;
+            float aspect = height > 0f ? width / height : 16f / 9f;
+
+            _clusterScale = LayoutMath.ActionClusterScale(width, height);
+
+            if (_promptPill != null)
+            {
+                UIFactory.Place(_promptPill.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                    new Vector2(0f, LayoutMath.PromptY(height, aspect)),
+                    new Vector2(LayoutMath.PromptWidth(width, aspect), LayoutMath.PromptHeight));
+            }
+
+            _lastSafeSize = new Vector2(width, height);
+            _hasSafeSize = true;
+            ApplyTouchLayout();
+        }
+
         private void BuildPrompt()
         {
-            _promptPill = UIFactory.Panel(_safe, "PromptPill", UIFactory.Card);
+            _promptPill = UIFactory.ChunkyPanel(_safe, "PromptPill", UITheme.Cream,
+                UITheme.Outline, UITheme.RadiusMedium);
             UIFactory.Place(_promptPill.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 250f), new Vector2(640f, 76f));
-            _promptText = UIFactory.Text(_promptPill.transform, "Prompt", string.Empty, 30f, UIFactory.Ink);
-            _promptText.rectTransform.offsetMin = new Vector2(18f, 6f);
-            _promptText.rectTransform.offsetMax = new Vector2(-18f, -6f);
+                new Vector2(0f, LayoutMath.PromptY(LayoutMath.ReferenceHeight, 16f / 9f)),
+                new Vector2(LayoutMath.PromptWidthWide, LayoutMath.PromptHeight));
+            _promptText = UIFactory.Text(_promptPill.transform, "Prompt", string.Empty, 28f, UITheme.Ink);
+            _promptText.rectTransform.offsetMin = new Vector2(22f, 6f);
+            _promptText.rectTransform.offsetMax = new Vector2(-22f, -6f);
+            _promptText.textWrappingMode = TextWrappingModes.NoWrap;
             _promptPill.gameObject.SetActive(false);
         }
 
@@ -787,7 +1131,33 @@ namespace ZooChaos.UI
             UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -482f), new Vector2(440f, 78f));
 
+            // Transparency line is opt-in: only a live ad adapter that actually
+            // serves interstitials should promise anything here. The offline
+            // stub keeps the pause card clean.
+            _adTransparencyText = UIFactory.Text(card.transform, "AdTransparency",
+                "NEXT AD AFTER 3 LEVELS", 18f, UITheme.Muted);
+            _adTransparencyText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_adTransparencyText.rectTransform, new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f), new Vector2(0f, -566f), new Vector2(560f, 26f));
+            _adTransparencyText.gameObject.SetActive(false);
+
             _pausePanel.SetActive(false);
+        }
+
+        private void RefreshAdTransparency()
+        {
+            if (_adTransparencyText == null)
+            {
+                return;
+            }
+
+            GameManager manager = GameManager.Instance;
+            IAdService ads = manager != null ? manager.Ads : null;
+            bool show = ads != null && ads.InterstitialsEnabled && !ads.RemoveAds;
+            if (_adTransparencyText.gameObject.activeSelf != show)
+            {
+                _adTransparencyText.gameObject.SetActive(show);
+            }
         }
 
         private void BuildHelpPanel()
@@ -1096,10 +1466,10 @@ namespace ZooChaos.UI
 
             if (multiplier > 1.05f)
             {
-                _comboText.text = $"COMBO x{multiplier:0.00}";
+                _comboText.SetText("COMBO x{0:0.##}", multiplier);
                 _comboTimer = 2.2f;
                 _comboBackground.gameObject.SetActive(true);
-                _comboPunch = ComboPunchDuration;
+                UIMotion.Pop(_comboBackground.rectTransform, 0.28f, 1.18f);
             }
         }
 
@@ -1394,6 +1764,11 @@ namespace ZooChaos.UI
             _winPanel.SetActive(true);
             _pausePanel.SetActive(false);
             _toastText.text = string.Empty;
+
+            for (int i = 0; i < _winStars.Length && i < stars; i++)
+            {
+                UIMotion.Pop(_winStars[i].rectTransform, 0.28f, 1.3f, i * 0.07f);
+            }
         }
 
         /// <summary>Shows the lose modal with a compact run summary.</summary>
@@ -1469,6 +1844,16 @@ namespace ZooChaos.UI
                 return;
             }
 
+            if (_safe != null)
+            {
+                Rect safeRect = _safe.rect;
+                Vector2 safeSize = new Vector2(safeRect.width, safeRect.height);
+                if (!_hasSafeSize || (safeSize - _lastSafeSize).sqrMagnitude > 0.25f)
+                {
+                    ApplyResponsiveLayout();
+                }
+            }
+
             float deltaTime = Time.unscaledDeltaTime;
 
             bool leftHanded = IsLeftHanded();
@@ -1509,79 +1894,16 @@ namespace ZooChaos.UI
 
         private void UpdateHudValues()
         {
-            if (_level.Chaos != null)
+            if (_level.Chaos != null && _chaosFill != null)
             {
                 _chaosFill.fillAmount = Mathf.Clamp01(_level.Chaos.Value / _chaosTarget);
             }
 
-            string timer = FormatTime(_level.TimeLeft);
-            if (_timerText != null && timer != _lastTimer)
-            {
-                _lastTimer = timer;
-                _timerText.text = timer;
-            }
-
-            if (_timerText != null)
-            {
-                bool urgent = _level.TimeLeft <= 30f && !_level.IsOver;
-                bool reduceMotion = GameManager.Instance != null &&
-                                    GameManager.Instance.Save != null &&
-                                    GameManager.Instance.Save.reduceMotion;
-                float pulse = urgent && !reduceMotion
-                    ? 0.82f + Mathf.PingPong(Time.unscaledTime * 1.7f, 0.18f)
-                    : 1f;
-                _timerText.color = urgent ? UIFactory.Red : UIFactory.Ink;
-                _timerText.alpha = pulse;
-            }
-
-            string summary = _level.Objective.Summary();
-            if (_objectiveText != null && summary != _lastSummary)
-            {
-                _lastSummary = summary;
-                _objectiveText.text = _level.Definition.ObjectiveSummary();
-                _progressText.text = summary;
-            }
-
-            if (_objectiveFill != null)
-            {
-                _objectiveFill.fillAmount = Mathf.Clamp01(_level.Objective.Progress01);
-                bool complete = _level.Objective.IsComplete;
-                if (complete != _objectiveComplete)
-                {
-                    _objectiveComplete = complete;
-                    _objectiveFill.color = complete ? UIFactory.Yellow : UIFactory.Green;
-                    if (_progressIcon != null)
-                    {
-                        _progressIcon.color = complete ? UIFactory.Yellow : UIFactory.Green;
-                    }
-                }
-            }
-
-            int coins = GameManager.Instance != null ? GameManager.Instance.Coins : _level.LevelCoins;
-            if (_coinsText != null && coins != _lastCoins)
-            {
-                _lastCoins = coins;
-                _coinsText.text = coins.ToString();
-            }
-
-            if (_hearts != null)
-            {
-                if (_lastLives >= 0 && _level.Lives < _lastLives)
-                {
-                    _heartPunch = 1f;
-                    _heartPunchIndex = Mathf.Clamp(_level.Lives, 0, _hearts.Length - 1);
-                }
-
-                _lastLives = _level.Lives;
-                _heartPunch = Mathf.Max(0f, _heartPunch - Time.unscaledDeltaTime * 3.2f);
-
-                for (int i = 0; i < _hearts.Length; i++)
-                {
-                    _hearts[i].color = i < _level.Lives ? UIFactory.Red : new Color(0.8f, 0.78f, 0.72f, 0.6f);
-                    float punch = i == _heartPunchIndex ? 1f + Mathf.Sin(_heartPunch * Mathf.PI) * 0.45f : 1f;
-                    _hearts[i].rectTransform.localScale = Vector3.one * punch;
-                }
-            }
+            UpdateTimer();
+            UpdateObjectiveProgress();
+            UpdateCoins();
+            UpdateHearts();
+            UpdateMoveLabel();
 
             if (_hiddenText != null)
             {
@@ -1595,6 +1917,142 @@ namespace ZooChaos.UI
                 {
                     _tutorialPanel.SetActive(false);
                 }
+            }
+        }
+
+        private void UpdateTimer()
+        {
+            if (_timerText == null)
+            {
+                return;
+            }
+
+            int total = Mathf.Max(0, Mathf.CeilToInt(_level.TimeLeft));
+            if (total != _lastTimerSecond)
+            {
+                _lastTimerSecond = total;
+                _timerText.SetText("{0}:{1:00}", (float)(total / 60), (float)(total % 60));
+            }
+
+            bool urgent = _level.TimeLeft <= 30f && !_level.IsOver;
+            bool reduceMotion = GameManager.Instance != null &&
+                                GameManager.Instance.Save != null &&
+                                GameManager.Instance.Save.reduceMotion;
+            float pulse = urgent && !reduceMotion
+                ? 0.82f + Mathf.PingPong(Time.unscaledTime * 1.7f, 0.18f)
+                : 1f;
+            _timerText.color = urgent ? UIFactory.Red : UIFactory.Ink;
+            _timerText.alpha = pulse;
+        }
+
+        /// <summary>
+        /// Refreshes the quest progress line only when the tracker actually
+        /// changed, so the per-frame HUD path allocates no formatted strings.
+        /// </summary>
+        private void UpdateObjectiveProgress()
+        {
+            ObjectiveTracker objective = _level != null ? _level.Objective : null;
+            if (objective == null)
+            {
+                return;
+            }
+
+            bool changed = objective.Pranks != _lastPranks ||
+                           objective.FocusPranks != _lastFocusPranks ||
+                           objective.Collected != _lastCollected ||
+                           objective.TargetPranks != _lastTargetPranks ||
+                           objective.FocusTarget != _lastFocusTarget ||
+                           objective.CollectTarget != _lastCollectTarget;
+            if (changed)
+            {
+                _lastPranks = objective.Pranks;
+                _lastFocusPranks = objective.FocusPranks;
+                _lastCollected = objective.Collected;
+                _lastTargetPranks = objective.TargetPranks;
+                _lastFocusTarget = objective.FocusTarget;
+                _lastCollectTarget = objective.CollectTarget;
+                if (_questProgressText != null)
+                {
+                    _questProgressText.SetText(objective.Summary());
+                }
+            }
+
+            if (_objectiveFill == null)
+            {
+                return;
+            }
+
+            float progress = Mathf.Clamp01(objective.Progress01);
+            _objectiveFill.fillAmount = progress;
+            if (_questProgressFill != null)
+            {
+                _questProgressFill.fillAmount = progress;
+            }
+
+            bool complete = objective.IsComplete;
+            if (complete != _objectiveComplete)
+            {
+                _objectiveComplete = complete;
+                _objectiveFill.color = complete ? UIFactory.Yellow : UITheme.Leaf;
+            }
+        }
+
+        private void UpdateCoins()
+        {
+            if (_coinsText == null)
+            {
+                return;
+            }
+
+            int coins = GameManager.Instance != null ? GameManager.Instance.Coins : _level.LevelCoins;
+            if (coins == _lastCoins)
+            {
+                return;
+            }
+
+            bool gained = _lastCoins >= 0 && coins > _lastCoins;
+            _lastCoins = coins;
+            _coinsText.SetText("{0}", (float)coins);
+            if (gained)
+            {
+                UIMotion.Pop(_coinsText.rectTransform, 0.2f, 1.18f);
+            }
+        }
+
+        private void UpdateHearts()
+        {
+            if (_hearts == null || _hearts.Length == 0)
+            {
+                return;
+            }
+
+            int lives = Mathf.Clamp(_level.Lives, 0, _hearts.Length);
+            if (_lastLives >= 0 && lives < _lastLives)
+            {
+                int lost = Mathf.Clamp(lives, 0, _hearts.Length - 1);
+                UIMotion.Pop(_hearts[lost].rectTransform, 0.32f, 1.35f);
+            }
+
+            _lastLives = lives;
+            for (int i = 0; i < _hearts.Length; i++)
+            {
+                _hearts[i].color = i < lives
+                    ? UITheme.Berry
+                    : new Color(0.8f, 0.78f, 0.72f, 0.6f);
+            }
+        }
+
+        private void UpdateMoveLabel()
+        {
+            if (_moveLabel == null)
+            {
+                return;
+            }
+
+            bool show = _joystick == null || !_joystick.IsDragging;
+            if (_moveLabel.gameObject.activeSelf != show)
+            {
+                _moveLabel.gameObject.SetActive(show);
             }
         }
 
@@ -1786,6 +2244,27 @@ namespace ZooChaos.UI
             ApplyThreatIndicator(0, first, camera);
             ApplyThreatIndicator(1, second, camera);
             ApplyThreatIndicator(2, third, camera);
+            SetThreatBadge(first != null);
+        }
+
+        private void SetThreatBadge(bool alert)
+        {
+            if (alert == _threatBadgeAlert)
+            {
+                return;
+            }
+
+            _threatBadgeAlert = alert;
+            if (_threatBadgeText != null)
+            {
+                _threatBadgeText.SetText(alert ? "KEEPERS: ALERT" : "KEEPERS: CALM");
+                _threatBadgeText.color = alert ? Color.white : UITheme.Ink;
+            }
+
+            if (_threatBadgeFill != null)
+            {
+                _threatBadgeFill.color = alert ? UITheme.Berry : UITheme.Cream;
+            }
         }
 
         private void ApplyThreatIndicator(int slot, NpcController npc, Camera camera)
@@ -1973,21 +2452,8 @@ namespace ZooChaos.UI
                 if (_comboTimer <= 0f)
                 {
                     _comboTimer = 0f;
-                    _comboPunch = 0f;
                     _comboBackground.gameObject.SetActive(false);
                     _comboBackground.rectTransform.localScale = Vector3.one;
-                }
-                else
-                {
-                    float pop = 1f + Mathf.Sin(Time.unscaledTime * 10f) * 0.03f * Mathf.Clamp01(_comboTimer);
-                    float punch = 1f;
-                    if (_comboPunch > 0f)
-                    {
-                        _comboPunch = Mathf.Max(0f, _comboPunch - deltaTime);
-                        punch = 1f + Mathf.Sin((_comboPunch / ComboPunchDuration) * Mathf.PI) * 0.34f;
-                    }
-
-                    _comboBackground.rectTransform.localScale = Vector3.one * (pop * punch);
                 }
             }
 
@@ -2017,12 +2483,7 @@ namespace ZooChaos.UI
             manager.Pause();
             _pausePanel.SetActive(true);
             RefreshSettingLabels();
-        }
-
-        private static string FormatTime(float seconds)
-        {
-            int total = Mathf.Max(0, Mathf.CeilToInt(seconds));
-            return $"{total / 60}:{total % 60:00}";
+            RefreshAdTransparency();
         }
 
         private static string Label(PrankType type)

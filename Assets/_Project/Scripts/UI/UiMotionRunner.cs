@@ -28,6 +28,9 @@ namespace ZooChaos.UI
                 return;
             }
 
+            // One motion per rect keeps a rapid coin streak or combo from
+            // stacking competing scale routines.
+            StopAllCoroutines();
             StartCoroutine(routine);
         }
     }
