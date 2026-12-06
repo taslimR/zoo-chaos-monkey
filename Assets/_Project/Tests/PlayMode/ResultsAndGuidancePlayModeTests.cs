@@ -49,12 +49,7 @@ namespace ZooChaos.Tests.PlayMode
 
             yield return null;
 
-            GuidedTour tour = Object.FindAnyObjectByType<GuidedTour>();
-            if (tour != null)
-            {
-                tour.SkipAll();
-                yield return null;
-            }
+            yield return LevelTestUtility.DismissLevelOverlays();
 
             _manager = GameManager.Instance;
             Assert.IsNotNull(_manager, "GameManager was not available in the level.");

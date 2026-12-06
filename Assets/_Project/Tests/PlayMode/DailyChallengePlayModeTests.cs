@@ -139,13 +139,7 @@ namespace ZooChaos.Tests.PlayMode
             Assert.AreEqual(originalRequireFocus, original.requireFocusPrank,
                 "The source asset focus flag was changed by the daily run.");
 
-            GuidedTour tour = Object.FindAnyObjectByType<GuidedTour>();
-            if (tour != null)
-            {
-                tour.SkipAll();
-            }
-
-            yield return null;
+            yield return LevelTestUtility.DismissLevelOverlays();
         }
     }
 }

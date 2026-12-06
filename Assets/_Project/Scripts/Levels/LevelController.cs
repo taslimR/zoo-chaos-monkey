@@ -38,11 +38,18 @@ namespace ZooChaos.Levels
         private bool _built;
         private bool _ownsPlayerConfig;
         private bool _ownsDefinition;
+        private bool _firstPrankDone;
         private Coroutine _hitStopRoutine;
         private float _hitStopRestoreScale;
 
         private const float HitStopSeconds = 0.06f;
         private const float HitStopScale = 0.05f;
+
+        /// <summary>Prompt shown until the first prank lands, for the first minute.</summary>
+        public const string FirstPrankHintText = "TRY THE SPARKLE BUTTON";
+
+        private const float FirstPrankHintSeconds = 60f;
+        private const float StarterPropDistance = 4.2f;
 
         private static readonly string[] ImpactClips = { "pop", "click", "whoopee" };
 
@@ -144,6 +151,7 @@ namespace ZooChaos.Levels
         private void Start()
         {
             GameManager.Instance?.NotifyLevelReady();
+            Hud?.TryShowBriefing();
             Hud?.ShowBanner(Definition.displayName, Definition.ObjectiveSummary());
             Hud?.TryShowFirstRunTour();
         }
@@ -254,6 +262,7 @@ namespace ZooChaos.Levels
                 _layout.GoldenBanana.Configure(LevelIndex);
             }
 
+            StageFirstPrank();
             BakeNavMesh(_geometryRoot);
 
             Player = MonkeyFactory.Create(transform, _layout.PlayerSpawn, _playerConfig);
@@ -298,6 +307,56 @@ namespace ZooChaos.Levels
             if (GetComponent<PrankChainRunner>() == null)
             {
                 gameObject.AddComponent<PrankChainRunner>();
+            }
+        }
+
+        /// <summary>
+        /// Level 1 opens with one prank prop within a short walk of the spawn so
+        /// the first instruction and first prank land inside the first minute.
+        /// This moves a prop after the authored layout pass; targets, chaos, and
+        /// timers are untouched.
+        /// </summary>
+        private void StageFirstPrank()
+        {
+            if (LevelIndex != 0 || _layout == null || _layout.Targets.Count == 0)
+            {
+                return;
+            }
+
+            Vector3 spawn = _layout.PlayerSpawn;
+            PrankTarget nearest = null;
+            float bestSqr = float.MaxValue;
+            for (int i = 0; i < _layout.Targets.Count; i++)
+            {
+                PrankTarget target = _layout.Targets[i];
+                if (target == null)
+                {
+                    continue;
+                }
+
+                Vector3 offset = target.transform.position - spawn;
+                offset.y = 0f;
+                float sqr = offset.sqrMagnitude;
+                if (sqr < bestSqr)
+                {
+                    bestSqr = sqr;
+                    nearest = target;
+                }
+            }
+
+            if (nearest == null)
+            {
+                return;
+            }
+
+            Vector3 direction = nearest.transform.position - spawn;
+            direction.y = 0f;
+            if (bestSqr > StarterPropDistance * StarterPropDistance)
+            {
+                Vector3 forward = direction.sqrMagnitude > 0.01f ? direction.normalized : Vector3.forward;
+                Vector3 staged = spawn + forward * StarterPropDistance;
+                staged.y = nearest.transform.position.y;
+                nearest.transform.position = staged;
             }
         }
 
@@ -400,7 +459,21 @@ namespace ZooChaos.Levels
                 _focused = null;
             }
 
-            Hud?.SetPrompt(found ? _focused.Prompt : string.Empty);
+            string prompt;
+            if (found)
+            {
+                prompt = _focused.Prompt;
+            }
+            else if (!_firstPrankDone && ElapsedSeconds < FirstPrankHintSeconds)
+            {
+                prompt = FirstPrankHintText;
+            }
+            else
+            {
+                prompt = string.Empty;
+            }
+
+            Hud?.SetPrompt(prompt);
         }
 
         private void HandlePrank(PrankType type, Vector3 position, float chaosPoints)
@@ -416,6 +489,9 @@ namespace ZooChaos.Levels
                 GameManager.Instance?.Toast($"Focus pranks only today: {Definition.focusPrank}.");
                 return;
             }
+
+            bool firstPrank = !_firstPrankDone;
+            _firstPrankDone = true;
 
             float multiplier = Combo.Register();
             int gained = Mathf.Max(1, Mathf.RoundToInt(chaosPoints * multiplier));
@@ -437,6 +513,13 @@ namespace ZooChaos.Levels
 
             ThirdPersonCamera.Instance?.AddTrauma(0.26f + Mathf.Clamp01(gained / 80f) * 0.22f);
             Hud?.ShowPrank(type, multiplier, gained, position);
+
+            if (firstPrank)
+            {
+                PrankEffectsRunner.Play(PrankType.BalloonPop, position + Vector3.up * 1.2f,
+                    Vector3.up, UITheme.Banana, null, 5f);
+                Hud?.ShowFirstPrank(position);
+            }
         }
 
         /// <summary>

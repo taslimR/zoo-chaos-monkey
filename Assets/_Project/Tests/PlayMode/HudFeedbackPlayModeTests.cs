@@ -43,12 +43,7 @@ namespace ZooChaos.Tests.PlayMode
 
             yield return null;
 
-            GuidedTour tour = Object.FindAnyObjectByType<GuidedTour>();
-            if (tour != null)
-            {
-                tour.SkipAll();
-                yield return null;
-            }
+            yield return LevelTestUtility.DismissLevelOverlays();
 
             Assert.AreEqual(GameState.Playing, GameManager.Instance.State,
                 "The level was not playing after the tour was skipped.");

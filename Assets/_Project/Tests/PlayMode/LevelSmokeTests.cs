@@ -3,7 +3,9 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using ZooChaos.AI;
+using ZooChaos.Core;
 using ZooChaos.Levels;
 using ZooChaos.Pranks;
 using ZooChaos.UI;
@@ -18,11 +20,31 @@ namespace ZooChaos.Tests.PlayMode
     {
         private const float LoadTimeoutSeconds = 20f;
 
+        private LevelBriefing _briefing;
+
         [UnitySetUp]
         public IEnumerator LoadFirstLevel()
         {
             PrankTarget.ClearRegistry();
             NpcController.ClearRegistry();
+
+            if (GameManager.Instance == null)
+            {
+                yield return SceneManager.LoadSceneAsync("Boot", LoadSceneMode.Single);
+
+                float bootDeadline = Time.realtimeSinceStartup + LoadTimeoutSeconds;
+                while (SceneManager.GetActiveScene().name != "MainMenu" &&
+                       Time.realtimeSinceStartup < bootDeadline)
+                {
+                    yield return null;
+                }
+            }
+
+            GameManager manager = GameManager.Instance;
+            Assert.IsNotNull(manager, "GameManager was not created.");
+            // The briefing is the onboarding path for a returning profile; the
+            // guided tour owns the very first entry.
+            manager.Save.tutorialComplete = true;
 
             yield return SceneManager.LoadSceneAsync("Level_01_Entrance", LoadSceneMode.Single);
 
@@ -36,29 +58,75 @@ namespace ZooChaos.Tests.PlayMode
             Assert.IsNotNull(LevelController.Instance, "LevelController was not created by the level scene.");
             Assert.IsNotNull(LevelController.Instance.Player, "The monkey never spawned.");
 
-            // Let Start run so the level is reported ready to GameManager.
+            // Let Start run so the level is reported ready and the briefing opens.
             yield return null;
 
-            // The first-run tour pauses the level. These tests drive gameplay
-            // through its API, so dismiss the tour and let the game resume.
-            GuidedTour tour = Object.FindAnyObjectByType<GuidedTour>();
-            if (tour != null)
-            {
-                tour.SkipAll();
-                yield return null;
-            }
+            _briefing = Object.FindAnyObjectByType<LevelBriefing>();
         }
 
         [TearDown]
         public void ClearRegistries()
         {
+            Time.timeScale = 1f;
             PrankTarget.ClearRegistry();
             NpcController.ClearRegistry();
         }
 
         [UnityTest]
+        public IEnumerator BriefingPausesThenPlayStartsTheLevel()
+        {
+            LevelController level = LevelController.Instance;
+            GameManager manager = GameManager.Instance;
+
+            Assert.IsNotNull(_briefing, "The pre-level briefing did not appear.");
+            Assert.IsTrue(_briefing.IsActive, "The briefing was already dismissed.");
+            Assert.IsTrue(level.Hud.BriefingShownThisEntry, "The HUD did not record the briefing.");
+            Assert.AreEqual(GameState.Paused, manager.State, "The level kept running behind the briefing.");
+            Assert.AreEqual(0f, Time.timeScale, 0.0001f, "The briefing did not pause the level.");
+
+            Button play = _briefing.PlayButton;
+            Assert.IsNotNull(play, "The briefing has no PLAY button.");
+            play.onClick.Invoke();
+            yield return null;
+
+            Assert.IsFalse(_briefing.IsActive, "PLAY did not close the briefing.");
+            Assert.IsNull(Object.FindAnyObjectByType<LevelBriefing>(),
+                "The briefing overlay was not removed.");
+            Assert.AreEqual(GameState.Playing, manager.State, "PLAY did not start the level.");
+            Assert.AreEqual(1f, Time.timeScale, 0.0001f, "PLAY leaked the briefing's time scale.");
+
+            Vector3 spawn = level.Player.transform.position;
+            float nearest = float.MaxValue;
+            for (int i = 0; i < PrankTarget.Active.Count; i++)
+            {
+                PrankTarget target = PrankTarget.Active[i];
+                if (target == null)
+                {
+                    continue;
+                }
+
+                Vector3 offset = target.transform.position - spawn;
+                offset.y = 0f;
+                nearest = Mathf.Min(nearest, offset.magnitude);
+            }
+
+            Assert.Less(nearest, 6f, "Level 1 has no prank prop inside the opening walk.");
+
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (level.Hud.CurrentPrompt != LevelController.FirstPrankHintText &&
+                   Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.AreEqual(LevelController.FirstPrankHintText, level.Hud.CurrentPrompt,
+                "The first-prank prompt did not appear after the briefing.");
+        }
+
+        [UnityTest]
         public IEnumerator LevelBuildsPlayerPropsNpcsAndHud()
         {
+            yield return LevelTestUtility.DismissLevelOverlays();
             LevelController level = LevelController.Instance;
 
             Assert.IsNotNull(level.Definition, "Level definition did not resolve.");
@@ -79,6 +147,7 @@ namespace ZooChaos.Tests.PlayMode
         [UnityTest]
         public IEnumerator PrankingTargetRaisesChaosAndObjectiveProgress()
         {
+            yield return LevelTestUtility.DismissLevelOverlays();
             LevelController level = LevelController.Instance;
             PrankTarget target = FindPrankableTarget();
             Assert.IsNotNull(target, "No prankable target was available.");
@@ -99,6 +168,7 @@ namespace ZooChaos.Tests.PlayMode
         [UnityTest]
         public IEnumerator PrankNearNpcPutsItIntoReactionState()
         {
+            yield return LevelTestUtility.DismissLevelOverlays();
             NpcController npc = FirstNpc();
             Assert.IsNotNull(npc, "No NPC was available for the reaction test.");
 
@@ -111,6 +181,7 @@ namespace ZooChaos.Tests.PlayMode
         [UnityTest]
         public IEnumerator NoiseOutsideVisionMakesKeeperSuspicious()
         {
+            yield return LevelTestUtility.DismissLevelOverlays();
             NpcController keeper = FirstKeeper();
             Assert.IsNotNull(keeper, "No keeper spawned in level 1.");
             keeper.Brain.Reset();
@@ -126,6 +197,7 @@ namespace ZooChaos.Tests.PlayMode
         [UnityTest]
         public IEnumerator FinishingLevelLocksControllerAndRaisesEvent()
         {
+            yield return LevelTestUtility.DismissLevelOverlays();
             LevelController level = LevelController.Instance;
             bool? finishedAsWin = null;
             level.Finished += won => finishedAsWin = won;

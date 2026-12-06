@@ -34,12 +34,7 @@ namespace ZooChaos.Tests.PlayMode
 
             yield return LoadLevel();
 
-            GuidedTour tour = Object.FindAnyObjectByType<GuidedTour>();
-            if (tour != null)
-            {
-                tour.SkipAll();
-                yield return null;
-            }
+            yield return LevelTestUtility.DismissLevelOverlays();
         }
 
         [TearDown]

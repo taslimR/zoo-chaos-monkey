@@ -63,7 +63,7 @@ namespace ZooChaos.Tests.PlayMode
                 if (level != null && level.Player != null && level.Definition != null)
                 {
                     onLoaded(level);
-                    yield return null;
+                    yield return LevelTestUtility.DismissLevelOverlays();
                     yield break;
                 }
 

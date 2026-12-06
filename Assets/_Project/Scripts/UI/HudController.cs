@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -66,6 +67,7 @@ namespace ZooChaos.UI
 
         private Image _chaosFill;
         private Image _promptPill;
+        private RectTransform _coinPillRect;
         private Image _comboBackground;
         private Image[] _hearts;
         private Image[] _winStars;
@@ -97,6 +99,7 @@ namespace ZooChaos.UI
         private readonly List<ActionPlacement> _actionPlacements = new List<ActionPlacement>();
         private bool _leftHanded;
         private bool _layoutBuilt;
+        private bool _briefingShownThisEntry;
         private float _clusterScale = 1f;
         private Vector2 _lastSafeSize;
         private bool _hasSafeSize;
@@ -268,6 +271,44 @@ namespace ZooChaos.UI
             RefreshSettingLabels();
         }
 
+        /// <summary>True when the pre-level briefing has been offered this entry.</summary>
+        public bool BriefingShownThisEntry => _briefingShownThisEntry;
+
+        /// <summary>The contextual pill text currently on screen, or empty.</summary>
+        public string CurrentPrompt => _lastPrompt;
+
+        /// <summary>
+        /// Shows the VS briefing before play. A first-run tour takes priority
+        /// because the tour already pauses the level and teaches the controls.
+        /// </summary>
+        public LevelBriefing TryShowBriefing()
+        {
+            if (_level == null || _level.Definition == null)
+            {
+                return null;
+            }
+
+            ZooChaos.SaveSystem.SaveData save = GameManager.Instance?.Save;
+            bool tourWillShow = GuidedTour.ShouldShow(save);
+            if (!LevelBriefing.ShouldShow(tourWillShow, _briefingShownThisEntry))
+            {
+                return null;
+            }
+
+            _briefingShownThisEntry = true;
+            return LevelBriefing.Show(_level.Definition, HandleBriefingDismissed);
+        }
+
+        private void HandleBriefingDismissed()
+        {
+            // The intro banner runs on unscaled time and expires behind the
+            // paused card, so show the level title again before play resumes.
+            if (_level != null && _level.Definition != null)
+            {
+                ShowBanner(_level.Definition.displayName, _level.Definition.ObjectiveSummary());
+            }
+        }
+
         /// <summary>
         /// Shows the one-time controls tour when this profile has never seen it.
         /// The tour pauses the level, so it is safe to read at the start.
@@ -334,6 +375,7 @@ namespace ZooChaos.UI
                 UITheme.Outline, UITheme.RadiusMedium);
             UIFactory.Place(coinPill.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(188f, -24f), new Vector2(250f, 62f));
+            _coinPillRect = coinPill.rectTransform;
 
             Image banana = UIFactory.IconImage(coinPill.transform, "CoinIcon", UIIcons.Banana,
                 UITheme.Banana, 40f);
@@ -1470,6 +1512,94 @@ namespace ZooChaos.UI
                 _comboTimer = 2.2f;
                 _comboBackground.gameObject.SetActive(true);
                 UIMotion.Pop(_comboBackground.rectTransform, 0.28f, 1.18f);
+            }
+        }
+
+        /// <summary>
+        /// Celebrates the first prank of a run with a coin flight into the
+        /// wallet pill. The confetti/hit burst lives in PrankEffectsRunner so
+        /// world effects keep one implementation.
+        /// </summary>
+        public void ShowFirstPrank(Vector3 worldPosition)
+        {
+            ShowToast("FIRST PRANK!  +CHAOS");
+            if (_coinsText != null)
+            {
+                UIMotion.Pop(_coinsText.rectTransform, 0.28f, 1.22f);
+            }
+
+            if (_safe == null || _coinPillRect == null || UIMotion.ReduceMotion)
+            {
+                return;
+            }
+
+            Camera camera = ThirdPersonCamera.Instance != null
+                ? ThirdPersonCamera.Instance.Camera
+                : Camera.main;
+            if (camera == null)
+            {
+                return;
+            }
+
+            Vector3 screen = camera.WorldToScreenPoint(worldPosition + Vector3.up * 1.1f);
+            if (screen.z <= 0f)
+            {
+                return;
+            }
+
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _safe, screen, null, out Vector2 start))
+            {
+                return;
+            }
+
+            Vector3 targetWorld = _coinPillRect.TransformPoint(_coinPillRect.rect.center);
+            Vector3 targetScreen = RectTransformUtility.WorldToScreenPoint(null, targetWorld);
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _safe, targetScreen, null, out Vector2 end))
+            {
+                return;
+            }
+
+            StartCoroutine(CoinFlyRoutine(start, end));
+        }
+
+        private IEnumerator CoinFlyRoutine(Vector2 start, Vector2 end)
+        {
+            Image coin = UIFactory.CircleImage(_safe, "CoinFly", UITheme.Banana, 38f);
+            coin.raycastTarget = false;
+            UIFactory.Place(coin.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                start, new Vector2(38f, 38f));
+
+            Outline outline = coin.gameObject.AddComponent<Outline>();
+            outline.effectColor = UITheme.Outline;
+            outline.effectDistance = new Vector2(3f, -3f);
+            outline.useGraphicAlpha = true;
+
+            Image icon = UIFactory.IconImage(coin.transform, "Icon", UIIcons.Banana,
+                new Color(0.62f, 0.44f, 0.1f), 24f);
+            UIFactory.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(24f, 24f));
+
+            Vector2 control = (start + end) * 0.5f + Vector2.up * 170f;
+            const float duration = 0.45f;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float eased = Mathf.SmoothStep(0f, 1f, t);
+                Vector2 a = Vector2.Lerp(start, control, eased);
+                Vector2 b = Vector2.Lerp(control, end, eased);
+                coin.rectTransform.anchoredPosition = Vector2.Lerp(a, b, eased);
+                coin.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.15f, 0.62f, t);
+                yield return null;
+            }
+
+            Destroy(coin.gameObject);
+            if (_coinsText != null)
+            {
+                UIMotion.Pop(_coinsText.rectTransform, 0.2f, 1.18f);
             }
         }
 
