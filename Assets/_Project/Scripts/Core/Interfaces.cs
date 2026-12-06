@@ -10,6 +10,12 @@ namespace ZooChaos.Core
         bool RemoveAds { get; set; }
 
         /// <summary>
+        /// True only when a real rewarded adapter is available. The offline stub
+        /// reports false so optional reward buttons stay hidden.
+        /// </summary>
+        bool RewardedEnabled { get; }
+
+        /// <summary>
         /// True only when this adapter will actually serve between-level
         /// interstitials. The offline stub reports false so the pause panel
         /// hides its transparency line.

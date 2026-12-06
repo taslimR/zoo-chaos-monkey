@@ -149,6 +149,65 @@ namespace ZooChaos.Tests.PlayMode
             Assert.IsNotNull(mastered, "The win card has no LEVEL MASTERED badge.");
             Assert.IsTrue(mastered.gameObject.activeSelf,
                 "LEVEL MASTERED was hidden on a 3-star banana run.");
+
+            HudController hud = level.Hud;
+            Assert.IsNotNull(hud, "The level has no HUD result card controller.");
+            Assert.AreEqual(3, hud.LastWinStars, "The win card recorded the wrong star count.");
+            Assert.IsNotNull(hud.ResultPhotoSprite, "The win card did not capture a polaroid photo.");
+            Assert.AreEqual(ResultPhoto.PhotoWidth, hud.ResultPhotoSprite.texture.width,
+                "The polaroid photo has the wrong width.");
+            Assert.AreEqual(ResultPhoto.PhotoHeight, hud.ResultPhotoSprite.texture.height,
+                "The polaroid photo has the wrong height.");
+            Assert.IsFalse(hud.DoubleCoinsVisible,
+                "The offline ad stub must keep the rewarded button hidden.");
+        }
+
+        [UnityTest]
+        public IEnumerator ResultPhotoCaptureReturnsAFreshSceneSprite()
+        {
+            GameObject holder = new GameObject("ResultPhotoTest");
+            ResultPhoto photo = holder.AddComponent<ResultPhoto>();
+            Camera camera = Camera.main != null ? Camera.main : Object.FindAnyObjectByType<Camera>();
+            Assert.IsNotNull(camera, "The level has no camera to photograph.");
+
+            Sprite first = photo.Capture(camera, ResultPhoto.PhotoWidth, ResultPhoto.PhotoHeight);
+            Assert.IsNotNull(first, "ResultPhoto.Capture returned no sprite.");
+            Assert.AreEqual(ResultPhoto.PhotoWidth, first.texture.width);
+            Assert.AreEqual(ResultPhoto.PhotoHeight, first.texture.height);
+
+            Sprite second = photo.Capture(camera, ResultPhoto.PhotoWidth, ResultPhoto.PhotoHeight);
+            Assert.IsNotNull(second, "The second capture returned no sprite.");
+            Assert.AreNotSame(first, second, "Capture reused the previous sprite.");
+
+            yield return null;
+            Assert.IsTrue(first == null, "Capture did not destroy the previous photo.");
+
+            Object.Destroy(holder);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator LoseCardShowsBustedAndHidesTheReservedReviveSlot()
+        {
+            LevelController level = LevelController.Instance;
+            GameManager manager = _manager;
+
+            level.Finish(false);
+            yield return null;
+
+            Assert.AreEqual(GameState.Lost, manager.State, "The level did not finish as a loss.");
+            GameObject panel = GameObject.Find("LosePanel");
+            Assert.IsNotNull(panel, "The lose panel did not open.");
+            Assert.IsFalse(level.Hud.ReviveVisible,
+                "The reserved revive slot must stay hidden until revive gameplay ships.");
+
+            TextMeshProUGUI summary = FindText(panel.transform, "RunSummary");
+            Assert.IsNotNull(summary, "The lose card has no run summary.");
+            StringAssert.Contains("PRANKS", summary.text);
+
+            TextMeshProUGUI tip = FindText(panel.transform, "TipLine");
+            Assert.IsNotNull(tip, "The lose card has no tip line.");
+            StringAssert.Contains("TIP", tip.text);
         }
 
         [UnityTest]

@@ -45,7 +45,10 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _winBestBadge;
         private TextMeshProUGUI _winMasteredBadge;
         private TextMeshProUGUI _winDailyText;
+        private TextMeshProUGUI _winLevelName;
+        private TextMeshProUGUI _winMasteryText;
         private TextMeshProUGUI _loseText;
+        private TextMeshProUGUI _loseTipText;
         private TextMeshProUGUI _loseSummaryText;
         private TextMeshProUGUI _loseDailyText;
         private TextMeshProUGUI _soundLabel;
@@ -71,6 +74,23 @@ namespace ZooChaos.UI
         private Image _comboBackground;
         private Image[] _hearts;
         private Image[] _winStars;
+        private Image _winPhoto;
+        private Image _winMasteryFill;
+        private RectTransform _winCardRect;
+        private RectTransform _winReplayRect;
+        private RectTransform _winMenuRect;
+        private Button _winDoubleCoinsButton;
+        private GameObject _winBestSticker;
+        private GameObject _winMasteredSticker;
+        private GameObject _loseReviveButton;
+        private RectTransform _loseRetryRect;
+        private RectTransform _loseMenuRect;
+        private RectTransform _winConfettiRoot;
+        private Coroutine _confettiRoutine;
+        private ResultPhoto _resultPhoto;
+        private readonly ResultRules _resultRules = new ResultRules();
+        private int _doubleCoinsBase;
+        private int _winSerial;
         private Image _objectiveFill;
         private Image _questProgressFill;
         private Image _threatBadgeFill;
@@ -276,6 +296,19 @@ namespace ZooChaos.UI
 
         /// <summary>The contextual pill text currently on screen, or empty.</summary>
         public string CurrentPrompt => _lastPrompt;
+
+        /// <summary>Stars earned by the most recent win, exposed for tests.</summary>
+        public int LastWinStars { get; private set; }
+
+        /// <summary>The last captured polaroid photo, or null when unavailable.</summary>
+        public Sprite ResultPhotoSprite => _winPhoto != null ? _winPhoto.sprite : null;
+
+        /// <summary>True when the optional rewarded button is on the win card.</summary>
+        public bool DoubleCoinsVisible =>
+            _winDoubleCoinsButton != null && _winDoubleCoinsButton.gameObject.activeSelf;
+
+        /// <summary>True when the reserved revive slot is visible on the lose card.</summary>
+        public bool ReviveVisible => _loseReviveButton != null && _loseReviveButton.activeSelf;
 
         /// <summary>
         /// Shows the VS briefing before play. A first-run tour takes priority
@@ -1285,86 +1318,260 @@ namespace ZooChaos.UI
             backdrop.rectTransform.offsetMin = Vector2.zero;
             backdrop.rectTransform.offsetMax = Vector2.zero;
 
-            Image card = UIFactory.Panel(backdrop.transform, "WinCard", UIFactory.Card);
-            UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(820f, 820f));
+            Image card = UIFactory.ChunkyPanel(backdrop.transform, "WinCard", UITheme.Cream,
+                UITheme.Outline, UITheme.RadiusLarge);
+            _winCardRect = card.rectTransform;
+            UIFactory.Place(_winCardRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(900f, 860f));
 
-            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "LEVEL CLEAR!", 58f, UIFactory.Ink);
+            BuildResultPolaroid(card.transform);
+            BuildWinBadges(card.transform);
+            BuildWinStars(card.transform);
+            BuildWinDetails(card.transform);
+            BuildWinButtons(card.transform);
+
+            _winConfettiRoot = UIFactory.CreateRect(card.transform, "WinConfetti");
+            _winConfettiRoot.gameObject.SetActive(false);
+
+            _resultPhoto = _winPhoto.gameObject.AddComponent<ResultPhoto>();
+            _winPanel.SetActive(false);
+        }
+
+        private void BuildResultPolaroid(Transform card)
+        {
+            Image polaroid = UIFactory.ChunkyPanel(card, "Polaroid", UITheme.Paper,
+                UITheme.Outline, UITheme.RadiusSmall);
+            UIFactory.Place(polaroid.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -14f), new Vector2(640f, 380f));
+
+            Image well = UIFactory.Panel(polaroid.rectTransform, "PhotoWell",
+                new Color(0.13f, 0.12f, 0.1f));
+            well.sprite = UIFactory.RoundedFor(UITheme.RadiusSmall);
+            well.type = Image.Type.Sliced;
+            well.raycastTarget = false;
+            UIFactory.Place(well.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -14f), new Vector2(548f, 312f));
+
+            _winPhoto = UIFactory.Panel(well.rectTransform, "ResultPhoto", Color.white);
+            _winPhoto.preserveAspect = true;
+            _winPhoto.raycastTarget = false;
+            _winPhoto.enabled = false;
+            UIFactory.Place(_winPhoto.rectTransform, new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 304f));
+
+            BuildPhotoTape(polaroid.transform, -248f, 9f);
+            BuildPhotoTape(polaroid.transform, 248f, -9f);
+
+            TextMeshProUGUI title = UIFactory.Text(polaroid.transform, "Title", UiStrings.WinTitle,
+                34f, UITheme.Ink);
+            title.fontStyle = FontStyles.Bold;
             UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -24f), new Vector2(700f, 72f));
+                new Vector2(0f, -322f), new Vector2(540f, 34f));
 
+            LevelDefinition definition = _level != null ? _level.Definition : null;
+            string levelName = definition != null
+                ? UiStrings.ContinueTitle(definition.levelNumber, definition.displayName)
+                : "LEVEL CLEAR";
+            _winLevelName = UIFactory.Text(polaroid.transform, "LevelName", levelName,
+                20f, UITheme.Muted);
+            _winLevelName.fontStyle = FontStyles.Bold;
+            _winLevelName.enableAutoSizing = true;
+            _winLevelName.fontSizeMin = 13f;
+            _winLevelName.fontSizeMax = 20f;
+            _winLevelName.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_winLevelName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -358f), new Vector2(540f, 22f));
+        }
+
+        private static void BuildPhotoTape(Transform parent, float x, float angle)
+        {
+            Image tape = UIFactory.Panel(parent, "Tape", new Color(1f, 0.93f, 0.72f, 0.92f));
+            tape.sprite = UIFactory.RoundedFor(UITheme.RadiusSmall);
+            tape.type = Image.Type.Sliced;
+            tape.raycastTarget = false;
+            UIFactory.Place(tape.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
+                new Vector2(x, -7f), new Vector2(92f, 24f));
+            tape.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
+        }
+
+        private void BuildWinBadges(Transform card)
+        {
+            _winBestBadge = BuildResultBadge(card, "BestSticker", "BestBadge", "NEW BEST",
+                UITheme.Banana, new Vector2(300f, 2f), new Vector2(190f, 62f), -9f,
+                out _winBestSticker);
+            _winMasteredBadge = BuildResultBadge(card, "MasteredSticker", "MasteredBadge",
+                "LEVEL MASTERED", UITheme.Leaf, new Vector2(-300f, 2f), new Vector2(220f, 62f), 8f,
+                out _winMasteredSticker);
+
+            _winBestSticker.SetActive(false);
+            _winMasteredSticker.SetActive(false);
+        }
+
+        private static TextMeshProUGUI BuildResultBadge(
+            Transform parent,
+            string rootName,
+            string labelName,
+            string text,
+            Color fill,
+            Vector2 position,
+            Vector2 size,
+            float angle,
+            out GameObject root)
+        {
+            Image badge = UIFactory.ChunkyPanel(parent, rootName, fill, UITheme.Outline,
+                UITheme.RadiusSmall);
+            root = badge.gameObject;
+            UIFactory.Place(badge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
+                position, size);
+            badge.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
+
+            TextMeshProUGUI label = UIFactory.Text(badge.transform, labelName, text,
+                UITheme.FontCaption, UITheme.Ink);
+            label.fontStyle = FontStyles.Bold;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 13f;
+            label.fontSizeMax = UITheme.FontCaption;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.rectTransform.offsetMin = new Vector2(10f, 4f);
+            label.rectTransform.offsetMax = new Vector2(-10f, -4f);
+            return label;
+        }
+
+        private void BuildWinStars(Transform card)
+        {
             _winStars = new Image[3];
             for (int i = 0; i < _winStars.Length; i++)
             {
-                Image star = UIFactory.Diamond(card.transform, "WinStar" + i, new Color(0.8f, 0.78f, 0.72f), 58f);
+                Image star = UIFactory.IconImage(card, "WinStar" + i, UIIcons.Star,
+                    new Color(0.8f, 0.78f, 0.72f), 66f);
                 UIFactory.Place(star.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2((i - 1) * 90f, -132f), new Vector2(58f, 58f));
+                    new Vector2((i - 1) * 92f, -404f), new Vector2(66f, 66f));
+
+                Outline outline = star.gameObject.AddComponent<Outline>();
+                outline.effectColor = UITheme.Outline;
+                outline.effectDistance = new Vector2(3f, -3f);
+                outline.useGraphicAlpha = true;
                 _winStars[i] = star;
             }
+        }
 
-            _winScoreText = UIFactory.Text(card.transform, "Score", "Chaos 0", 34f, UIFactory.Ink);
+        private void BuildWinDetails(Transform card)
+        {
+            _winScoreText = UIFactory.Text(card, "Score", "CHAOS 0", 26f, UITheme.Ink,
+                TextAlignmentOptions.Left);
+            _winScoreText.fontStyle = FontStyles.Bold;
             UIFactory.Place(_winScoreText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -208f), new Vector2(620f, 42f));
+                new Vector2(-170f, -464f), new Vector2(340f, 28f));
 
-            _winCoinsText = UIFactory.Text(card.transform, "Coins", "+0 coins", 30f, UIFactory.Muted);
+            _winCoinsText = UIFactory.Text(card, "Coins", "+0 COINS", 26f, UITheme.Leaf,
+                TextAlignmentOptions.Right);
+            _winCoinsText.fontStyle = FontStyles.Bold;
             UIFactory.Place(_winCoinsText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -252f), new Vector2(620f, 40f));
+                new Vector2(170f, -464f), new Vector2(340f, 28f));
 
-            _winBestBadge = UIFactory.Text(card.transform, "BestBadge", "NEW BEST", 22f, UIFactory.Orange);
-            _winBestBadge.fontStyle = FontStyles.Bold;
-            UIFactory.Place(_winBestBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-150f, -292f), new Vector2(240f, 30f));
-            _winBestBadge.gameObject.SetActive(false);
+            _winMasteryText = UIFactory.Text(card, "MasteryLabel", "MASTERY 0/12", 18f,
+                UITheme.Muted, TextAlignmentOptions.Left);
+            _winMasteryText.fontStyle = FontStyles.Bold;
+            _winMasteryText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_winMasteryText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -494f), new Vector2(560f, 20f));
 
-            _winMasteredBadge = UIFactory.Text(card.transform, "MasteredBadge", "LEVEL MASTERED",
-                22f, new Color(0.55f, 0.42f, 0.05f));
-            _winMasteredBadge.fontStyle = FontStyles.Bold;
-            UIFactory.Place(_winMasteredBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(150f, -292f), new Vector2(280f, 30f));
-            _winMasteredBadge.gameObject.SetActive(false);
+            _winMasteryFill = UIFactory.MilestoneBar(card, "MasteryBar", UITheme.Banana,
+                new[] { 1f / 3f, 2f / 3f });
+            RectTransform track = _winMasteryFill.rectTransform.parent as RectTransform;
+            if (track != null)
+            {
+                UIFactory.Place(track, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0f, -516f), new Vector2(560f, 18f));
+            }
 
-            _winBreakdownText = UIFactory.Text(card.transform, "StarBreakdown", string.Empty,
-                24f, UIFactory.Ink);
+            _winBreakdownText = UIFactory.Text(card, "StarBreakdown", string.Empty, 16f, UITheme.Ink);
+            _winBreakdownText.enableAutoSizing = true;
+            _winBreakdownText.fontSizeMin = 11f;
+            _winBreakdownText.fontSizeMax = 16f;
             UIFactory.Place(_winBreakdownText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -326f), new Vector2(720f, 64f));
+                new Vector2(0f, -536f), new Vector2(720f, 38f));
 
-            _winRulesText = UIFactory.Text(card.transform, "StarRules", string.Empty, 22f, UIFactory.Green);
-            UIFactory.Place(_winRulesText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -394f), new Vector2(740f, 30f));
-            _winRulesText.textWrappingMode = TextWrappingModes.NoWrap;
+            _winRulesText = UIFactory.Text(card, "StarRules", string.Empty, 16f, UITheme.Leaf);
             _winRulesText.fontStyle = FontStyles.Bold;
+            _winRulesText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_winRulesText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -576f), new Vector2(760f, 16f));
 
-            _winBananaText = UIFactory.Text(card.transform, "BananaResult", string.Empty, 22f, UIFactory.Muted);
+            _winBananaText = UIFactory.Text(card, "BananaResult", string.Empty, 15f, UITheme.Muted);
             UIFactory.Place(_winBananaText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -428f), new Vector2(720f, 30f));
+                new Vector2(0f, -594f), new Vector2(760f, 16f));
 
-            _winSummaryText = UIFactory.Text(card.transform, "RunSummary", string.Empty, 20f, UIFactory.Muted);
-            UIFactory.Place(_winSummaryText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -464f), new Vector2(760f, 30f));
+            _winSummaryText = UIFactory.Text(card, "RunSummary", string.Empty, 14f, UITheme.Muted);
+            _winSummaryText.enableAutoSizing = true;
+            _winSummaryText.fontSizeMin = 10f;
+            _winSummaryText.fontSizeMax = 14f;
             _winSummaryText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_winSummaryText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -612f), new Vector2(800f, 16f));
 
-            _winDailyText = UIFactory.Text(card.transform, "DailyResult", string.Empty, 22f,
+            _winDailyText = UIFactory.Text(card, "DailyResult", string.Empty, 15f,
                 new Color(0.13f, 0.43f, 0.31f));
-            UIFactory.Place(_winDailyText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -502f), new Vector2(760f, 54f));
             _winDailyText.fontStyle = FontStyles.Bold;
+            _winDailyText.enableAutoSizing = true;
+            _winDailyText.fontSizeMin = 10f;
+            _winDailyText.fontSizeMax = 15f;
+            _winDailyText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_winDailyText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -634f), new Vector2(820f, 22f));
+        }
 
-            Button next = UIFactory.Button(card.transform, "Next", "NEXT LEVEL", UIFactory.Green, Color.white,
-                () => _level?.LoadNextLevel());
-            UIFactory.Place(next.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -570f), new Vector2(480f, 84f));
+        private void BuildWinButtons(Transform card)
+        {
+            Button next = UIFactory.GlossyButton(card, "Next", UiStrings.NextLevel,
+                UITheme.Banana, UITheme.Ink, () => _level?.LoadNextLevel(), new Vector2(480f, 96f));
+            UIFactory.Place(next.GetComponent<RectTransform>(), new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -708f), new Vector2(480f, 96f));
 
-            Button replay = UIFactory.Button(card.transform, "Replay", "REPLAY", UIFactory.Orange, Color.white,
-                RestartLevel);
-            UIFactory.Place(replay.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-122f, -674f), new Vector2(232f, 74f));
+            Button replay = UIFactory.GlossyButton(card, "Replay", UiStrings.Replay,
+                UITheme.Leaf, Color.white, RestartLevel, new Vector2(220f, 76f));
+            _winReplayRect = replay.GetComponent<RectTransform>();
 
-            Button menu = UIFactory.Button(card.transform, "Menu", "MENU", UIFactory.Muted, Color.white,
-                () => GameManager.Instance?.LoadMainMenu());
-            UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(122f, -674f), new Vector2(232f, 74f));
+            Button menu = UIFactory.GlossyButton(card, "Menu", "MENU",
+                UITheme.Muted, Color.white, () => GameManager.Instance?.LoadMainMenu(),
+                new Vector2(220f, 76f));
+            _winMenuRect = menu.GetComponent<RectTransform>();
 
-            _winPanel.SetActive(false);
+            _winDoubleCoinsButton = UIFactory.GlossyButton(card, "DoubleCoins",
+                UiStrings.DoubleCoins, UITheme.Grape, Color.white, HandleDoubleCoins,
+                new Vector2(280f, 76f), UIIcons.Play);
+            UIFactory.Place(_winDoubleCoinsButton.GetComponent<RectTransform>(),
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -806f), new Vector2(280f, 76f));
+            _winDoubleCoinsButton.gameObject.SetActive(false);
+
+            LayoutWinActionRow(false);
+        }
+
+        private void LayoutWinActionRow(bool doubleCoinsVisible)
+        {
+            float offset = doubleCoinsVisible ? 262f : 122f;
+            PlaceTopCenter(_winReplayRect, -offset, -806f, new Vector2(220f, 76f));
+            PlaceTopCenter(_winMenuRect, offset, -806f, new Vector2(220f, 76f));
+        }
+
+        private static void PlaceTopCenter(RectTransform rect, float x, float y, Vector2 size)
+        {
+            if (rect == null)
+            {
+                return;
+            }
+
+            UIFactory.Place(rect, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
+                new Vector2(x, y), size);
+        }
+
+        private void LayoutLoseActions(bool reviveVisible)
+        {
+            float retryY = reviveVisible ? -512f : -458f;
+            float menuY = reviveVisible ? -612f : -560f;
+            PlaceTopCenter(_loseRetryRect, 0f, retryY, new Vector2(460f, 90f));
+            PlaceTopCenter(_loseMenuRect, 0f, menuY, new Vector2(460f, 74f));
         }
 
         private void BuildLosePanel()
@@ -1376,41 +1583,139 @@ namespace ZooChaos.UI
             backdrop.rectTransform.offsetMin = Vector2.zero;
             backdrop.rectTransform.offsetMax = Vector2.zero;
 
-            Image card = UIFactory.Panel(backdrop.transform, "LoseCard", UIFactory.Card);
+            Image card = UIFactory.ChunkyPanel(backdrop.transform, "LoseCard", UITheme.Cream,
+                UITheme.Outline, UITheme.RadiusLarge);
             UIFactory.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(760f, 620f));
+                Vector2.zero, new Vector2(760f, 720f));
 
-            TextMeshProUGUI title = UIFactory.Text(card.transform, "Title", "BUSTED!", 60f, UIFactory.Red);
-            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -28f), new Vector2(600f, 76f));
+            Image ribbon = UIFactory.Ribbon(card.transform, "BustedRibbon", UiStrings.LoseTitle,
+                UITheme.Berry, Color.white);
+            UIFactory.Place(ribbon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -54f), new Vector2(420f, 84f));
+
+            BuildSadMascot(card.transform, -98f, 160f);
 
             _loseText = UIFactory.Text(card.transform, "Body",
-                "The zookeepers sent you back to the trees.\nTry a quieter route!", 29f, UIFactory.Muted);
+                "The zookeepers sent you back to the trees.", 24f, UITheme.Muted);
+            _loseText.enableAutoSizing = true;
+            _loseText.fontSizeMin = 17f;
+            _loseText.fontSizeMax = 24f;
+            _loseText.textWrappingMode = TextWrappingModes.NoWrap;
             UIFactory.Place(_loseText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -146f), new Vector2(620f, 120f));
+                new Vector2(0f, -250f), new Vector2(620f, 40f));
 
-            _loseSummaryText = UIFactory.Text(card.transform, "RunSummary", string.Empty, 20f, UIFactory.Muted);
-            UIFactory.Place(_loseSummaryText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -286f), new Vector2(700f, 30f));
+            _loseTipText = UIFactory.Text(card.transform, "TipLine", string.Empty, 17f,
+                UITheme.Ink);
+            _loseTipText.enableAutoSizing = true;
+            _loseTipText.fontSizeMin = 11f;
+            _loseTipText.fontSizeMax = 17f;
+            _loseTipText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_loseTipText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -292f), new Vector2(660f, 24f));
+
+            _loseSummaryText = UIFactory.Text(card.transform, "RunSummary", string.Empty,
+                19f, UITheme.Muted);
+            _loseSummaryText.enableAutoSizing = true;
+            _loseSummaryText.fontSizeMin = 12f;
+            _loseSummaryText.fontSizeMax = 19f;
             _loseSummaryText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_loseSummaryText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -336f), new Vector2(650f, 24f));
 
-            _loseDailyText = UIFactory.Text(card.transform, "DailyResult", string.Empty, 22f,
+            _loseDailyText = UIFactory.Text(card.transform, "DailyResult", string.Empty, 17f,
                 new Color(0.13f, 0.43f, 0.31f));
-            UIFactory.Place(_loseDailyText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -326f), new Vector2(700f, 54f));
             _loseDailyText.fontStyle = FontStyles.Bold;
+            _loseDailyText.enableAutoSizing = true;
+            _loseDailyText.fontSizeMin = 11f;
+            _loseDailyText.fontSizeMax = 17f;
+            _loseDailyText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.Place(_loseDailyText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -372f), new Vector2(650f, 30f));
 
-            Button retry = UIFactory.Button(card.transform, "Retry", "TRY AGAIN", UIFactory.Green, Color.white,
-                RestartLevel);
-            UIFactory.Place(retry.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -408f), new Vector2(460f, 84f));
+            // Reserved reward slot. The revive flow is intentionally not wired
+            // yet, so it stays hidden until a future release implements it.
+            Button revive = UIFactory.GlossyButton(card.transform, "Revive", "REVIVE",
+                UITheme.Grape, Color.white, null, new Vector2(320f, 64f), UIIcons.Heart);
+            UIFactory.Place(revive.GetComponent<RectTransform>(), new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -430f), new Vector2(320f, 64f));
+            _loseReviveButton = revive.gameObject;
+            _loseReviveButton.SetActive(false);
 
-            Button menu = UIFactory.Button(card.transform, "Menu", "MAIN MENU", UIFactory.Muted, Color.white,
-                () => GameManager.Instance?.LoadMainMenu());
-            UIFactory.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -508f), new Vector2(460f, 74f));
+            Button retry = UIFactory.GlossyButton(card.transform, "Retry", UiStrings.Retry,
+                UITheme.Banana, UITheme.Ink, RestartLevel, new Vector2(460f, 90f));
+            _loseRetryRect = retry.GetComponent<RectTransform>();
+
+            Button menu = UIFactory.GlossyButton(card.transform, "Menu", UiStrings.MainMenu,
+                UITheme.Muted, Color.white, () => GameManager.Instance?.LoadMainMenu(),
+                new Vector2(460f, 74f));
+            _loseMenuRect = menu.GetComponent<RectTransform>();
+
+            LayoutLoseActions(false);
 
             _losePanel.SetActive(false);
+        }
+
+        private static void BuildSadMascot(Transform parent, float topOffset, float size)
+        {
+            RectTransform root = UIFactory.CreateRect(parent, "SadMascot");
+            UIFactory.Place(root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, topOffset), new Vector2(size, size));
+
+            Color skin = new Color(0.55f, 0.36f, 0.2f);
+            Image head = UIFactory.CircleImage(root, "Head", skin, size * 0.7f);
+            UIFactory.Place(head.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, size * 0.03f), new Vector2(size * 0.7f, size * 0.7f));
+
+            Color ear = Color.Lerp(skin, Color.black, 0.18f);
+            Image leftEar = UIFactory.CircleImage(root, "EarLeft", ear, size * 0.24f);
+            UIFactory.Place(leftEar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-size * 0.33f, size * 0.09f), new Vector2(size * 0.24f, size * 0.24f));
+
+            Image rightEar = UIFactory.CircleImage(root, "EarRight", ear, size * 0.24f);
+            UIFactory.Place(rightEar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(size * 0.33f, size * 0.09f), new Vector2(size * 0.24f, size * 0.24f));
+
+            Image muzzle = UIFactory.CircleImage(root, "Muzzle", new Color(1f, 0.91f, 0.8f),
+                size * 0.34f);
+            UIFactory.Place(muzzle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -size * 0.13f), new Vector2(size * 0.34f, size * 0.34f));
+
+            Image leftEye = UIFactory.CircleImage(root, "EyeLeft", UITheme.Ink, size * 0.07f);
+            UIFactory.Place(leftEye.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-size * 0.11f, size * 0.08f), new Vector2(size * 0.07f, size * 0.07f));
+
+            Image rightEye = UIFactory.CircleImage(root, "EyeRight", UITheme.Ink, size * 0.07f);
+            UIFactory.Place(rightEye.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(size * 0.11f, size * 0.08f), new Vector2(size * 0.07f, size * 0.07f));
+
+            BuildSadBrow(root, -size * 0.15f, size * 0.2f, size, 18f);
+            BuildSadBrow(root, size * 0.15f, size * 0.2f, size, -18f);
+
+            Image tear = UIFactory.CircleImage(root, "Tear", UITheme.Sky, size * 0.055f);
+            UIFactory.Place(tear.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-size * 0.13f, -size * 0.02f), new Vector2(size * 0.055f, size * 0.055f));
+
+            // Down-turned mouth built from five dots; no glyph dependency.
+            for (int i = 0; i < 5; i++)
+            {
+                float t = i / 4f * 2f - 1f;
+                float x = t * size * 0.15f;
+                float y = -size * 0.21f + (1f - t * t) * size * 0.035f;
+                Image dot = UIFactory.CircleImage(root, "Mouth" + i, UITheme.Ink, size * 0.038f);
+                UIFactory.Place(dot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(x, y), new Vector2(size * 0.038f, size * 0.038f));
+            }
+        }
+
+        private static void BuildSadBrow(Transform root, float x, float y, float size, float angle)
+        {
+            Image brow = UIFactory.Panel(root, "Brow", UITheme.Ink);
+            brow.sprite = UIFactory.RoundedFor(UITheme.RadiusSmall);
+            brow.type = Image.Type.Sliced;
+            brow.raycastTarget = false;
+            UIFactory.Place(brow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(x, y), new Vector2(size * 0.17f, size * 0.035f));
+            brow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
         private void RestartLevel()
@@ -1829,8 +2134,22 @@ namespace ZooChaos.UI
         /// <summary>Shows the win modal with star results and a run summary.</summary>
         public void ShowWin(int stars, int chaos, int coins, int caught)
         {
-            _winScoreText.text = $"Chaos score  {chaos}";
-            _winCoinsText.text = $"+{coins} coins  ·  caught {caught}x";
+            LastWinStars = Mathf.Clamp(stars, 0, 3);
+            _winSerial += 1;
+            _resultRules.ResetForWin();
+            _doubleCoinsBase = Mathf.Max(0, coins);
+
+            CaptureResultPhoto();
+
+            if (_winScoreText != null)
+            {
+                _winScoreText.SetText("CHAOS {0}", chaos);
+            }
+
+            if (_winCoinsText != null)
+            {
+                _winCoinsText.SetText("+{0} COINS", _doubleCoinsBase);
+            }
 
             LevelDefinition definition = _level != null ? _level.Definition : null;
             if (definition != null)
@@ -1845,6 +2164,12 @@ namespace ZooChaos.UI
                 if (_winRulesText != null)
                 {
                     _winRulesText.text = breakdown.NextTip;
+                }
+
+                if (_winLevelName != null)
+                {
+                    _winLevelName.SetText(UiStrings.ContinueTitle(
+                        definition.levelNumber, definition.displayName));
                 }
             }
 
@@ -1873,38 +2198,49 @@ namespace ZooChaos.UI
             }
 
             GameManager gameManager = GameManager.Instance;
-            if (_winBestBadge != null)
-            {
-                bool show = gameManager != null && gameManager.LastRunNewBest;
-                _winBestBadge.gameObject.SetActive(show);
-            }
+            SetResultBadge(_winBestSticker, _winBestBadge,
+                gameManager != null && gameManager.LastRunNewBest);
+            SetResultBadge(_winMasteredSticker, _winMasteredBadge,
+                gameManager != null && gameManager.LastRunMastered);
 
-            if (_winMasteredBadge != null)
-            {
-                bool show = gameManager != null && gameManager.LastRunMastered;
-                _winMasteredBadge.gameObject.SetActive(show);
-            }
-
-            for (int i = 0; i < _winStars.Length; i++)
-            {
-                _winStars[i].color = i < stars ? UIFactory.Yellow : new Color(0.8f, 0.78f, 0.72f);
-            }
+            RefreshMasteryBar();
+            RefreshWinStars();
 
             UpdateDailyResultText(_winDailyText, true);
             _winPanel.SetActive(true);
             _pausePanel.SetActive(false);
             _toastText.text = string.Empty;
 
-            for (int i = 0; i < _winStars.Length && i < stars; i++)
+            RefreshDoubleCoinsButton();
+
+            if (_winCardRect != null)
             {
-                UIMotion.Pop(_winStars[i].rectTransform, 0.28f, 1.3f, i * 0.07f);
+                UIMotion.PopIn(_winCardRect, 0.22f);
             }
+
+            for (int i = 0; i < _winStars.Length && i < LastWinStars; i++)
+            {
+                UIMotion.Pop(_winStars[i].rectTransform, 0.28f, 1.35f, 0.08f + i * 0.09f);
+            }
+
+            PlayWinConfetti();
+            PlayWinCoinFly();
         }
 
         /// <summary>Shows the lose modal with a compact run summary.</summary>
         public void ShowLose(int chaos, string progress)
         {
-            _loseText.text = $"{progress}\nThe zookeepers sent you back to the trees.";
+            if (_loseText != null)
+            {
+                _loseText.text = progress;
+            }
+
+            if (_loseTipText != null)
+            {
+                int tipIndex = (_level != null ? _level.LevelIndex : 0) + Mathf.Abs(chaos);
+                _loseTipText.text = UiStrings.TipLabel + ": " + UiStrings.Tip(tipIndex);
+            }
+
             if (_loseSummaryText != null && _level != null)
             {
                 _loseSummaryText.text = LevelProgress.FormatRunSummary(
@@ -1916,9 +2252,338 @@ namespace ZooChaos.UI
             }
 
             UpdateDailyResultText(_loseDailyText, false);
+            if (_loseReviveButton != null)
+            {
+                _loseReviveButton.SetActive(false);
+            }
+
+            LayoutLoseActions(false);
+
             _losePanel.SetActive(true);
             _pausePanel.SetActive(false);
             _toastText.text = string.Empty;
+        }
+
+        private void RefreshWinStars()
+        {
+            if (_winStars == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _winStars.Length; i++)
+            {
+                _winStars[i].color = i < LastWinStars
+                    ? UITheme.Banana
+                    : new Color(0.8f, 0.78f, 0.72f);
+                _winStars[i].rectTransform.localScale = Vector3.one;
+            }
+        }
+
+        private void RefreshMasteryBar()
+        {
+            GameManager manager = GameManager.Instance;
+            if (manager == null || manager.Save == null)
+            {
+                return;
+            }
+
+            int totalLevels = manager.Config != null
+                ? Mathf.Max(1, manager.Config.totalLevels)
+                : Mathf.Max(1, manager.Save.stars != null ? manager.Save.stars.Length : 1);
+            int mastered = LevelProgress.TotalMastered(
+                manager.Save.stars, manager.Save.goldenBananas, totalLevels);
+
+            if (_winMasteryText != null)
+            {
+                _winMasteryText.SetText("MASTERY {0}/{1}", mastered, totalLevels);
+            }
+
+            if (_winMasteryFill != null)
+            {
+                _winMasteryFill.fillAmount = Mathf.Clamp01(mastered / (float)totalLevels);
+            }
+        }
+
+        private static void SetResultBadge(GameObject sticker, TextMeshProUGUI label, bool show)
+        {
+            if (sticker != null)
+            {
+                sticker.SetActive(show);
+            }
+
+            if (label != null)
+            {
+                label.gameObject.SetActive(show);
+            }
+        }
+
+        private void CaptureResultPhoto()
+        {
+            if (_winPhoto == null || _resultPhoto == null)
+            {
+                return;
+            }
+
+            Camera camera = ThirdPersonCamera.Instance != null
+                ? ThirdPersonCamera.Instance.Camera
+                : Camera.main;
+            Sprite photo = _resultPhoto.Capture(camera, ResultPhoto.PhotoWidth, ResultPhoto.PhotoHeight);
+            _winPhoto.sprite = photo;
+            _winPhoto.color = Color.white;
+            _winPhoto.enabled = photo != null;
+        }
+
+        private void RefreshDoubleCoinsButton()
+        {
+            if (_winDoubleCoinsButton == null)
+            {
+                return;
+            }
+
+            GameManager manager = GameManager.Instance;
+            IAdService ads = manager != null ? manager.Ads : null;
+            bool adsReady = ads != null && ads.IsInitialized && ads.RewardedEnabled;
+            bool removeAds = ads != null && ads.RemoveAds;
+            bool show = _resultRules.CanOfferDoubleCoins(adsReady, removeAds, _doubleCoinsBase);
+
+            _winDoubleCoinsButton.gameObject.SetActive(show);
+            _winDoubleCoinsButton.interactable = show;
+            LayoutWinActionRow(show);
+        }
+
+        private void HandleDoubleCoins()
+        {
+            GameManager manager = GameManager.Instance;
+            IAdService ads = manager != null ? manager.Ads : null;
+            if (ads == null || _winDoubleCoinsButton == null)
+            {
+                return;
+            }
+
+            bool adsReady = ads.IsInitialized && ads.RewardedEnabled;
+            bool removeAds = ads.RemoveAds;
+            if (!_resultRules.CanOfferDoubleCoins(adsReady, removeAds, _doubleCoinsBase))
+            {
+                return;
+            }
+
+            int serial = _winSerial;
+            _winDoubleCoinsButton.interactable = false;
+            ads.ShowRewarded("double_coins", rewarded =>
+            {
+                if (this == null || serial != _winSerial)
+                {
+                    return;
+                }
+
+                if (_winDoubleCoinsButton != null)
+                {
+                    _winDoubleCoinsButton.interactable = true;
+                }
+
+                if (!rewarded)
+                {
+                    return;
+                }
+
+                int amount = manager.Config != null ? manager.Config.rewardedAdCoins : 0;
+                if (!_resultRules.TryClaimDoubleCoins(
+                        adsReady, removeAds, _doubleCoinsBase, amount, out int reward))
+                {
+                    return;
+                }
+
+                manager.AddCoins(reward);
+                _doubleCoinsBase += reward;
+                if (_winCoinsText != null)
+                {
+                    _winCoinsText.SetText("+{0} COINS", _doubleCoinsBase);
+                    UIMotion.Pop(_winCoinsText.rectTransform, 0.28f, 1.18f);
+                }
+
+                RefreshDoubleCoinsButton();
+            });
+        }
+
+        private void PlayWinConfetti()
+        {
+            if (_winConfettiRoot == null || UIMotion.ReduceMotion)
+            {
+                return;
+            }
+
+            if (_confettiRoutine != null)
+            {
+                StopCoroutine(_confettiRoutine);
+            }
+
+            _confettiRoutine = StartCoroutine(ConfettiRoutine());
+        }
+
+        private IEnumerator ConfettiRoutine()
+        {
+            _winConfettiRoot.gameObject.SetActive(true);
+            Transform root = _winConfettiRoot;
+
+            const int count = 26;
+            Image[] pieces = new Image[count];
+            float[] speeds = new float[count];
+            float[] spins = new float[count];
+            Color[] palette =
+            {
+                UITheme.Banana, UITheme.Tangerine, UITheme.Leaf,
+                UITheme.Sky, UITheme.Berry, UITheme.Grape
+            };
+
+            for (int i = 0; i < count; i++)
+            {
+                Image piece = UIFactory.Panel(root, "Confetti" + i, palette[i % palette.Length]);
+                piece.sprite = UIFactory.RoundedFor(UITheme.RadiusSmall);
+                piece.type = Image.Type.Sliced;
+                piece.raycastTarget = false;
+                UIFactory.Place(piece.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
+                    new Vector2(UnityEngine.Random.Range(-410f, 410f),
+                        UnityEngine.Random.Range(-18f, 44f)),
+                    new Vector2(UnityEngine.Random.Range(9f, 15f),
+                        UnityEngine.Random.Range(14f, 24f)));
+                piece.rectTransform.localRotation = Quaternion.Euler(0f, 0f,
+                    UnityEngine.Random.Range(0f, 360f));
+
+                pieces[i] = piece;
+                speeds[i] = UnityEngine.Random.Range(220f, 420f);
+                spins[i] = UnityEngine.Random.Range(-260f, 260f);
+            }
+
+            float elapsed = 0f;
+            const float duration = 1.35f;
+            while (elapsed < duration)
+            {
+                float delta = Time.unscaledDeltaTime;
+                elapsed += delta;
+                for (int i = 0; i < pieces.Length; i++)
+                {
+                    Image piece = pieces[i];
+                    if (piece == null)
+                    {
+                        continue;
+                    }
+
+                    RectTransform rect = piece.rectTransform;
+                    rect.anchoredPosition += new Vector2(
+                        Mathf.Sin((elapsed + i) * 7f) * 28f * delta, -speeds[i] * delta);
+                    rect.localRotation *= Quaternion.Euler(0f, 0f, spins[i] * delta);
+                }
+
+                yield return null;
+            }
+
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                if (pieces[i] != null)
+                {
+                    Destroy(pieces[i].gameObject);
+                }
+            }
+
+            _winConfettiRoot.gameObject.SetActive(false);
+            _confettiRoutine = null;
+        }
+
+        private void PlayWinCoinFly()
+        {
+            if (UIMotion.ReduceMotion || _winCoinsText == null || _coinPillRect == null ||
+                _winPanel == null || !_winPanel.activeInHierarchy)
+            {
+                return;
+            }
+
+            if (!TryGetSafePoint(_winCoinsText.rectTransform, out Vector2 start) ||
+                !TryGetSafePoint(_coinPillRect, out Vector2 end))
+            {
+                return;
+            }
+
+            StartCoroutine(ResultCoinFlyRoutine(start, end, 6));
+        }
+
+        private bool TryGetSafePoint(RectTransform target, out Vector2 local)
+        {
+            local = Vector2.zero;
+            if (_safe == null || target == null)
+            {
+                return false;
+            }
+
+            Vector3 world = target.TransformPoint(target.rect.center);
+            Vector3 screen = RectTransformUtility.WorldToScreenPoint(null, world);
+            return RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                _safe, screen, null, out local);
+        }
+
+        private IEnumerator ResultCoinFlyRoutine(Vector2 start, Vector2 end, int count)
+        {
+            int coins = Mathf.Clamp(count, 1, 10);
+            for (int i = 0; i < coins; i++)
+            {
+                Image coin = UIFactory.CircleImage(_safe, "ResultCoin" + i, UITheme.Banana, 34f);
+                coin.raycastTarget = false;
+                UIFactory.Place(coin.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    start, new Vector2(34f, 34f));
+                coin.rectTransform.SetAsLastSibling();
+
+                Outline outline = coin.gameObject.AddComponent<Outline>();
+                outline.effectColor = UITheme.Outline;
+                outline.effectDistance = new Vector2(3f, -3f);
+                outline.useGraphicAlpha = true;
+
+                Image icon = UIFactory.IconImage(coin.transform, "Icon", UIIcons.Banana,
+                    new Color(0.62f, 0.44f, 0.1f), 22f);
+                UIFactory.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(22f, 22f));
+
+                StartCoroutine(ResultCoinArcRoutine(coin, start, end, i * 0.055f));
+            }
+
+            yield return null;
+        }
+
+        private IEnumerator ResultCoinArcRoutine(Image coin, Vector2 start, Vector2 end, float delay)
+        {
+            RectTransform rect = coin.rectTransform;
+            rect.localScale = Vector3.zero;
+
+            float wait = 0f;
+            while (wait < delay)
+            {
+                wait += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            Vector2 control = (start + end) * 0.5f + Vector2.up * 180f;
+            float elapsed = 0f;
+            const float duration = 0.52f;
+            while (elapsed < duration && coin != null)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float eased = Mathf.SmoothStep(0f, 1f, t);
+                Vector2 a = Vector2.Lerp(start, control, eased);
+                Vector2 b = Vector2.Lerp(control, end, eased);
+                rect.anchoredPosition = Vector2.Lerp(a, b, eased);
+                rect.localScale = Vector3.one * Mathf.Lerp(1.15f, 0.58f, t);
+                yield return null;
+            }
+
+            if (coin != null)
+            {
+                Destroy(coin.gameObject);
+            }
+
+            if (_coinsText != null)
+            {
+                UIMotion.Pop(_coinsText.rectTransform, 0.2f, 1.18f);
+            }
         }
 
         /// <summary>

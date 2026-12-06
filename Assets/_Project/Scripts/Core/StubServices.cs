@@ -13,6 +13,9 @@ namespace ZooChaos.Core
         public bool IsInitialized { get; private set; }
         public bool RemoveAds { get; set; }
 
+        /// <summary>The offline stub never serves rewarded ads.</summary>
+        public bool RewardedEnabled => false;
+
         /// <summary>The offline stub never serves interstitials.</summary>
         public bool InterstitialsEnabled => false;
 
