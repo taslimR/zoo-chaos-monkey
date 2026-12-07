@@ -727,7 +727,12 @@ namespace ZooChaos.Levels
             if (database != null && next >= 0)
             {
                 LevelDefinition definition = database.Get(next);
-                GameManager.Instance?.LoadLevel(next, definition.sceneName);
+                GameManager manager = GameManager.Instance;
+                if (manager != null)
+                {
+                    manager.ProceedToNextLevel(next, definition.sceneName);
+                }
+
                 return;
             }
 

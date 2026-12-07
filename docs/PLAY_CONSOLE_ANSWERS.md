@@ -1,22 +1,23 @@
 # Google Play Console declarations
 
 Copy these answers into Play Console for **Monkey Prank in the Zoo**
-(`com.zoochaos.monkeyprank`, version `1.1.0`, version code `2`).
+(`com.zoochaos.monkeyprank`).
 
-Everything here matches the release build: no `INTERNET` permission, no ad or
-billing SDK, no account, and local-only save data.
+Everything here matches the release build: Google AdMob rewarded and
+interstitial ads behind consent, no billing SDK, no account, and local-only save
+data.
 
 ## App content
 
 | Play Console item | Answer |
 | --- | --- |
 | App access | **All functionality is available without special access.** No login, invitation, or location-gated content. |
-| Ads | **No, the app does not contain ads.** The release UI has no ad offers, and no ad SDK is bundled. |
+| Ads | **Yes, the app contains ads.** Google AdMob serves an optional rewarded ad on the win card (`DOUBLE COINS`) and a capped interstitial between levels (every 3 completed levels, at least 180 seconds apart, never at launch or during gameplay). |
 | In-app purchases | **No.** The release UI has no purchase offers, and no billing SDK is bundled. |
 | Content rating | Complete the questionnaire with the answers below. |
-| Target audience | **Child-directed.** Select child age groups only (proposed: **Ages 6–8** and **Ages 9–12**; confirm the final bands). Do not select 13+ or a mixed audience. Comply with Google Play’s Families policy. Decide separately whether to opt in to **Designed for Families** for discovery. |
+| Target audience | **General audience (13+).** Select the 13+ age band. Do not select child age groups, and do not opt in to **Designed for Families**. Google Play’s Families policy does not apply. |
 | News app | **No.** |
-| Data safety | **No data collected and no data shared.** See the section below. |
+| Data safety | **Yes — data is processed by the Google Mobile Ads SDK.** Declare device or other IDs, app activity (ad interactions), diagnostics, and approximate location, shared with Google for advertising, analytics, and fraud prevention. No account data is collected by the game. See the section below. |
 | Government app | **No.** |
 | Financial features | **No.** |
 | Health features | **No.** |
@@ -31,58 +32,49 @@ billing SDK, no account, and local-only save data.
 
 | Question | Answer |
 | --- | --- |
-| Does your app collect or share any of the required user data types? | **No.** |
-| Data types collected | **None.** |
-| Data types shared | **None.** |
-| Is all collected user data encrypted in transit? | Not applicable — no data leaves the device. |
-| Do you provide a way for users to request data deletion? | Not applicable — no server-side data exists. Local progress is deleted by clearing app storage or uninstalling. |
+| Does your app collect or share any of the required user data types? | **Yes — through the Google Mobile Ads SDK.** |
+| Data types collected | **Device or other IDs**, **App activity** (ad interactions), **Diagnostics**, and **Approximate location** (derived from IP). Declare only what the AdMob SDK configuration actually reports. |
+| Data types shared | The same types are shared with **Google** for advertising, analytics, and fraud prevention. |
+| Is all collected user data encrypted in transit? | **Yes.** The SDK uses HTTPS. |
+| Do you provide a way for users to request data deletion? | Local progress is deleted by clearing app storage or uninstalling. Ad data is managed through Google’s privacy controls; the game holds no server-side profile. |
 | Has the app been independently validated against a security standard? | **No.** |
-| Families policy / Designed for Families | **Child-directed, so Families policy applies.** This release collects no data and has no ads or IAP, so it meets the current data requirements. Designed for Families opt-in is a separate discovery decision; complete its obligations before opting in. |
+| Families policy / Designed for Families | **Not applicable.** The app targets a general audience (13+) and is not designed for families, so do not opt in to Designed for Families. |
 
-The Data safety summary should read **“No data collected”** and **“No data
-shared.”**
+The game itself still stores no account, purchase, or analytics profile. The
+Data safety declaration must match the AdMob SDK’s current disclosures before
+submission.
 
 ### Why this is accurate
 
-- `Assets/Plugins/Android/AndroidManifest.xml` explicitly removes Android’s
-  default `INTERNET` permission.
-- The only requested permission is `android.permission.VIBRATE`.
+- `Assets/Plugins/Android/AndroidManifest.xml` keeps Android’s `INTERNET`
+  permission so AdMob and the consent form can load.
+- The game requests `VIBRATE` and `INTERNET`; it does not request location,
+  camera, microphone, contacts, or storage.
 - Coins, stars, settings, daily-challenge state, and tutorial progress are written
   to local storage only.
 - Android cloud backup is disabled for the app.
-- No advertising, analytics, crash-reporting, billing, social, or account SDK is
-  bundled.
-- `IAdService` and `IPurchaseService` are code stubs; no provider is configured
-  and no UI exposes them in this release.
+- `IAdService` is implemented by `AdMobAdService` on device; the editor and tests
+  keep `StubAdService`.
+- UMP consent runs before the SDK initializes, and ads fail closed when consent
+  is missing or the network is unavailable.
 
-## Planned monetization (next release, not in 1.1.0)
-
-The product decision is **rewarded ads + capped interstitials** for a
-**child-directed** audience. That combination is allowed only under the Families
-ads rules, so the ad release must ship all of the following together:
+## Ad integration (implemented)
 
 - **Rewarded ads** are optional, clearly labelled, and never required to finish a
-  level. Offer one reward placement on the win card only (for example, bonus
-  coins). The ad must be closeable after 5 seconds, even if that forfeits the
-  reward.
-- **Interstitials** are capped and appear only **between levels**, never at app
-  launch, never on the win/lose card, and never more than once per page. Use a
-  conservative cap (for example, one per 3 completed levels and not more than one
-  every 2 minutes) and suppress them for the first session.
-- **No banners** in gameplay, and no second ad placement on any page that already
-  shows a rewarded or interstitial offer.
-- **Non-personalized, family-safe ads only.** Set AdMob age treatment to
-  **CHILD** and maximum ad content rating to **G** on every request. Do not
-  transmit the Android advertising ID or other persistent identifiers; remove
-  the `AD_ID` permission from the merged manifest.
-- **Use only Google Play Families self-certified ad SDK versions.** AdMob is
-  self-certified; any mediation source must also be certified.
-- **No remove-ads IAP in the child-directed launch.** A paid remove-ads product
-  aimed at children needs legal and parental-consent review; defer it unless that
-  review is complete.
-- **Update all store surfaces in the same release:** ads declaration, Data safety,
-  content rating, privacy policy, store copy, and the in-app privacy/support
-  entry. The current “NO ADS” copy is accurate for 1.1.0 only.
+  level. One placement exists on the win card (`DOUBLE COINS`). The reward is
+  granted once per win, only after the SDK reports an earned reward.
+- **Interstitials** appear only when the player taps `NEXT LEVEL`, every third
+  completed level, with a 180-second cooldown. They never appear at launch, on the
+  win/lose card, or during gameplay, and are disabled by Remove Ads.
+- **No banners**, and no second ad placement on a page that already shows a
+  rewarded or interstitial offer.
+- **General-audience configuration.** AdMob child-directed treatment stays off.
+  UMP handles consent where required, and the maximum ad content rating should
+  match the general-audience listing.
+- **Ad unit IDs** live in `Assets/_Project/Resources/ZooChaos/AdMobConfig.asset`;
+  debug builds resolve Google’s test units automatically.
+- **Update all store surfaces together:** ads declaration, Data safety, content
+  rating, privacy policy, and store copy.
 
 ## Content rating questionnaire
 
@@ -98,8 +90,8 @@ Use the **Game** category. Answer honestly; the IARC issues the final rating.
 | User interaction / communication | **No.** Single-player only; no chat, comments, or user-generated content. |
 | Shares location | **No.** |
 | Purchases | **No.** |
-| Ads | **No.** |
-| Unrestricted web access | **No.** The app has no network permission and no in-app browser. |
+| Ads | **Yes — optional rewarded ads and capped between-level interstitials.** Disclose that the app contains ads. |
+| Unrestricted web access | **No.** There is no in-app browser or open web view; network access is limited to the ad and consent SDKs. |
 | Personal information | **No.** |
 | Horror / fear | **No.** |
 | Crude humor | **No.** |

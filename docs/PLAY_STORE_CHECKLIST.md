@@ -80,12 +80,11 @@ UPGRADES AND SKINS
 Spend coins on permanent upgrades and unlock Classic, Banana, Party, Ninja,
 Royal, and Robot monkey skins.
 
-NO ADS. NO PURCHASES. NO ACCOUNT.
-This copy is accurate for the 1.1.0 release only. Replace it in the same release
-that adds ads; the planned model is rewarded ads plus capped interstitials under
-the child-directed Families rules.
-The release is fully offline. Progress is stored on your device, and the game
-requests only the vibration permission for optional haptics.
+NO PURCHASES. NO ACCOUNT.
+Optional rewarded ads and capped between-level ads are served by Google AdMob
+under a general-audience consent flow.
+Progress is stored on your device, and the game requests vibration and internet
+permissions.
 
 Play at your own pace, find every Golden Banana, and earn three stars on all
 twelve levels without getting caught.
@@ -111,36 +110,38 @@ safety, content-rating, target-audience, ads, and app-access answers.
 
 ### Data safety
 
-- **Does your app collect or share any of the required user data types?** No.
-- **Is all user data encrypted in transit?** Not applicable — no data leaves the
-  device.
+- **Does your app collect or share any of the required user data types?** Yes —
+  through the Google Mobile Ads SDK.
+- **Is all user data encrypted in transit?** Yes; the SDK uses HTTPS.
 - **Do you provide a way for users to request data deletion?** Progress is local
-  only; uninstalling the app deletes it.
-- **Data collected:** none.
-- **Data shared:** none.
-- **Security practices:** no account, no network permission, no third-party
-  SDKs.
+  only; uninstalling the app deletes it. Ad data is managed through Google’s
+  privacy controls.
+- **Data collected:** device or other IDs, app activity (ad interactions),
+  diagnostics, and approximate location derived from IP.
+- **Data shared:** the same types, shared with Google for advertising, analytics,
+  and fraud prevention.
+- **Security practices:** no account; AdMob and UMP consent are the only
+  third-party SDKs.
 
 ### Content rating
 
 Complete the questionnaire honestly. The game contains mild cartoon slapstick
 (chases, slips, and startles), no blood, no realistic violence, no weapons, no
-gambling, no user interaction, no purchases, and no ads. Disclose the slapstick
-as mild cartoon violence and expect **Everyone / PEGI 3**; accept whatever IARC
-issues.
+gambling, no user interaction, no purchases, and optional ads. Disclose the
+slapstick as mild cartoon violence and the ads as present and expect **Everyone /
+PEGI 3**; accept whatever IARC issues.
 
 ### Target audience
 
-The product decision is **child-directed**. Select child age groups only
-(proposed: **Ages 6–8** and **Ages 9–12**; confirm the final bands) and comply
-with Google Play’s Families policy. Do not select 13+ or a mixed audience.
+The product decision is **general audience (13+)**. Select the 13+ age band, not
+child age groups, and do not opt in to **Designed for Families**. Google Play’s
+Families policy therefore does not apply.
 
-Because the app will show ads in a later release, it must use only Google Play
-Families self-certified ad SDK versions, serve non-personalized family-safe ads
-only, and avoid transmitting the Android advertising ID. See the planned
-monetization section in [`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md).
-Decide separately whether to opt in to **Designed for Families** for discovery;
-complete its obligations before opting in.
+Because the app shows ads, keep the ad plan appropriate for a general-audience
+casual game: do not set child-directed ad treatment, use the consent flow where
+required, and ship the ads declaration, Data safety, content rating, privacy
+policy, and store copy updates together. See the ad integration section in
+[`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md).
 
 ### Privacy policy
 
@@ -178,5 +179,6 @@ Support contact: `rahamantaslimur0@gmail.com`. Update it in
 • Elite Head Keeper guards the Cafe and Safari finales
 • Petting Zoo goat thief can steal coins unless you hide
 • Golden Bananas, permanent upgrades, and six monkey skins
-• Offline release: no ads, no purchases, no account
+• Optional rewarded ads and capped between-level ads (general-audience consent)
+• No purchases, no account
 ```

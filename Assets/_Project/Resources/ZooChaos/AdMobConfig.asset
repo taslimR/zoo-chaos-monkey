@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac539aff51ed917398fdb61e0cc6cb10, type: 3}
+  m_Name: AdMobConfig
+  m_EditorClassIdentifier: 
+  androidAppId: ca-app-pub-8149919455846334~7063050337
+  androidInterstitialUnitId: ca-app-pub-8149919455846334/1987863800
+  androidRewardedUnitId: ca-app-pub-8149919455846334/5847217769
+  iosAppId: 
+  iosInterstitialUnitId: 
+  iosRewardedUnitId: 
+  useTestAdsInDebugBuilds: 1

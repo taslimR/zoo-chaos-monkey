@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy Policy — Monkey Prank in the Zoo</title>
-  <meta name="description" content="Privacy policy for Monkey Prank in the Zoo. The game is fully offline and collects no personal data.">
+  <meta name="description" content="Privacy policy for Monkey Prank in the Zoo. Progress stays on your device; optional Google AdMob ads are explained here.">
   <style>
     :root {
       color-scheme: light;
@@ -160,14 +160,15 @@
     <header>
       <p class="eyebrow">Monkey Prank in the Zoo</p>
       <h1>Privacy Policy</h1>
-      <p class="meta">Effective 5 December 2026 · Applies to version 1.1.0 and later</p>
+      <p class="meta">Effective 6 December 2026 · Applies to version 1.1.0 and later</p>
     </header>
 
     <div class="summary">
-      <strong>Short version: the game collects nothing.</strong>
-      <p>Monkey Prank in the Zoo is a single-player, fully offline game. It has no
-      account, no ads, no purchases, no analytics, and no network permission. Your
-      progress stays on your device.</p>
+      <strong>Short version: your progress stays on your device.</strong>
+      <p>Monkey Prank in the Zoo is a single-player game. It has no account and no
+      purchases. Optional ads are served by Google AdMob, which may process device
+      and ad-interaction data under Google’s privacy policy; consent is requested
+      where required.</p>
     </div>
 
     <section>
@@ -180,12 +181,18 @@
 
     <section>
       <h2>2. What the game collects</h2>
-      <p><strong>Nothing.</strong> The game does not collect, transmit, sell, or
-      share personal data. There is no account, login, cloud save, advertising SDK,
-      analytics SDK, crash-reporting SDK, or in-app purchase backend.</p>
-      <p>The release build has no <code>INTERNET</code> permission, so it cannot
-      make network requests. The only permission it requests is
-      <code>android.permission.VIBRATE</code> for optional haptic feedback.</p>
+      <p>The game does not require an account, login, cloud save, or purchase. Your
+      progress and settings stay on your device.</p>
+      <p>To show optional ads, the release bundles <strong>Google AdMob</strong> and
+      the <strong>Google User Messaging Platform (UMP)</strong>. When an ad is
+      requested, Google may collect device identifiers (including the advertising
+      ID where permitted), approximate location derived from the IP address, ad
+      interactions, and diagnostics as described in
+      <a href="https://policies.google.com/privacy">Google’s privacy policy</a>.
+      Where consent is required, the game asks through the UMP form first;
+      declining consent keeps ads from loading.</p>
+      <p>The game requests <code>android.permission.INTERNET</code> so the ad and
+      consent SDKs can load.</p>
     </section>
 
     <section>
@@ -206,40 +213,37 @@
 
     <section>
       <h2>4. Permissions</h2>
-      <p><strong>Vibration only.</strong> The game requests
-      <code>android.permission.VIBRATE</code> so optional haptics can fire. You can
-      turn haptics off in the in-game settings, and Android may let you revoke the
-      permission at the system level.</p>
-      <p>The offline build explicitly removes Android’s default
-      <code>INTERNET</code> permission. There is no location, camera, microphone,
-      contacts, storage, phone-state, or advertising-ID permission.</p>
+      <p>The game requests <code>android.permission.VIBRATE</code> so optional
+      haptics can fire, and <code>android.permission.INTERNET</code> so ads and the
+      consent form can load. You can turn haptics off in the in-game settings, and
+      Android may let you revoke the permission at the system level.</p>
+      <p>The game does not request location, camera, microphone, contacts, storage,
+      or phone-state access, and it does not read the advertising ID itself.</p>
     </section>
 
     <section>
       <h2>5. Children</h2>
-      <p>The game is a cartoon comedy with slapstick pranks, designed for a
-      child-directed audience. This release collects no personal data, shows no
-      ads, and offers no purchases.</p>
-      <p>Any future advertising release will use only Google Play Families
-      self-certified ad SDK versions, will serve non-personalized and family-safe
-      ads only, and will not transmit the Android advertising ID or other
-      persistent identifiers from children. This policy and the Play Console
-      Data safety answers will be updated before that release ships.</p>
+      <p>The game is a cartoon comedy with slapstick pranks intended for a
+      <strong>general audience (13+)</strong>. It is not directed to children,
+      does not select child age groups in Google Play, and is not part of
+      Designed for Families. Ad requests are not tagged as child-directed and do
+      not use family content ratings.</p>
     </section>
 
     <section>
       <h2>6. Third-party services</h2>
-      <p>The release build bundles no third-party advertising, billing, analytics,
-      crash-reporting, or social SDKs. The codebase keeps interface stubs for
-      possible future provider integrations; those stubs do not contact a network
-      in this release and are not exposed in the game UI.</p>
+      <p>The release bundles Google AdMob and the Google User Messaging Platform
+      for optional rewarded ads, capped between-level interstitials, and consent.
+      Their handling of data is governed by
+      <a href="https://policies.google.com/privacy">Google’s privacy policy</a>.
+      No billing, analytics, crash-reporting, or social SDKs are bundled.</p>
     </section>
 
     <section>
       <h2>7. Your choices</h2>
-      <p>Because no data is collected or shared, there is no profile to delete and
-      no data request to file. You can erase all local progress by clearing the
-      app’s storage in Android settings or by uninstalling the game.</p>
+      <p>You can change your ad consent choices through the privacy options entry
+      point where your region requires one. You can erase all local progress by
+      clearing the app’s storage in Android settings or by uninstalling the game.</p>
     </section>
 
     <section>

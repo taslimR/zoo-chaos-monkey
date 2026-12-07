@@ -1,9 +1,9 @@
 # Privacy Policy — Monkey Prank in the Zoo
 
-**Effective date:** 5 December 2026
+**Effective date:** 6 December 2026
 
-Monkey Prank in the Zoo (`com.zoochaos.monkeyprank`) is a single-player,
-offline game published by Monkey Prank Studio.
+Monkey Prank in the Zoo (`com.zoochaos.monkeyprank`) is a single-player game
+published by Monkey Prank Studio.
 
 A hosted copy of this policy is published at
 <https://taslimr.github.io/zoo-chaos-monkey/privacy-policy.html>. That is the URL
@@ -11,9 +11,16 @@ to enter in Google Play Console.
 
 ## What the game collects
 
-**Nothing.** The game does not collect, transmit, sell, or share personal data.
-There is no account, login, cloud save, advertising SDK, analytics SDK, or
-in-app purchase backend.
+The game does not require an account, login, cloud save, or purchase. Your
+progress and settings stay on your device.
+
+To show optional ads, the release bundles **Google AdMob** and the **Google User
+Messaging Platform (UMP)**. When an ad is requested, Google may collect device
+identifiers (including the advertising ID where permitted), approximate location
+derived from the IP address, ad interactions, and diagnostics as described in
+[Google's privacy policy](https://policies.google.com/privacy). Where consent is
+required, the game asks through the UMP form first; declining consent keeps ads
+from loading.
 
 ## Data stored on your device
 
@@ -32,31 +39,29 @@ Android manifest disables cloud backup for the app.
 
 ## Permissions
 
-The game requests only `android.permission.VIBRATE` for optional haptic feedback.
-The offline build removes Android’s default `INTERNET` permission, so the game
-cannot make network requests.
+The game requests `android.permission.VIBRATE` for optional haptic feedback and
+`android.permission.INTERNET` so the ad and consent SDKs can load. It does not
+request location, camera, microphone, contacts, storage, or phone-state access,
+and it does not read the advertising ID itself.
 
 ## Children
 
-The game is a cartoon comedy with slapstick pranks, designed for a child-directed
-audience. This release collects no personal data, shows no ads, and offers no
-purchases.
-
-Any future advertising release will use only Google Play Families self-certified
-ad SDK versions, will serve non-personalized and family-safe ads only, and will
-not transmit the Android advertising ID or other persistent identifiers from
-children. This policy and the Play Console Data safety answers will be updated
-before that release ships.
+The game is a cartoon comedy with slapstick pranks intended for a **general
+audience (13+)**. It is not directed to children, does not select child age
+groups in Google Play, and is not part of Designed for Families. Ad requests are
+not tagged as child-directed and do not use family content ratings.
 
 ## Third-party services
 
-The release build bundles no third-party advertising, billing, analytics, crash
-reporting, or social SDKs. The codebase keeps interface stubs for future provider
-integrations; those stubs do not contact a network in this release.
+The release bundles Google AdMob and the Google User Messaging Platform for
+optional rewarded ads, capped between-level interstitials, and consent. Their
+handling of data is governed by
+[Google's privacy policy](https://policies.google.com/privacy). No billing,
+analytics, crash-reporting, or social SDKs are bundled.
 
 ## Changes
 
-If a future version adds a network service (for example real ads, purchases, or
+If a future version adds another network service (for example purchases or
 cloud saves), this policy will be updated before that version is published, and
 the Data safety form will be revised.
 

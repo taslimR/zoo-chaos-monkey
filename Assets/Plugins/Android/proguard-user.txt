@@ -1,0 +1,6 @@
+# Google Mobile Ads 11.7 ships wrappers for both the standard
+# play-services-ads artifact and the optional next-gen ads-mobile-sdk.
+# This project uses the standard artifact (see GoogleMobileAdsDependencies.xml),
+# so R8 must ignore the next-gen classes that the AAR references but Gradle
+# intentionally excludes.
+-dontwarn com.google.android.libraries.ads.mobile.sdk.**

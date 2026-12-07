@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using ZooChaos.Ads;
 using ZooChaos.Levels;
 using ZooChaos.SaveSystem;
 
@@ -19,6 +20,7 @@ namespace ZooChaos.Core
         public GameState State => States.Current;
         public SaveData Save => _save.Data;
         public IAdService Ads => _ads;
+        public AdCadence AdCadence => _adCadence;
         public IPurchaseService Purchases => _purchases;
         public IAnalyticsService Analytics => _analytics;
         public int Coins => Save.coins;
@@ -51,6 +53,8 @@ namespace ZooChaos.Core
 
         private ISaveService _save;
         private IAdService _ads;
+        private readonly AdCadence _adCadence = new AdCadence();
+        private bool _levelTransitionPending;
         private IPurchaseService _purchases;
         private IAnalyticsService _analytics;
         private bool _initialized;
@@ -120,6 +124,7 @@ namespace ZooChaos.Core
         /// <summary>Loads the main menu scene and resets time scale.</summary>
         public void LoadMainMenu()
         {
+            _levelTransitionPending = false;
             SaveNow();
             Time.timeScale = 1f;
             ClearDailyRun();
@@ -134,8 +139,34 @@ namespace ZooChaos.Core
         /// <summary>Starts a regular level scene and clears any daily-run context.</summary>
         public void LoadLevel(int levelIndex, string sceneName)
         {
+            _levelTransitionPending = false;
             ClearDailyRun();
             StartLevel(levelIndex, sceneName);
+        }
+
+        /// <summary>
+        /// Moves from the win card to the next level. A capped interstitial may
+        /// delay the load, but it never replaces or interrupts gameplay.
+        /// </summary>
+        public void ProceedToNextLevel(int levelIndex, string sceneName)
+        {
+            if (_levelTransitionPending)
+            {
+                return;
+            }
+
+            bool adReady = _ads != null && _ads.InterstitialsEnabled;
+            bool removeAds = _ads != null && _ads.RemoveAds;
+            if (_ads == null ||
+                !_adCadence.ShouldShow(removeAds, adReady, DateTime.UtcNow))
+            {
+                LoadLevel(levelIndex, sceneName);
+                return;
+            }
+
+            _levelTransitionPending = true;
+            _adCadence.MarkShown(DateTime.UtcNow);
+            _ads.ShowInterstitial(() => LoadLevel(levelIndex, sceneName));
         }
 
         /// <summary>
@@ -260,6 +291,7 @@ namespace ZooChaos.Core
 
             States.TryTransition(GameState.Won);
             SaveNow();
+            _adCadence.RegisterCompletedLevel();
             _analytics.Track("level_complete", "level", (index + 1).ToString());
             LevelWon?.Invoke(index, stars, totalReward, CurrentLevelChaos);
         }

@@ -11,7 +11,7 @@
     </activity>
   </application>
   <uses-permission android:name="android.permission.VIBRATE" />
-  <!-- The game is fully offline. Remove the INTERNET permission Unity adds by
-       default so the Play Data safety declaration stays accurate. -->
-  <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+  <!-- AdMob needs INTERNET; the plugin library also adds it. Keep it in the
+       merged manifest so ads and the consent form can load. -->
+  <uses-permission android:name="android.permission.INTERNET" />
 </manifest>

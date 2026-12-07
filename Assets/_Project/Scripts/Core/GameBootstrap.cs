@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using ZooChaos.Audio;
+using ZooChaos.Ads;
 using ZooChaos.Levels;
 using ZooChaos.Player;
 using ZooChaos.SaveSystem;
@@ -103,7 +104,7 @@ namespace ZooChaos.Core
             JsonSaveService save = new JsonSaveService(_config.totalLevels);
             save.Load();
 
-            StubAdService ads = new StubAdService();
+            IAdService ads = CreateAdService();
             ads.Initialize();
             ads.RemoveAds = save.Data.removeAds;
 
@@ -134,8 +135,23 @@ namespace ZooChaos.Core
             QualitySettings.SetQualityLevel(Mathf.Clamp(save.Data.quality, 0, QualitySettings.names.Length - 1), true);
         }
 
-        private void SetupLoadingScreen()
+        private static IAdService CreateAdService()
         {
+#if UNITY_ANDROID || UNITY_IOS
+            if (!Application.isEditor)
+            {
+                AdMobConfig config = AdMobConfig.Load();
+                bool ios = Application.platform == RuntimePlatform.IPhonePlayer;
+                if (config != null && config.HasConfiguredUnits(ios))
+                {
+                    return new AdMobAdService(config);
+                }
+            }
+#endif
+            return new StubAdService();
+        }
+
+        private void SetupLoadingScreen()        {
             _sceneLoader = SceneLoader.Instance;
             _loadingScreen = LoadingScreen.Create();
             _loadingScreen.Show(null);
