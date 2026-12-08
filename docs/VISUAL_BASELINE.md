@@ -183,3 +183,39 @@ The shadow pass therefore accounts for roughly **853 draw calls** and **301k tri
 6. **Performance:** keep draw calls ≤ baseline +10% and triangles ≤ baseline +5% while adding UI, particles, and world dressing; profile with the same counters.
 
 These map directly to Phases 1–7 in `docs/VISUAL_UPGRADE_PLAN.md`.
+
+---
+
+## 8. Current verification (8 December 2026)
+
+**Purpose:** confirm the full suite is still green on the current branch head. This
+section is an addendum only. It does **not** replace sections 1–7, which remain the
+frozen 5 December 2026 pre-upgrade baseline.
+
+**Verified at:** `visual/professional-polish`, HEAD `fae5a9f`
+(`fae5a9fe97d6fb1f0738d0111a30ed93c7816cbe`), Unity `6000.0.85f2`, Linux Editor.
+
+**Context:** since the baseline commit `b2600a4`, 12 visual/UI and release commits
+have landed (Phases 1–9 in `docs/VISUAL_UPGRADE_PLAN.md`). The suite has therefore
+grown from the historical 208 + 32 totals to 277 + 42. No baseline captures or
+profiler recordings were re-taken, because capturing now would record the
+post-upgrade build rather than the pre-upgrade reference this document exists to
+preserve.
+
+| Suite | Command | Result | Raw output |
+| --- | --- | --- | --- |
+| EditMode | `unity command test run --mode editor --project-path .` | **277 / 277 passed**, 0 failed, 0 skipped | `/tmp/opencode/baseline-verify/editmode.txt` |
+| PlayMode | `unity command test run --mode playmode --async-tests true --project-path .` | **42 / 42 passed**, 0 failed, 0 skipped, **68.95 s** | `/tmp/opencode/baseline-verify/playmode_start.txt` (`unity command test status`) |
+
+**Acceptance status:** both suites are green at `fae5a9f`.
+
+**Repository state:** the test runs made no source, scene, package, or asset
+changes. The only working-tree changes are the pre-existing unrelated ones
+(`Assets/Settings/Build Profiles/*`, `docs/PROGRESS.md`,
+`docs/PROFESSIONALIZATION_AUDIT.md`), which were left untouched.
+
+**Note on the original artifacts:** the `/tmp/opencode/baseline/` captures and
+`level1_mobile_max.data` profiler recording referenced in sections 2–5 are no
+longer present on disk (temporary storage was cleaned). The capture inventory,
+observations, and profiler medians in those sections are preserved here as the
+authoritative record.
