@@ -9,7 +9,8 @@ IL2CPP, landscape, offline.
 - [x] Signed AAB: `Builds/Android/ZooChaos.aab` (upload key, `jar verified`).
 - [x] Signed APK for device checks: `Builds/Android/ZooChaos.apk`.
 - [x] Listing copy, 512×512 icon, 1024×500 feature graphic.
-- [x] Eight phone screenshots in `StoreAssets/Screenshots/`.
+- [x] Eight 1920×1080 captioned screenshots in `StoreAssets/Screenshots/`.
+- [x] `tools/compose_store_screenshots.py` for reproducible crops and caption bands.
 - [x] Privacy policy in Markdown and as a hostable HTML page.
 - [x] Data safety and content-rating answers in
       [`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md).
@@ -92,16 +93,64 @@ twelve levels without getting caught.
 
 ## 3. Store graphics
 
-- [x] `StoreAssets/StoreIcon_512.png` — 512×512 Play listing icon.
-- [x] `StoreAssets/FeatureGraphic_1024x500.png` — 1024×500 feature graphic.
-- [x] Phone screenshots — eight landscape 1280×720 captures in
-      `StoreAssets/Screenshots/` (menu, Entrance Plaza, Carnival Gate, Goat
-      Canyon, Rooftop Bistro, Coral Reef, Savannah, Reptile Swamp).
-- [ ] Optional tablet screenshots if you want tablet featuring.
+All store art is 24-bit PNG with no alpha and uses the Toy Diorama palette from
+[`VISUAL_UPGRADE_PLAN.md`](VISUAL_UPGRADE_PLAN.md) section 3.
+
+| Asset | Dimensions | Format | Notes |
+| --- | --- | --- | --- |
+| `StoreAssets/StoreIcon_512.png` | 512×512 | PNG, RGB | Chunky monkey face + banana, thick ink outline, warm background, no text. Checked at 48×48 and 192×192. |
+| `StoreAssets/FeatureGraphic_1024x500.png` | 1024×500 | PNG, RGB | Painted loading-screen key art + wordmark. The centre play-button overlay area stays clear of text. |
+| `StoreAssets/Screenshots/*.png` | 1920×1080 | PNG, RGB | Eight 16:9 gameplay frames with UI-kit caption plaques. |
+
+### Screenshot captions
+
+| # | File | Caption | Band |
+| ---: | --- | --- | --- |
+| 1 | `01_main_menu.png` | PRANK THE ZOO | top 15% |
+| 2 | `02_entrance_plaza.png` | SNEAK PAST KEEPERS | bottom 15% |
+| 3 | `03_carnival_gate.png` | DAILY CHALLENGES | bottom 15% |
+| 4 | `04_goat_canyon.png` | UNLOCK SKINS | bottom 15% |
+| 5 | `05_rooftop_bistro.png` | MASTER EVERY LEVEL | bottom 15% |
+| 6 | `06_coral_reef.png` | MEET THE ANIMALS | bottom 15% |
+| 7 | `07_savannah.png` | CHAOS COMBOS | bottom 15% |
+| 8 | `08_reptile_swamp.png` | PLAY OFFLINE | bottom 15% |
+
+Captions use Liberation Sans Bold (the UI kit font) and the UI kit colours:
+ink `#2A241C`, banana `#FFC93C`, and cream `#FFF6E5`. Gameplay plaques sit in
+the bottom 15% of the frame between the joystick and the action cluster; the
+main-menu plaque sits in the top 15% between the logo card and the currency
+pill. No plaque covers a HUD element.
+
+`python3 tools/compose_store_screenshots.py --thumbs` crops or pads raw captures
+to 1920×1080, draws the plaques, verifies the safe bands with Pillow, and writes
+320×180 previews to `StoreAssets/Screenshots/thumbnails/` for legibility checks.
+
+### 1.2.0 ad-free listing note
+
+The 1.2.0 visual release is intended to be listed ad-free. If you build and
+upload that release without ads:
+
+- Remove the "Optional rewarded ads..." lines from the full description and
+  answer the ads / Data safety questions as **no ads** (see
+  [`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md)).
+- Use only these gameplay screenshots. No ad banner, ad UI, watermark, fake
+  rating, install count, price, or discount sticker appears in the icon,
+  feature graphic, or screenshots.
+- Do not reuse this ad-free copy for the checked-in 1.1.0 build, which serves
+  ads.
+
+If the general-audience ad release ships later (for example 1.3.0), update the
+ads declaration, Data safety, content rating, privacy policy, and description
+before reusing these images, and do not mix ad-supported captures into the
+1.2.0 listing.
 
 The launcher icons in `Assets/_Project/StoreIcons/` are applied by
 **Tools > Monkey Prank > Apply Store Icons**; do not upload those small files as the
-listing icon. Use the 512×512 store asset.
+listing icon. Use the 512×512 store asset. Running
+`python3 tools/generate_store_icons.py` without `--store-only` refreshes those
+launcher icons with the same mascot artwork.
+
+- [ ] Optional tablet screenshots if you want tablet featuring.
 
 ## 4. App content declarations
 
