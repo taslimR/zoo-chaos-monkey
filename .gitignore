@@ -121,3 +121,7 @@ InitTestScene*.unity*
 
 # Local Android release build output
 /androidbuild/
+
+# Local AdMob production IDs (optional override; never commit)
+/[Aa]ssets/_Project/Resources/ZooChaos/AdMobConfigLocal.asset
+/[Aa]ssets/_Project/Resources/ZooChaos/AdMobConfigLocal.asset.meta

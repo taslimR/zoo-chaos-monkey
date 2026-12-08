@@ -43,6 +43,17 @@ namespace ZooChaos.Tests.EditMode
         }
 
         [Test]
+        public void DebugBuildsFallBackToTestUnitsWithAnEmptyConfig()
+        {
+            AdMobConfig config = ScriptableObject.CreateInstance<AdMobConfig>();
+
+            Assert.IsTrue(config.HasUsableUnits(false, true),
+                "A debug build should still run Google's test units.");
+            Assert.IsFalse(config.HasUsableUnits(false, false),
+                "A release build with empty IDs must fail closed to the stub.");
+        }
+
+        [Test]
         public void PlatformSelectionUsesTheMatchingUnits()
         {
             AdMobConfig config = ScriptableObject.CreateInstance<AdMobConfig>();

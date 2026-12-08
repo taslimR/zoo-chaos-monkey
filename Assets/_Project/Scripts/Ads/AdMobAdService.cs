@@ -1,5 +1,6 @@
 using System;
 using GoogleMobileAds.Api;
+using GoogleMobileAds.Common;
 using GoogleMobileAds.Ump.Api;
 using UnityEngine;
 using ZooChaos.Core;
@@ -50,7 +51,7 @@ namespace ZooChaos.Ads
             IsInitialized && _rewarded != null && _rewarded.CanShowAd();
 
         public bool InterstitialsEnabled =>
-            IsInitialized && !string.IsNullOrEmpty(_interstitialUnitId);
+            IsInitialized && _interstitial != null && _interstitial.CanShowAd();
 
         public void Initialize()
         {
@@ -70,18 +71,90 @@ namespace ZooChaos.Ads
                 return;
             }
 
+            // The UMP/SDK callbacks can arrive off the Unity main thread. Make
+            // sure the dispatcher exists before the first consent callback is
+            // queued, then marshal every callback through it.
+            EnsureMainThreadDispatcher();
+
             try
             {
                 ConsentRequestParameters request = new ConsentRequestParameters
                 {
+                    // General-audience game: never tag the request as
+                    // child-directed. UMP still collects regional consent.
                     TagForUnderAgeOfConsent = false
                 };
-                ConsentInformation.Update(request, HandleConsentUpdated);
+                ConsentInformation.Update(request, error =>
+                    ExecuteOnMainThread(() => HandleConsentUpdated(error)));
             }
             catch (Exception error)
             {
                 Debug.LogWarning($"ZooChaos ads: consent update failed ({error.Message}).");
                 StartSdkIfAllowed();
+            }
+        }
+
+        private static void EnsureMainThreadDispatcher()
+        {
+            try
+            {
+                MobileAdsEventExecutor.Initialize();
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning(
+                    $"ZooChaos ads: main-thread dispatcher unavailable ({error.Message}).");
+            }
+        }
+
+        /// <summary>
+        /// Runs SDK callbacks on the Unity main thread. ExecuteInUpdate delays
+        /// the action by one frame, so keep time-sensitive telemetry outside it.
+        /// </summary>
+        private static void ExecuteOnMainThread(Action action)
+        {
+            if (action == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (MobileAdsEventExecutor.IsActive())
+                {
+                    MobileAdsEventExecutor.ExecuteInUpdate(action);
+                    return;
+                }
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning(
+                    $"ZooChaos ads: main-thread dispatch failed ({error.Message}).");
+            }
+
+            // No dispatcher (for example a platform without the Unity plugin):
+            // still run the callback rather than dropping the result.
+            action();
+        }
+
+        private static void ApplyGeneralAudienceRequestConfiguration()
+        {
+            try
+            {
+                MobileAds.SetRequestConfiguration(new RequestConfiguration
+                {
+                    // General-audience game: leave age restriction
+                    // unspecified rather than declaring a child audience.
+                    AgeRestrictedTreatment = AgeRestrictedTreatment.Unspecified,
+                    // Matches the Everyone / PEGI 3 listing. The AdMob console
+                    // max ad content rating must be set to G as well.
+                    MaxAdContentRating = MaxAdContentRating.G
+                });
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning(
+                    $"ZooChaos ads: request configuration failed ({error.Message}).");
             }
         }
 
@@ -115,14 +188,16 @@ namespace ZooChaos.Ads
             try
             {
                 ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
-                {
-                    if (formError != null)
+                    ExecuteOnMainThread(() =>
                     {
-                        Debug.LogWarning($"ZooChaos ads: consent form error ({formError.Message}).");
-                    }
+                        if (formError != null)
+                        {
+                            Debug.LogWarning(
+                                $"ZooChaos ads: consent form error ({formError.Message}).");
+                        }
 
-                    StartSdkIfAllowed();
-                });
+                        StartSdkIfAllowed();
+                    }));
             }
             catch (Exception error)
             {
@@ -142,13 +217,15 @@ namespace ZooChaos.Ads
 
             try
             {
+                ApplyGeneralAudienceRequestConfiguration();
                 MobileAds.Initialize(_ =>
-                {
-                    _initializing = false;
-                    IsInitialized = true;
-                    LoadRewarded();
-                    LoadInterstitial();
-                });
+                    ExecuteOnMainThread(() =>
+                    {
+                        _initializing = false;
+                        IsInitialized = true;
+                        LoadRewarded();
+                        LoadInterstitial();
+                    }));
             }
             catch (Exception error)
             {
@@ -167,18 +244,19 @@ namespace ZooChaos.Ads
 
             _loadingRewarded = true;
             RewardedAd.Load(_rewardedUnitId, new AdRequest(), (ad, error) =>
-            {
-                _loadingRewarded = false;
-                if (error != null || ad == null)
+                ExecuteOnMainThread(() =>
                 {
-                    _rewarded = null;
-                    return;
-                }
+                    _loadingRewarded = false;
+                    if (error != null || ad == null)
+                    {
+                        _rewarded = null;
+                        return;
+                    }
 
-                _rewarded = ad;
-                _rewarded.OnAdFullScreenContentClosed += HandleRewardedClosed;
-                _rewarded.OnAdFullScreenContentFailed += HandleRewardedFailed;
-            });
+                    _rewarded = ad;
+                    _rewarded.OnAdFullScreenContentClosed += HandleRewardedClosed;
+                    _rewarded.OnAdFullScreenContentFailed += HandleRewardedFailed;
+                }));
         }
 
         private void LoadInterstitial()
@@ -191,18 +269,19 @@ namespace ZooChaos.Ads
 
             _loadingInterstitial = true;
             InterstitialAd.Load(_interstitialUnitId, new AdRequest(), (ad, error) =>
-            {
-                _loadingInterstitial = false;
-                if (error != null || ad == null)
+                ExecuteOnMainThread(() =>
                 {
-                    _interstitial = null;
-                    return;
-                }
+                    _loadingInterstitial = false;
+                    if (error != null || ad == null)
+                    {
+                        _interstitial = null;
+                        return;
+                    }
 
-                _interstitial = ad;
-                _interstitial.OnAdFullScreenContentClosed += HandleInterstitialClosed;
-                _interstitial.OnAdFullScreenContentFailed += HandleInterstitialFailed;
-            });
+                    _interstitial = ad;
+                    _interstitial.OnAdFullScreenContentClosed += HandleInterstitialClosed;
+                    _interstitial.OnAdFullScreenContentFailed += HandleInterstitialFailed;
+                }));
         }
 
         public void ShowRewarded(string placement, Action<bool> completed)
@@ -225,7 +304,7 @@ namespace ZooChaos.Ads
 
             try
             {
-                _rewarded.Show(_ => _rewardEarned = true);
+                _rewarded.Show(_ => ExecuteOnMainThread(() => _rewardEarned = true));
             }
             catch (Exception error)
             {
@@ -263,13 +342,16 @@ namespace ZooChaos.Ads
 
         private void HandleRewardedClosed()
         {
-            FinishRewarded(true);
+            ExecuteOnMainThread(() => FinishRewarded(true));
         }
 
         private void HandleRewardedFailed(AdError error)
         {
-            Debug.LogWarning($"ZooChaos ads: rewarded failed ({error?.GetMessage()}).");
-            FinishRewarded(false);
+            ExecuteOnMainThread(() =>
+            {
+                Debug.LogWarning($"ZooChaos ads: rewarded failed ({error?.GetMessage()}).");
+                FinishRewarded(false);
+            });
         }
 
         private void FinishRewarded(bool closed)
@@ -287,13 +369,16 @@ namespace ZooChaos.Ads
 
         private void HandleInterstitialClosed()
         {
-            FinishInterstitial();
+            ExecuteOnMainThread(FinishInterstitial);
         }
 
         private void HandleInterstitialFailed(AdError error)
         {
-            Debug.LogWarning($"ZooChaos ads: interstitial failed ({error?.GetMessage()}).");
-            FinishInterstitial();
+            ExecuteOnMainThread(() =>
+            {
+                Debug.LogWarning($"ZooChaos ads: interstitial failed ({error?.GetMessage()}).");
+                FinishInterstitial();
+            });
         }
 
         private void FinishInterstitial()

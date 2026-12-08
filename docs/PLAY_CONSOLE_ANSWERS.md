@@ -62,17 +62,27 @@ submission.
 
 - **Rewarded ads** are optional, clearly labelled, and never required to finish a
   level. One placement exists on the win card (`DOUBLE COINS`). The reward is
-  granted once per win, only after the SDK reports an earned reward.
+  granted once per win, only after the SDK reports an earned reward. The player
+  can close the ad after 5 seconds; closing early or a failed load pays nothing.
 - **Interstitials** appear only when the player taps `NEXT LEVEL`, every third
   completed level, with a 180-second cooldown. They never appear at launch, on the
   win/lose card, or during gameplay, and are disabled by Remove Ads.
 - **No banners**, and no second ad placement on a page that already shows a
   rewarded or interstitial offer.
 - **General-audience configuration.** AdMob child-directed treatment stays off.
-  UMP handles consent where required, and the maximum ad content rating should
-  match the general-audience listing.
-- **Ad unit IDs** live in `Assets/_Project/Resources/ZooChaos/AdMobConfig.asset`;
-  debug builds resolve Google’s test units automatically.
+  The code requests `AgeRestrictedTreatment.Unspecified`, and the maximum ad
+  content rating is **G** to match the Everyone / PEGI 3 listing. Set the AdMob
+  console maximum ad content rating to **G** as well. UMP handles consent where
+  required; there is no Designed for Families enrolment.
+- **Ad unit IDs** are never committed. The tracked
+  `Assets/_Project/Resources/ZooChaos/AdMobConfig.asset` keeps every ID empty;
+  debug builds resolve Google’s test units automatically. For a production build,
+  create the untracked `Assets/_Project/Resources/ZooChaos/AdMobConfigLocal.asset`
+  from the same script and fill in the production IDs, then set the production
+  Android app ID in **Google Mobile Ads > Settings** for that build only.
+- **Device check:** install a development build on a physical device and verify
+  the UMP form, a test rewarded ad, the 5-second close, and a test interstitial
+  while offline/no-fill keeps gameplay uninterrupted.
 - **Update all store surfaces together:** ads declaration, Data safety, content
   rating, privacy policy, and store copy.
 
@@ -113,7 +123,7 @@ final and matches the 30/80/4000-character limits.
 | --- | --- | --- |
 | App icon | `StoreAssets/StoreIcon_512.png` | 512×512, 32-bit PNG |
 | Feature graphic | `StoreAssets/FeatureGraphic_1024x500.png` | 1024×500, PNG/JPEG |
-| Phone screenshots | `StoreAssets/Screenshots/01_main_menu.png` … `08_reptile_swamp.png` | 8 images, 1280×720, 16:9 |
+| Phone screenshots | `StoreAssets/Screenshots/01_main_menu.png` … `08_reptile_swamp.png` | 8 images, 1920×1080, 16:9 |
 
 Upload the screenshots in this order:
 
@@ -126,7 +136,7 @@ Upload the screenshots in this order:
 7. `07_savannah.png` — Savannah
 8. `08_reptile_swamp.png` — Reptile Swamp
 
-All eight are landscape 1280×720, inside Play’s 320–3840 px side limit and 16:9–9:16
+All eight are landscape 1920×1080, inside Play’s 320–3840 px side limit and 16:9–9:16
 aspect-ratio range. The seven gameplay shots show the final mission card, help
 button, and icon-first action controls. The menu shot shows the `MASTERED X/12`
 header line. The gameplay HUD also supports keeper awareness rings/edge arrows

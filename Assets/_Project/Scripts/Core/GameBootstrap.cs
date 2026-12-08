@@ -142,7 +142,8 @@ namespace ZooChaos.Core
             {
                 AdMobConfig config = AdMobConfig.Load();
                 bool ios = Application.platform == RuntimePlatform.IPhonePlayer;
-                if (config != null && config.HasConfiguredUnits(ios))
+                if (config != null &&
+                    config.HasUsableUnits(ios, Debug.isDebugBuild))
                 {
                     return new AdMobAdService(config);
                 }

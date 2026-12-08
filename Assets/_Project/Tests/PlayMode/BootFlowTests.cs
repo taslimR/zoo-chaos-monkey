@@ -23,6 +23,23 @@ namespace ZooChaos.Tests.PlayMode
             PrankTarget.ClearRegistry();
             NpcController.ClearRegistry();
 
+            // Another fixture may have booted the persistent services already.
+            // Reset them so this still exercises a cold boot and sees the
+            // initialization logs.
+            if (GameBootstrap.Instance != null)
+            {
+                Object.Destroy(GameBootstrap.Instance.gameObject);
+                yield return null;
+            }
+
+            if (LoadingScreen.Instance != null)
+            {
+                Object.Destroy(LoadingScreen.Instance.gameObject);
+                yield return null;
+            }
+
+            ServiceLocator.Clear();
+
             // Debug builds log two analytics calls during GameManager.Initialize.
             // They are expected boot noise, not failures; everything else must be clean.
             LogAssert.Expect(LogType.Log, new Regex("^ZooChaos analytics property: game_version="));

@@ -131,8 +131,12 @@ Data safety answers. The short version:
   screenshots before publishing.
 - Content rating questionnaire and Data safety form.
 - Privacy policy URL (host `docs/PRIVACY_POLICY.md`). The game saves progress
-  locally, uses no account, requests no INTERNET permission, and ships no
-  ad/IAP/analytics SDKs.
+  locally, uses no account and no IAP, and requests INTERNET access only for the
+  general-audience AdMob/UMP SDKs.
+- AdMob production IDs come from the untracked
+  `Assets/_Project/Resources/ZooChaos/AdMobConfigLocal.asset` and a locally set
+  production app ID; the committed `AdMobConfig.asset` and settings asset keep
+  test/empty values. Never commit production IDs.
 - Test on an internal testing track before a production rollout.
 
 ## Troubleshooting

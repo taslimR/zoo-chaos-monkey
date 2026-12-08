@@ -305,9 +305,11 @@ Levels 6 and 12 are elite finales with exactly one **Head Keeper**.
 ## UI
 
 - Main menu with animated diorama, Play, Levels, Shop, Settings, Quit, coin chip,
-  star progress, a daily challenge card, and the build version. The store release
-  shows no ad or purchase controls: the offline build has no real ad/IAP backend,
-  so the former stub buttons were removed rather than shipped as fake offers.
+  star progress, a daily challenge card, and the build version. There are no
+  purchase controls; the only ad surface is the optional win-card `DOUBLE COINS`
+  offer plus a capped between-level interstitial behind `IAdService`. If ads are
+  unavailable or the ID config is empty, the reward button is hidden and the
+  offline flow is unchanged.
 - Level select grid with lock/stars; shop with SKINS / UPGRADES tabs, skin cards,
   and permanent upgrade cards; settings with audio, haptics, sensitivity,
   handedness, quality, reduce motion, replay tutorial, and reset.
@@ -399,5 +401,7 @@ Levels 6 and 12 are elite finales with exactly one **Head Keeper**.
 
 ## Not in this milestone
 
-Real ad/IAP/analytics backends, server-authoritative economy, localization,
-cloud saves, and additional zones or skins beyond the starter set.
+Real IAP/analytics backends, server-authoritative economy, localization,
+cloud saves, and additional zones or skins beyond the starter set. AdMob is
+wired behind `IAdService` but stays dormant until production IDs are supplied
+locally for a release build.

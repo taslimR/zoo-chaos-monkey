@@ -2,7 +2,7 @@
 
 Current build: **1.1.0 (version code 2)**, package
 `com.zoochaos.monkeyprank`, target API **36**, minimum API **26**, ARM64,
-IL2CPP, landscape, offline.
+IL2CPP, landscape, offline gameplay with optional general-audience AdMob.
 
 ## 0. What is ready
 
@@ -14,6 +14,12 @@ IL2CPP, landscape, offline.
 - [x] Privacy policy in Markdown and as a hostable HTML page.
 - [x] Data safety and content-rating answers in
       [`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md).
+- [x] General-audience AdMob adapter behind `IAdService` (UMP consent, optional
+      win-card reward, capped between-level interstitial, no banners).
+- [ ] Point the release build at production AdMob IDs through the untracked
+      local config.
+- [ ] Verify test ads, the UMP form, and the offline/no-fill path on a physical
+      device.
 - [ ] Enable GitHub Pages for `main` / `docs` (one-time repo setting).
 - [ ] Upload the AAB, fill in the declarations, and run internal testing.
 
@@ -125,24 +131,47 @@ pill. No plaque covers a HUD element.
 to 1920×1080, draws the plaques, verifies the safe bands with Pillow, and writes
 320×180 previews to `StoreAssets/Screenshots/thumbnails/` for legibility checks.
 
-### 1.2.0 ad-free listing note
+### Ad-supported listing note
 
-The 1.2.0 visual release is intended to be listed ad-free. If you build and
-upload that release without ads:
+The AdMob adapter is implemented on this branch. It stays dormant unless the
+build resolves non-empty IDs:
 
-- Remove the "Optional rewarded ads..." lines from the full description and
-  answer the ads / Data safety questions as **no ads** (see
-  [`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md)).
-- Use only these gameplay screenshots. No ad banner, ad UI, watermark, fake
-  rating, install count, price, or discount sticker appears in the icon,
-  feature graphic, or screenshots.
-- Do not reuse this ad-free copy for the checked-in 1.1.0 build, which serves
-  ads.
+- The tracked `Assets/_Project/Resources/ZooChaos/AdMobConfig.asset` keeps all
+  app and unit IDs **empty**, so a release built from a clean checkout falls back
+  to `StubAdService`, hides the reward button, and serves no ads.
+- Debug/development builds resolve Google’s test units automatically. Test ads
+  do not earn revenue and are safe to use for device checks.
+- For a real ad release, create the untracked
+  `Assets/_Project/Resources/ZooChaos/AdMobConfigLocal.asset` (same script, same
+  folder), fill in the production IDs, and set the production Android app ID in
+  **Google Mobile Ads > Settings** for that build only. Both files are ignored by
+  `.gitignore`; never commit production IDs.
+- Use the ads copy already in section 2 and the declarations in
+  [`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md). Do not reuse ad-free copy
+  for a build that serves ads, and do not mix ad-supported captures into an
+  ad-free listing.
+- If the 1.2.0 visual release ships **without** ads, keep the committed empty
+  config and answer the ads question as **No ads**. If ads ship with 1.2.0 or a
+  later 1.3.0, update the ads declaration, Data safety, content rating, privacy
+  policy, and description in the same release.
 
-If the general-audience ad release ships later (for example 1.3.0), update the
-ads declaration, Data safety, content rating, privacy policy, and description
-before reusing these images, and do not mix ad-supported captures into the
-1.2.0 listing.
+### Ad policy checks
+
+- [ ] AdMob app: **child-directed treatment off**, **age restriction
+      unspecified**, and **maximum ad content rating G** to match the Everyone /
+      PEGI 3 listing. Do not enrol in Designed for Families.
+- [ ] UMP: publish the consent message in AdMob, test the form in a debug build,
+      and confirm `CanRequestAds` gates `MobileAds.Initialize`.
+- [ ] Rewarded: one `DOUBLE COINS` offer on the win card, closeable after 5
+      seconds, no reward on early close, no fill, or Remove Ads.
+- [ ] Interstitial: only after a completed level, every third level, 180-second
+      minimum gap, never at launch or during gameplay, no banners.
+- [ ] Offline/no fill: reward button hidden, level flow and win card still work.
+- [ ] Store/console: ads answer, Data safety, content rating, privacy policy,
+      and listing copy all match the build that is uploaded.
+- [ ] Privacy URL: redeploy `docs/` and confirm the live page describes AdMob, UMP
+      consent, and general-audience ads. The earlier published page still said
+      "no ads", "no INTERNET", and "child-directed", so it must not be reused.
 
 The launcher icons in `Assets/_Project/StoreIcons/` are applied by
 **Tools > Monkey Prank > Apply Store Icons**; do not upload those small files as the
@@ -187,9 +216,10 @@ child age groups, and do not opt in to **Designed for Families**. Google Play’
 Families policy therefore does not apply.
 
 Because the app shows ads, keep the ad plan appropriate for a general-audience
-casual game: do not set child-directed ad treatment, use the consent flow where
-required, and ship the ads declaration, Data safety, content rating, privacy
-policy, and store copy updates together. See the ad integration section in
+casual game: do not set child-directed ad treatment, leave age restriction
+unspecified, set the maximum ad content rating to **G**, use the UMP consent flow
+where required, and ship the ads declaration, Data safety, content rating,
+privacy policy, and store copy updates together. See the ad integration section in
 [`PLAY_CONSOLE_ANSWERS.md`](PLAY_CONSOLE_ANSWERS.md).
 
 ### Privacy policy

@@ -7,7 +7,9 @@ published by Monkey Prank Studio.
 
 A hosted copy of this policy is published at
 <https://taslimr.github.io/zoo-chaos-monkey/privacy-policy.html>. That is the URL
-to enter in Google Play Console.
+to enter in Google Play Console. Deploy the updated `docs/` folder before
+submitting; the live page must mention AdMob, UMP consent, and general-audience
+ads rather than the older ad-free copy.
 
 ## What the game collects
 
@@ -21,6 +23,11 @@ derived from the IP address, ad interactions, and diagnostics as described in
 [Google's privacy policy](https://policies.google.com/privacy). Where consent is
 required, the game asks through the UMP form first; declining consent keeps ads
 from loading.
+
+Ads are always optional. No level, objective, skin, or upgrade requires watching
+an ad. The only rewarded offer is the win-card `DOUBLE COINS` button, and the
+between-level interstitial is capped to once every three completed levels with a
+180-second minimum gap.
 
 ## Data stored on your device
 
@@ -50,6 +57,14 @@ The game is a cartoon comedy with slapstick pranks intended for a **general
 audience (13+)**. It is not directed to children, does not select child age
 groups in Google Play, and is not part of Designed for Families. Ad requests are
 not tagged as child-directed and do not use family content ratings.
+
+## Your choices
+
+Where your region requires a consent choice, the UMP form appears before any ad
+loads. If the app exposes a privacy-options entry point, you can reopen it to
+change or withdraw consent; withdrawing consent stops ad loading. You can erase
+all local progress by clearing the app's storage in Android settings or by
+uninstalling the game.
 
 ## Third-party services
 

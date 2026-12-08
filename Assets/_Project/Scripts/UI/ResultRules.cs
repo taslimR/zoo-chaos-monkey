@@ -1,21 +1,22 @@
-using System;
+using ZooChaos.Ads;
 
 namespace ZooChaos.UI
 {
     /// <summary>
-    /// Pure rules for the optional rewarded "DOUBLE COINS" button on the win
-    /// card. One instance represents one completed run, so the reward can be
-    /// claimed at most once per win.
+    /// Win-card facade over <see cref="RewardRules"/>. Kept as the UI-facing
+    /// name so the HUD does not need to know where ad rules live.
     /// </summary>
     public sealed class ResultRules
     {
+        private readonly RewardRules _reward = new RewardRules();
+
         /// <summary>True after this run has already claimed the bonus.</summary>
-        public bool DoubleCoinsClaimed { get; private set; }
+        public bool DoubleCoinsClaimed => _reward.Claimed;
 
         /// <summary>Starts a fresh run. Called every time the win card opens.</summary>
         public void ResetForWin()
         {
-            DoubleCoinsClaimed = false;
+            _reward.ResetForWin();
         }
 
         /// <summary>
@@ -24,12 +25,12 @@ namespace ZooChaos.UI
         /// </summary>
         public bool CanOfferDoubleCoins(bool adsReady, bool removeAds, int baseCoins)
         {
-            return !DoubleCoinsClaimed && adsReady && !removeAds && baseCoins > 0;
+            return _reward.CanOffer(adsReady, removeAds, baseCoins);
         }
 
         /// <summary>
-        /// Claims the one-time bonus. Returns false without changing state when
-        /// the run is not eligible or already claimed.
+        /// Claims the one-time bonus after a rewarded ad completed. Returns false
+        /// without changing state when the run is not eligible or already claimed.
         /// </summary>
         public bool TryClaimDoubleCoins(
             bool adsReady,
@@ -38,21 +39,13 @@ namespace ZooChaos.UI
             int rewardCoins,
             out int reward)
         {
-            reward = 0;
-            if (!CanOfferDoubleCoins(adsReady, removeAds, baseCoins))
-            {
-                return false;
-            }
-
-            int amount = Math.Max(0, rewardCoins);
-            if (amount <= 0)
-            {
-                return false;
-            }
-
-            DoubleCoinsClaimed = true;
-            reward = amount;
-            return true;
+            return _reward.TryClaim(
+                true,
+                adsReady,
+                removeAds,
+                baseCoins,
+                rewardCoins,
+                out reward);
         }
     }
 }

@@ -14,12 +14,35 @@ namespace ZooChaos.Tests.EditMode
         {
             AdCadence cadence = new AdCadence();
 
+            Assert.IsFalse(cadence.ShouldShow(false, true, Start),
+                "A fresh session offered an interstitial before any level.");
+
             for (int i = 0; i < AdCadence.LevelsPerAd - 1; i++)
             {
                 cadence.RegisterCompletedLevel();
                 Assert.IsFalse(cadence.ShouldShow(false, true, Start),
                     "An interstitial was offered before the minimum level count.");
             }
+        }
+
+        [Test]
+        public void RetriedLevelsDoNotAdvanceTheInterstitialCadence()
+        {
+            AdCadence cadence = new AdCadence();
+            cadence.RegisterCompletedLevel();
+            cadence.RegisterCompletedLevel();
+
+            // A failed level is retried without RegisterCompletedLevel; polling
+            // the cadence on every retry must not unlock an ad.
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.IsFalse(cadence.ShouldShow(false, true, Start),
+                    "A retried level unlocked an interstitial.");
+            }
+
+            cadence.RegisterCompletedLevel();
+            Assert.IsTrue(cadence.ShouldShow(false, true, Start),
+                "The third completed level should offer the interstitial.");
         }
 
         [Test]

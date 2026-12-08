@@ -26,8 +26,10 @@ namespace ZooChaos.Core
 
         public void ShowRewarded(string placement, Action<bool> completed)
         {
-            Debug.Log($"ZooChaos ads: rewarded stub completed for '{placement}'.");
-            completed?.Invoke(true);
+            // Offline/no-fill path: the optional reward button is hidden from
+            // the HUD, and a direct call still grants nothing.
+            Debug.Log($"ZooChaos ads: rewarded stub has no fill for '{placement}'.");
+            completed?.Invoke(false);
         }
 
         public void ShowInterstitial(Action completed)

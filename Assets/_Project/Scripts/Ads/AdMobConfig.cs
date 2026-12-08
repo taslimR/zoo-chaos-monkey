@@ -32,12 +32,35 @@ namespace ZooChaos.Ads
         [Tooltip("Development builds use Google's test ad units instead of the production units above.")]
         public bool useTestAdsInDebugBuilds = true;
 
+        /// <summary>
+        /// Loads the committed config, preferring an untracked local copy so
+        /// production IDs can be used for a release build without committing
+        /// them. The committed asset keeps every ID empty.
+        /// </summary>
         public static AdMobConfig Load()
         {
+            AdMobConfig local = Resources.Load<AdMobConfig>("ZooChaos/AdMobConfigLocal");
+            if (local != null)
+            {
+                return local;
+            }
+
             AdMobConfig config = Resources.Load<AdMobConfig>("ZooChaos/AdMobConfig");
             return config != null ? config : CreateInstance<AdMobConfig>();
         }
 
+        /// <summary>
+        /// True when the effective IDs for this build/platform are present.
+        /// Debug builds resolve Google's test units even with an empty asset;
+        /// release builds need production IDs in the local override.
+        /// </summary>
+        public bool HasUsableUnits(bool ios, bool debugBuild)
+        {
+            return !string.IsNullOrEmpty(InterstitialUnitIdFor(debugBuild, ios)) &&
+                   !string.IsNullOrEmpty(RewardedUnitIdFor(debugBuild, ios));
+        }
+
+        /// <summary>Production-only check used by tests and release validation.</summary>
         public bool HasConfiguredUnits(bool ios)
         {
             return !string.IsNullOrEmpty(InterstitialUnitIdFor(false, ios)) &&
