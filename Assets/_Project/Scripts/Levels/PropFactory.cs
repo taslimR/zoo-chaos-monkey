@@ -441,14 +441,20 @@ namespace ZooChaos.Levels
             string text,
             Color board,
             Color post,
-            float yaw = 0f)
+            float yaw = 0f,
+            bool withPost = true,
+            float textYaw = 180f,
+            float labelSize = 0.9f)
         {
             GameObject root = Root(parent, name, position);
             root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            ShapeKit.RoundedBox(root.transform, "Post", new Vector3(0f, 1f, 0f),
-                new Vector3(0.16f, 2f, 0.16f), post, 0.035f, true, 0.26f);
-            ShapeKit.RoundedBox(root.transform, "PostFoot", new Vector3(0f, 0.08f, 0f),
-                new Vector3(0.34f, 0.16f, 0.34f), post * 0.85f, 0.03f, false, 0.3f);
+            if (withPost)
+            {
+                ShapeKit.RoundedBox(root.transform, "Post", new Vector3(0f, 1f, 0f),
+                    new Vector3(0.16f, 2f, 0.16f), post, 0.035f, true, 0.26f);
+                ShapeKit.RoundedBox(root.transform, "PostFoot", new Vector3(0f, 0.08f, 0f),
+                    new Vector3(0.34f, 0.16f, 0.34f), post * 0.85f, 0.03f, false, 0.3f);
+            }
 
             GameObject boardGo = ShapeKit.RoundedBox(root.transform, "Board", new Vector3(0f, 2.15f, 0f),
                 new Vector3(2.1f, 1.05f, 0.13f), board, 0.06f, true, 0.24f);
@@ -461,8 +467,8 @@ namespace ZooChaos.Levels
                 new Vector3(0.09f, 1.05f, 0.18f), frame, 0.025f, false, 0.28f);
             ShapeKit.RoundedBox(root.transform, "FrameRight", new Vector3(1.08f, 2.15f, 0f),
                 new Vector3(0.09f, 1.05f, 0.18f), frame, 0.025f, false, 0.28f);
-            Text3D(boardGo.transform, "Label", text, new Vector3(0f, 0f, -0.08f), 0.9f,
-                Color.white, Quaternion.Euler(0f, 180f, 0f));
+            Text3D(boardGo.transform, "Label", text, new Vector3(0f, 0f, -0.08f), labelSize,
+                Color.white, Quaternion.Euler(0f, textYaw, 0f));
             return root;
         }
 
@@ -1111,7 +1117,9 @@ namespace ZooChaos.Levels
             string text,
             Color cloth,
             Color pole,
-            float yaw = 0f)
+            float yaw = 0f,
+            float textYaw = 180f,
+            float textSize = 0.72f)
         {
             GameObject root = Root(parent, name, position);
             root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
@@ -1127,8 +1135,279 @@ namespace ZooChaos.Levels
                 new Vector3(3.3f, 0.82f, 0.06f), cloth, 0.05f, false, 0.18f);
             ShapeKit.RoundedBox(root.transform, "ClothTrim", new Vector3(0f, 2.9f, 0f),
                 new Vector3(3.35f, 0.08f, 0.1f), cloth * 1.1f, 0.02f, false, 0.2f);
-            Text3D(clothGo.transform, "BannerText", text, new Vector3(0f, 0f, -0.05f), 0.72f,
-                Color.white, Quaternion.Euler(0f, 180f, 0f));
+            Text3D(clothGo.transform, "BannerText", text, new Vector3(0f, 0f, -0.05f), textSize,
+                Color.white, Quaternion.Euler(0f, textYaw, 0f));
+            return root;
+        }
+
+        /// <summary>
+        /// Builds the daily challenge banner from the welcome banner kit and adds
+        /// a high-contrast header plaque. The cloth carries the authored world
+        /// challenge line while the header always reads "TODAY'S CHALLENGE".
+        /// </summary>
+        public static GameObject TodaysChallengeBanner(
+            Transform parent,
+            string name,
+            Vector3 position,
+            string challengeText,
+            Color cloth,
+            Color pole,
+            Color header,
+            float yaw = 0f)
+        {
+            GameObject root = Banner(parent, name, position, challengeText, cloth, pole, yaw, 0f, 0.86f);
+
+            GameObject plaque = ShapeKit.RoundedBox(root.transform, "ChallengeHeader",
+                new Vector3(0f, 3.42f, 0f), new Vector3(3.55f, 0.62f, 0.14f),
+                header, 0.015f, false, 0.24f);
+            ShapeKit.RoundedBox(plaque.transform, "ChallengeHeaderTrim",
+                new Vector3(0f, 0f, 0.02f), new Vector3(3.62f, 0.08f, 0.16f),
+                Color.Lerp(header, Color.white, 0.45f), 0.004f, false, 0.24f);
+            Text3D(plaque.transform, "ChallengeHeaderText", WorldPresentation.ChallengeLabel,
+                new Vector3(0f, 0f, -0.09f), 0.92f, Color.white, Quaternion.identity);
+            return root;
+        }
+
+        /// <summary>
+        /// Builds a chunky zoo entrance arch with a level-name sign. The sign
+        /// reuses <see cref="Sign"/> so the lettering matches every other board in
+        /// the zoo; only its stand is hidden because the arch carries it.
+        /// </summary>
+        public static GameObject EntranceArch(
+            Transform parent,
+            string name,
+            Vector3 position,
+            string title,
+            Color structure,
+            Color accent,
+            Color board,
+            float yaw = 0f)
+        {
+            GameObject root = Root(parent, name, position);
+            root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            Color dark = Color.Lerp(structure, Color.black, 0.22f);
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x = side * 3.2f;
+                ShapeKit.RoundedBox(root.transform, "PillarFoot" + side,
+                    new Vector3(x, 0.2f, 0f), new Vector3(0.95f, 0.4f, 0.95f),
+                    dark, 0.02f, true, 0.28f);
+                ShapeKit.Lathe(root.transform, "Pillar" + side, new Vector3(x, 0.4f, 0f),
+                    structure, ColumnProfile(0.4f, 0.3f, 3.55f), 12, true, 0.28f);
+                GameObject cap = Cylinder(root.transform, "PillarCap" + side,
+                    new Vector3(x, 3.98f, 0f), new Vector3(0.66f, 0.12f, 0.66f), accent, false);
+                GameObject lamp = Cylinder(root.transform, "Lantern" + side,
+                    new Vector3(x, 3.28f, -0.38f), new Vector3(0.18f, 0.06f, 0.18f), accent, false);
+                lamp.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                Paint(lamp, accent, true);
+            }
+
+            ShapeKit.RoundedBox(root.transform, "ArchBeam", new Vector3(0f, 4.24f, 0f),
+                new Vector3(7.3f, 0.5f, 0.58f), accent, 0.025f, false, 0.22f);
+            ShapeKit.RoundedBox(root.transform, "ArchBeamTrim", new Vector3(0f, 4.53f, 0f),
+                new Vector3(7.5f, 0.1f, 0.66f), board, 0.004f, false, 0.24f);
+            ShapeKit.RoundedBox(root.transform, "NameBackboard", new Vector3(0f, 3.64f, 0.06f),
+                new Vector3(4.5f, 0.98f, 0.12f), dark, 0.006f, false, 0.24f);
+
+            Sign(root.transform, "LevelNameSign", new Vector3(0f, 1.49f, 0f),
+                title, board, structure, 0f, false, 0f, 1.05f);
+
+            return root;
+        }
+
+        /// <summary>
+        /// Builds a cosmetic photo frame with a camera icon. The middle is left
+        /// empty so players can stand inside it for a screenshot; it never adds a
+        /// prank target or an interaction.
+        /// </summary>
+        public static GameObject PhotoSpotFrame(
+            Transform parent,
+            string name,
+            Vector3 position,
+            Color frame,
+            Color accent,
+            Color post,
+            Color text,
+            float yaw = 0f)
+        {
+            GameObject root = Root(parent, name, position);
+            root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                ShapeKit.RoundedBox(root.transform, "Post" + side,
+                    new Vector3(side * 1.42f, 0.78f, 0f), new Vector3(0.18f, 1.56f, 0.18f),
+                    post, 0.008f, true, 0.28f);
+            }
+
+            ShapeKit.RoundedBox(root.transform, "FrameLeft", new Vector3(-1.42f, 2.18f, 0f),
+                new Vector3(0.2f, 1.3f, 0.2f), frame, 0.008f, false, 0.26f);
+            ShapeKit.RoundedBox(root.transform, "FrameRight", new Vector3(1.42f, 2.18f, 0f),
+                new Vector3(0.2f, 1.3f, 0.2f), frame, 0.008f, false, 0.26f);
+            ShapeKit.RoundedBox(root.transform, "FrameTop", new Vector3(0f, 2.86f, 0f),
+                new Vector3(3.04f, 0.22f, 0.2f), frame, 0.008f, false, 0.26f);
+            ShapeKit.RoundedBox(root.transform, "FrameBottom", new Vector3(0f, 1.5f, 0f),
+                new Vector3(3.04f, 0.22f, 0.2f), frame, 0.008f, false, 0.26f);
+
+            GameObject camera = Root(root.transform, "CameraIcon", new Vector3(0f, 3.34f, 0f));
+            ShapeKit.RoundedBox(camera.transform, "CameraBody", Vector3.zero,
+                new Vector3(0.72f, 0.46f, 0.18f), accent, 0.008f, false, 0.3f);
+            GameObject lens = Cylinder(camera.transform, "CameraLens", new Vector3(0.1f, 0f, -0.13f),
+                new Vector3(0.18f, 0.07f, 0.18f), Color.Lerp(accent, Color.black, 0.55f), false);
+            lens.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            ShapeKit.RoundedBox(camera.transform, "CameraFinder", new Vector3(-0.22f, 0.13f, -0.1f),
+                new Vector3(0.2f, 0.1f, 0.08f), Color.Lerp(accent, Color.white, 0.4f),
+                0.004f, false, 0.3f);
+
+            GameObject label = ShapeKit.RoundedBox(root.transform, "PhotoSpotLabel",
+                new Vector3(0f, 0.94f, 0f), new Vector3(3f, 0.68f, 0.12f),
+                Color.Lerp(frame, Color.black, 0.18f), 0.006f, false, 0.26f);
+            Text3D(label.transform, "PhotoSpotText", WorldPresentation.PhotoSpotLabel,
+                new Vector3(0f, 0f, -0.08f), 0.9f, text, Quaternion.identity);
+            return root;
+        }
+
+        /// <summary>
+        /// Builds a red staff warning sign with a crossed badge icon and a short
+        /// label. Used where the player is not meant to wander.
+        /// </summary>
+        public static GameObject WarningSign(
+            Transform parent,
+            string name,
+            Vector3 position,
+            string text,
+            Color board,
+            Color post,
+            Color icon,
+            float yaw = 0f)
+        {
+            GameObject root = Root(parent, name, position);
+            root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            ShapeKit.RoundedBox(root.transform, "Post", new Vector3(0f, 1f, 0f),
+                new Vector3(0.15f, 2f, 0.15f), post, 0.008f, true, 0.26f);
+            ShapeKit.RoundedBox(root.transform, "Board", new Vector3(0f, 2.08f, 0f),
+                new Vector3(2.25f, 0.88f, 0.13f), board, 0.006f, true, 0.23f);
+            ShapeKit.RoundedBox(root.transform, "BoardTrim", new Vector3(0f, 2.08f, 0.02f),
+                new Vector3(2.33f, 0.1f, 0.15f), Color.Lerp(board, Color.white, 0.45f),
+                0.004f, false, 0.25f);
+
+            GameObject badge = ShapeKit.Disc(root.transform, "Badge", new Vector3(-0.7f, 2.08f, -0.09f),
+                0.27f, 0.04f, icon, 18, false, 0.4f);
+            badge.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            GameObject slash = ShapeKit.RoundedBox(root.transform, "BadgeSlash",
+                new Vector3(-0.7f, 2.08f, -0.13f), new Vector3(0.46f, 0.08f, 0.04f),
+                board, 0.002f, false, 0.3f);
+            slash.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
+            Text3D(root.transform, "Label", text, new Vector3(0.32f, 2.08f, -0.1f),
+                0.36f, Color.white, Quaternion.identity);
+            return root;
+        }
+
+        /// <summary>
+        /// Builds a first-objective sign with an arrow icon and label. The arrow
+        /// points left or right on the board so the sign can stay camera-facing
+        /// while it directs the player toward the nearest prank.
+        /// </summary>
+        public static GameObject DirectionSign(
+            Transform parent,
+            string name,
+            Vector3 position,
+            string text,
+            bool pointRight,
+            Color board,
+            Color post,
+            Color icon,
+            float yaw = 0f)
+        {
+            GameObject root = Root(parent, name, position);
+            root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            ShapeKit.RoundedBox(root.transform, "Post", new Vector3(0f, 1f, 0f),
+                new Vector3(0.15f, 2f, 0.15f), post, 0.008f, true, 0.26f);
+            ShapeKit.RoundedBox(root.transform, "Board", new Vector3(0f, 2.08f, 0f),
+                new Vector3(2.35f, 0.88f, 0.13f), board, 0.006f, true, 0.23f);
+            ShapeKit.RoundedBox(root.transform, "BoardTrim", new Vector3(0f, 2.08f, 0.02f),
+                new Vector3(2.43f, 0.1f, 0.15f), Color.Lerp(board, Color.white, 0.45f),
+                0.004f, false, 0.25f);
+
+            float dir = pointRight ? 1f : -1f;
+            GameObject arrow = Root(root.transform, "ArrowIcon", new Vector3(-0.72f, 2.08f, -0.1f));
+            ShapeKit.RoundedBox(arrow.transform, "ArrowShaft", new Vector3(-0.08f * dir, 0f, 0f),
+                new Vector3(0.44f, 0.1f, 0.04f), icon, 0.002f, false, 0.3f);
+            GameObject head = ShapeKit.Cone(arrow.transform, "ArrowHead",
+                new Vector3(0.3f * dir, 0f, 0f), 0.18f, 0.3f, icon, 10, false, 0.3f);
+            head.transform.localRotation = Quaternion.Euler(0f, 0f, dir > 0f ? -90f : 90f);
+
+            Text3D(root.transform, "Label", text, new Vector3(0.35f, 2.08f, -0.1f),
+                0.34f, Color.white, Quaternion.identity);
+            return root;
+        }
+
+        /// <summary>Builds a flat, collider-free ground arrow.</summary>
+        public static GameObject DirectionArrow(
+            Transform parent,
+            string name,
+            Vector3 position,
+            float yaw,
+            Color color)
+        {
+            GameObject root = Root(parent, name, position);
+            root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            Box(root.transform, "Shaft", new Vector3(0f, 0.02f, 0f),
+                new Vector3(0.26f, 0.05f, 0.7f), color, false);
+            GameObject head = ShapeKit.Cone(root.transform, "Head", new Vector3(0f, 0.02f, 0.34f),
+                0.34f, 0.46f, color, 10, false, 0.3f);
+            head.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Paint(head, color, true);
+            return root;
+        }
+
+        /// <summary>
+        /// Builds a golden banana shrine at the authored pickup point: a dais,
+        /// emissive orbs, a warm spotlight, and a small rotating halo. The pickup
+        /// itself is created separately and is never moved by this prop.
+        /// </summary>
+        public static GameObject GoldenBananaShrine(
+            Transform parent,
+            string name,
+            Vector3 position,
+            Color gold,
+            Color stone)
+        {
+            GameObject root = Root(parent, name, position);
+            ShapeKit.Disc(root.transform, "Dais", new Vector3(0f, 0.07f, 0f),
+                0.96f, 0.14f, stone, 20, false, 0.3f);
+            ShapeKit.Disc(root.transform, "DaisTop", new Vector3(0f, 0.15f, 0f),
+                0.76f, 0.04f, gold * 0.72f, 20, false, 0.45f);
+
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * 45f * Mathf.Deg2Rad;
+                GameObject orb = Cylinder(root.transform, "Orb" + i,
+                    new Vector3(Mathf.Cos(angle) * 0.8f, 0.26f, Mathf.Sin(angle) * 0.8f),
+                    new Vector3(0.2f, 0.06f, 0.2f), gold, false);
+                Paint(orb, gold, true);
+            }
+
+            GameObject halo = ShapeKit.Disc(root.transform, "Halo", new Vector3(0f, 0.32f, 0f),
+                0.55f, 0.025f, gold, 22, false, 0.5f);
+            Renderer haloRenderer = halo.GetComponent<Renderer>();
+            if (haloRenderer != null)
+            {
+                haloRenderer.sharedMaterial = MaterialLibrary.Instance.GetEmissive(gold, 0.75f);
+            }
+
+            GameObject lightGo = Root(root.transform, "Spotlight", new Vector3(0f, 2.4f, 0f));
+            Light spotlight = lightGo.AddComponent<Light>();
+            spotlight.type = LightType.Point;
+            spotlight.color = gold;
+            spotlight.intensity = 1.5f;
+            spotlight.range = 4.5f;
+            spotlight.shadows = LightShadows.None;
+
+            ShrineSparkle sparkle = root.AddComponent<ShrineSparkle>();
+            sparkle.Configure(halo.transform, spotlight, position + Vector3.up * 0.7f);
             return root;
         }
 

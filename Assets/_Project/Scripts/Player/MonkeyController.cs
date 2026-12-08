@@ -4,6 +4,7 @@ using ZooChaos.Audio;
 using ZooChaos.Core;
 using ZooChaos.Levels;
 using ZooChaos.Pranks;
+using ZooChaos.UI;
 using ZooChaos.Utils;
 
 namespace ZooChaos.Player
@@ -214,6 +215,8 @@ namespace ZooChaos.Player
 
         private void HandleMovement(float deltaTime)
         {
+            bool wasGrounded = _grounded;
+            float fallSpeed = -_verticalSpeed;
             _grounded = _controller.isGrounded;
             if (_grounded && _verticalSpeed < 0f)
             {
@@ -283,6 +286,11 @@ namespace ZooChaos.Player
             if (_controller.isGrounded && _verticalSpeed <= 0f)
             {
                 _grounded = true;
+
+                if (!wasGrounded && fallSpeed > 4f)
+                {
+                    WorldVfx.Dust(transform.position, Mathf.InverseLerp(4f, 18f, fallSpeed));
+                }
             }
 
             if (!_climbing && Climbable.TryFind(transform.position, 0.45f, out Climbable climbable) &&

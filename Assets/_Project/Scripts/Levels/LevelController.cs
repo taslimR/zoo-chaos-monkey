@@ -269,6 +269,8 @@ namespace ZooChaos.Levels
             Player.SetCheckpoint(_layout.Checkpoint);
             Player.SetSneakVisibilityMultiplier(
                 UpgradeCatalog.SneakDetectionMultiplier(sneakDetectionTier));
+            WorldSpec world = WorldCatalog.Get(Definition.ResolvedWorld);
+            ZooLighting.AttachRimLight(Player.transform, world.Palette.Accent);
 
             for (int i = 0; i < _layout.Goats.Count; i++)
             {

@@ -130,6 +130,72 @@ namespace ZooChaos.Levels
             : DisplayName.ToUpperInvariant();
     }
 
+    /// <summary>
+    /// Copy and sign labels used by the diegetic level entrance. Kept here so the
+    /// world table remains the single source of presentation data and tests can
+    /// verify every level gets readable signage without opening a scene.
+    /// </summary>
+    public static class WorldPresentation
+    {
+        public const string ChallengeLabel = "TODAY'S CHALLENGE";
+        public const string PhotoSpotLabel = "PHOTO SPOT";
+        public const string StaffOnlyLabel = "STAFF ONLY";
+        public const string KeepOutLabel = "KEEP OUT";
+        public const string FirstPrankLabel = "FIRST PRANK";
+
+        /// <summary>Uppercased level name used on the entrance arch.</summary>
+        public static string EntranceTitle(string displayName)
+        {
+            return string.IsNullOrWhiteSpace(displayName)
+                ? "ZOO LEVEL"
+                : displayName.Trim().ToUpperInvariant();
+        }
+
+        /// <summary>The authored challenge line, with a stable fallback.</summary>
+        public static string ChallengeFor(WorldSpec world)
+        {
+            return string.IsNullOrWhiteSpace(world.BannerText)
+                ? "ZOO CHAOS"
+                : world.BannerText.Trim().ToUpperInvariant();
+        }
+
+        /// <summary>Planar yaw that turns a prop from <paramref name="from"/> toward <paramref name="to"/>.</summary>
+        public static float GroundYaw(Vector3 from, Vector3 to)
+        {
+            Vector3 flat = to - from;
+            flat.y = 0f;
+            if (flat.sqrMagnitude < 0.0001f)
+            {
+                return 0f;
+            }
+
+            return Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
+        }
+
+        /// <summary>True when the objective lies to the right of the entrance path.</summary>
+        public static bool PointsRight(Vector3 from, Vector3 to)
+        {
+            return to.x > from.x;
+        }
+
+        /// <summary>
+        /// Yaw that turns a prop's readable face toward a viewer. Props are built
+        /// facing -Z at yaw 0, so the yaw is the direction from the prop to the
+        /// viewer, mirrored into the prop's local space.
+        /// </summary>
+        public static float FacingYaw(Vector3 prop, Vector3 viewer)
+        {
+            Vector3 flat = viewer - prop;
+            flat.y = 0f;
+            if (flat.sqrMagnitude < 0.0001f)
+            {
+                return 0f;
+            }
+
+            return Mathf.Atan2(-flat.x, -flat.z) * Mathf.Rad2Deg;
+        }
+    }
+
     /// <summary>Static lookup for the twelve level worlds and their fallback rules.</summary>
     public static class WorldCatalog
     {

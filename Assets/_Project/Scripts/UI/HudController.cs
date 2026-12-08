@@ -2225,6 +2225,11 @@ namespace ZooChaos.UI
 
             PlayWinConfetti();
             PlayWinCoinFly();
+
+            if (_level != null && _level.Player != null)
+            {
+                WorldVfx.WinCelebration(_level.Player.transform.position + Vector3.up * 0.5f);
+            }
         }
 
         /// <summary>Shows the lose modal with a compact run summary.</summary>

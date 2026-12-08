@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using ZooChaos.Audio;
 using ZooChaos.Levels;
+using ZooChaos.UI;
 using ZooChaos.Utils;
 
 namespace ZooChaos.Pranks
@@ -130,6 +131,7 @@ namespace ZooChaos.Pranks
         private IEnumerator WaterSplash(Color color, float radius)
         {
             Vector3 center = transform.position + Vector3.up * 0.35f;
+            WorldVfx.Splash(transform.position + Vector3.up * 0.08f, color);
             PropFactory.Burst(center, color, 34, 7f, 0.18f);
             PropFactory.Burst(center, Color.white, 18, 5f, 0.1f);
 

@@ -39,6 +39,8 @@ namespace ZooChaos.Levels
         private readonly Material _transparentTemplate;
         private readonly Material _particleTemplate;
 
+        private static Texture2D _particleDot;
+
         private MaterialLibrary()
         {
             ShaderReferences references = ShaderReferences.Load();
@@ -169,6 +171,7 @@ namespace ZooChaos.Levels
             }
 
             ApplyColor(material, color);
+            ApplyParticleLook(material, ParticleDot());
             _cache[key] = material;
             return material;
         }
@@ -250,6 +253,104 @@ namespace ZooChaos.Levels
                 "ZooChaos: one or more art shaders are missing from this player build. " +
                 "Props may render pink or untextured. Run Tools/Monkey Prank/Build All and rebuild " +
                 "so Resources/ZooChaos/ShaderReferences.asset includes URP/Lit and URP/Unlit.");
+        }
+
+        /// <summary>
+        /// Turns the URP particle template into a soft alpha-blended billboard.
+        /// The template ships opaque, so without this the radial texture's alpha
+        /// is ignored and every sparkle reads as a hard square.
+        /// </summary>
+        private static void ApplyParticleLook(Material material, Texture2D dot)
+        {
+            if (dot != null)
+            {
+                if (material.HasProperty("_BaseMap"))
+                {
+                    material.SetTexture("_BaseMap", dot);
+                }
+
+                if (material.HasProperty("_MainTex"))
+                {
+                    material.SetTexture("_MainTex", dot);
+                }
+            }
+
+            material.SetOverrideTag("RenderType", "Transparent");
+            if (material.HasProperty("_Surface"))
+            {
+                material.SetFloat("_Surface", 1f);
+            }
+
+            if (material.HasProperty("_Blend"))
+            {
+                material.SetFloat("_Blend", 0f);
+            }
+
+            if (material.HasProperty("_SrcBlend"))
+            {
+                material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            }
+
+            if (material.HasProperty("_DstBlend"))
+            {
+                material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            }
+
+            if (material.HasProperty("_ZWrite"))
+            {
+                material.SetFloat("_ZWrite", 0f);
+            }
+
+            if (material.HasProperty("_AlphaClip"))
+            {
+                material.SetFloat("_AlphaClip", 0f);
+            }
+
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.DisableKeyword("_ALPHATEST_ON");
+            material.renderQueue = 3000;
+        }
+
+        /// <summary>
+        /// Builds one tiny radial alpha texture reused by every particle material.
+        /// A soft dot hides the quad edges of sparkles, dust, and splashes at the
+        /// low particle sizes the game uses.
+        /// </summary>
+        private static Texture2D ParticleDot()
+        {
+            if (_particleDot != null)
+            {
+                return _particleDot;
+            }
+
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "ZooChaosParticleDot",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.HideAndDontSave
+            };
+
+            var pixels = new Color32[size * size];
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + 0.5f - half) / half;
+                    float dy = (y + 0.5f - half) / half;
+                    float distance = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = Mathf.Clamp01(1f - distance);
+                    alpha = alpha * alpha * (3f - 2f * alpha);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * 255f));
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            _particleDot = texture;
+            return texture;
         }
 
         private static void ApplyColor(Material material, Color color)

@@ -6,7 +6,9 @@
         "UnityEngine.UI",
         "Unity.TextMeshPro",
         "Unity.AI.Navigation",
-        "Unity.Cinemachine"
+        "Unity.Cinemachine",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

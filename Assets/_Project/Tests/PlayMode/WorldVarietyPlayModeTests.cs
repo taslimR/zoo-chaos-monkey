@@ -1,6 +1,9 @@
 using System.Collections;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using ZooChaos.AI;
@@ -52,6 +55,67 @@ namespace ZooChaos.Tests.PlayMode
             Assert.IsTrue(HasGeometry(second, "CarnivalTent"), "The carnival signature tent was not built.");
         }
 
+        [UnityTest]
+        public IEnumerator EntranceLevelHasReadablePresentationAndGrade()
+        {
+            LevelController level = null;
+            yield return LoadLevel("Level_01_Entrance", value => level = value);
+
+            Assert.IsTrue(HasGeometry(level, "EntrancePresentation"),
+                "The entrance dressing group was not built.");
+            Assert.IsTrue(HasGeometry(level, "TodaysChallengeBanner"));
+            Assert.IsTrue(HasGeometry(level, "ZoneEntranceArch"));
+            Assert.IsTrue(HasGeometry(level, "PhotoSpotFrame"));
+            Assert.IsTrue(HasGeometry(level, "FirstObjectiveSign"));
+            Assert.IsTrue(HasGeometry(level, "StaffOnlySign"));
+            Assert.IsTrue(HasGeometry(level, "KeepOutSign"));
+            Assert.IsTrue(HasGeometry(level, "ObjectiveArrow0"));
+            Assert.IsTrue(HasGeometry(level, "ObjectiveArrow1"));
+            Assert.IsTrue(HasGeometry(level, "ObjectiveArrow2"));
+
+            Transform banner = FindGeometry(level, "TodaysChallengeBanner");
+            Assert.IsNotNull(banner);
+            Assert.IsTrue(HasText(banner, WorldPresentation.ChallengeLabel),
+                "The challenge banner header is missing.");
+            WorldSpec world = WorldCatalog.Get(level.Definition.ResolvedWorld);
+            Assert.IsTrue(HasText(banner, WorldPresentation.ChallengeFor(world)),
+                "The challenge banner does not show the world's authored copy.");
+
+            Transform arch = FindGeometry(level, "ZoneEntranceArch");
+            Assert.IsNotNull(arch);
+            Assert.IsTrue(HasText(arch, WorldPresentation.EntranceTitle(world.DisplayName)),
+                "The entrance arch does not name the level.");
+
+            Assert.IsTrue(HasGeometry(level, "GoldenBananaShrine"),
+                "The Golden Banana was not given a shrine.");
+            Transform shrine = FindGeometry(level, "GoldenBananaShrine");
+            Assert.IsNotNull(level.GoldenBanana);
+            Assert.AreEqual(level.GoldenBanana.transform.position.x, shrine.position.x, 0.01f,
+                "The shrine must sit at the collectible, not move it.");
+            Assert.AreEqual(level.GoldenBanana.transform.position.z, shrine.position.z, 0.01f);
+
+            Assert.IsNotNull(RenderSettings.sun, "No sun was assigned.");
+            Assert.AreEqual(world.SunIntensity, RenderSettings.sun.intensity, 0.001f);
+            Assert.AreEqual(world.SunColor.r, RenderSettings.sun.color.r, 0.001f);
+            Assert.AreEqual(world.SunColor.g, RenderSettings.sun.color.g, 0.001f);
+            Assert.AreEqual(world.SunColor.b, RenderSettings.sun.color.b, 0.001f);
+            Assert.IsTrue(RenderSettings.fog);
+            Assert.AreEqual(world.FogStart, RenderSettings.fogStartDistance, 0.01f);
+            Assert.AreEqual(world.FogEnd, RenderSettings.fogEndDistance, 0.01f);
+
+            Volume volume = Object.FindFirstObjectByType<Volume>();
+            Assert.IsNotNull(volume, "The shared post-processing volume was not created.");
+            Assert.IsTrue(volume.isGlobal);
+            Assert.IsNotNull(volume.sharedProfile);
+            Assert.IsTrue(volume.sharedProfile.Has<Bloom>());
+            Assert.IsTrue(volume.sharedProfile.Has<Tonemapping>());
+            Assert.IsTrue(volume.sharedProfile.Has<ColorAdjustments>());
+            Assert.IsTrue(volume.sharedProfile.Has<Vignette>());
+
+            Assert.IsNotNull(level.Player.transform.Find("RimLight"),
+                "The monkey has no warm rim light.");
+        }
+
         private static IEnumerator LoadLevel(string sceneName, System.Action<LevelController> onLoaded)
         {
             yield return SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
@@ -75,16 +139,35 @@ namespace ZooChaos.Tests.PlayMode
 
         private static bool HasGeometry(LevelController level, string childName)
         {
+            return FindGeometry(level, childName) != null;
+        }
+
+        private static Transform FindGeometry(LevelController level, string childName)
+        {
             Transform geometry = level.transform.Find("LevelGeometry");
             if (geometry == null)
             {
-                return false;
+                return null;
             }
 
             Transform[] all = geometry.GetComponentsInChildren<Transform>(true);
             for (int i = 0; i < all.Length; i++)
             {
                 if (all[i].name == childName)
+                {
+                    return all[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static bool HasText(Transform root, string text)
+        {
+            TMP_Text[] labels = root.GetComponentsInChildren<TMP_Text>(true);
+            for (int i = 0; i < labels.Length; i++)
+            {
+                if (labels[i] != null && labels[i].text == text)
                 {
                     return true;
                 }

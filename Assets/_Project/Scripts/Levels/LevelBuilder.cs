@@ -30,6 +30,17 @@ namespace ZooChaos.Levels
             ZonePalette palette = world.Palette;
             System.Random rng = new System.Random(definition.seed * 7919 + 17 + (int)world.Theme * 104729);
 
+            // Resolve spawn first: the entrance dressing points its arrows at
+            // the first objective from here, so it must be valid during the build.
+            Vector3 spawn = definition.playerSpawn;
+            spawn.x = Mathf.Clamp(spawn.x, -HalfSize + 2f, HalfSize - 2f);
+            spawn.z = Mathf.Clamp(spawn.z, -HalfSize + 2f, HalfSize - 2f);
+            spawn.y = 0.1f;
+
+            layout.PlayerSpawn = spawn;
+            layout.Checkpoint = new Vector3(0f, 0.1f, -6f);
+            layout.PlayableArea = new Bounds(Vector3.zero, new Vector3(HalfSize * 2f, 12f, HalfSize * 2f));
+
             BuildSun(root, palette, world);
             BuildGround(root, palette, world, rng);
             BuildPaths(root, palette, world);
@@ -42,60 +53,17 @@ namespace ZooChaos.Levels
             BuildDressing(root, palette, world, rng);
             BuildPranks(root, definition, palette, prankDatabase, rng, layout);
             BuildCoins(root, definition, rng, layout);
-            BuildGoldenBanana(root, definition, layout);
+            BuildGoldenBanana(root, definition, palette, layout);
+            BuildEntrancePresentation(root, world, palette, layout);
             BuildRoutes(definition, rng, layout);
             BuildGoatThieves(root, definition, layout);
 
-            Vector3 spawn = definition.playerSpawn;
-            spawn.x = Mathf.Clamp(spawn.x, -HalfSize + 2f, HalfSize - 2f);
-            spawn.z = Mathf.Clamp(spawn.z, -HalfSize + 2f, HalfSize - 2f);
-            spawn.y = 0.1f;
-
-            layout.PlayerSpawn = spawn;
-            layout.Checkpoint = new Vector3(0f, 0.1f, -6f);
-            layout.PlayableArea = new Bounds(Vector3.zero, new Vector3(HalfSize * 2f, 12f, HalfSize * 2f));
             return layout;
         }
 
         private static void BuildSun(Transform root, ZonePalette palette, WorldSpec world)
         {
-            GameObject rig = PropFactory.Root(root, "Lighting");
-
-            if (Object.FindAnyObjectByType<Light>() == null)
-            {
-                GameObject sun = new GameObject("Sun");
-                sun.transform.SetParent(rig.transform, false);
-                sun.transform.rotation = Quaternion.Euler(48f, -34f, 0f);
-                Light key = sun.AddComponent<Light>();
-                key.type = LightType.Directional;
-                key.color = world.SunColor;
-                key.intensity = world.SunIntensity;
-                key.shadows = LightShadows.Soft;
-                key.shadowStrength = 0.66f;
-                key.shadowBias = 0.045f;
-                RenderSettings.sun = key;
-
-                // A cool bounce fill keeps shadowed props from going flat black
-                // without the cost of a second shadow-casting light.
-                GameObject fill = new GameObject("SkyFill");
-                fill.transform.SetParent(rig.transform, false);
-                fill.transform.rotation = Quaternion.Euler(30f, 148f, 0f);
-                Light bounce = fill.AddComponent<Light>();
-                bounce.type = LightType.Directional;
-                bounce.color = Color.Lerp(palette.Sky, Color.white, 0.35f);
-                bounce.intensity = 0.42f;
-                bounce.shadows = LightShadows.None;
-            }
-
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Color.Lerp(palette.Sky, Color.white, 0.12f) * 0.92f;
-            RenderSettings.ambientEquatorColor = Color.Lerp(palette.Sky, palette.Ground, 0.5f) * 0.78f;
-            RenderSettings.ambientGroundColor = palette.Ground * 0.62f;
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = palette.Fog;
-            RenderSettings.fogStartDistance = world.FogStart;
-            RenderSettings.fogEndDistance = world.FogEnd;
+            ZooLighting.ApplyEnvironment(root, palette, world);
         }
 
         private static void BuildGround(Transform root, ZonePalette palette, WorldSpec world, System.Random rng)
@@ -2061,7 +2029,7 @@ namespace ZooChaos.Levels
         /// geometry (climbable feet, hide spots, and the ticket booth) and the
         /// level seed picks which one, so replays put it in the same place.
         /// </summary>
-        private static void BuildGoldenBanana(Transform root, LevelDefinition definition, LevelLayout layout)
+        private static void BuildGoldenBanana(Transform root, LevelDefinition definition, ZonePalette palette, LevelLayout layout)
         {
             GameObject group = PropFactory.Root(root, "GoldenBanana");
             List<GoldenBananaPlacement.Candidate> candidates =
@@ -2121,7 +2089,134 @@ namespace ZooChaos.Levels
             if (layout.GoldenBanana != null)
             {
                 layout.GoldenBanana.Configure(Mathf.Max(0, definition.levelNumber - 1));
+                Vector3 shrinePoint = prop.transform.position;
+                PropFactory.GoldenBananaShrine(group.transform, "GoldenBananaShrine",
+                    new Vector3(shrinePoint.x, 0f, shrinePoint.z),
+                    new Color(1f, 0.82f, 0.18f), palette.Structure);
             }
+        }
+
+        /// <summary>
+        /// Dresses the entrance as a designed, readable threshold: a challenge
+        /// banner, a named arch behind the spawn, a photo frame, first-objective
+        /// arrows, and staff warnings by the keeper cage. Everything here is
+        /// cosmetic and built after the pranks so arrows can target the nearest
+        /// real objective.
+        /// </summary>
+        private static void BuildEntrancePresentation(
+            Transform root,
+            WorldSpec world,
+            ZonePalette palette,
+            LevelLayout layout)
+        {
+            GameObject entrance = PropFactory.Root(root, "EntrancePresentation");
+            Vector3 camera = layout.PlayerSpawn + new Vector3(0f, 0f, -5.4f);
+
+            Color bannerCloth = Color.Lerp(palette.Accent, new Color(0.14f, 0.16f, 0.22f), 0.32f);
+            Color header = Color.Lerp(new Color(0.86f, 0.24f, 0.18f), palette.Secondary, 0.18f);
+            Vector3 bannerPosition = new Vector3(-5.2f, -0.75f, -9.2f);
+            PropFactory.TodaysChallengeBanner(entrance.transform, "TodaysChallengeBanner",
+                bannerPosition, WorldPresentation.ChallengeFor(world),
+                bannerCloth, palette.Structure, header,
+                WorldPresentation.FacingYaw(bannerPosition, camera));
+
+            Color archBoard = Color.Lerp(palette.Structure, Color.black, 0.42f);
+            PropFactory.EntranceArch(entrance.transform, "ZoneEntranceArch",
+                new Vector3(0f, 0f, -9.6f),
+                WorldPresentation.EntranceTitle(world.DisplayName),
+                palette.Structure, palette.Accent, archBoard, 0f);
+
+            Vector3 photoPosition = new Vector3(6.9f, 0f, -7.2f);
+            PropFactory.PhotoSpotFrame(entrance.transform, "PhotoSpotFrame",
+                photoPosition, palette.Secondary, palette.Accent,
+                palette.Structure, Color.white,
+                WorldPresentation.FacingYaw(photoPosition, camera));
+
+            BuildStaffWarnings(entrance.transform, palette, camera);
+
+            PrankTarget first = NearestTarget(layout.Targets, layout.PlayerSpawn);
+            if (first == null)
+            {
+                return;
+            }
+
+            BuildObjectiveArrows(entrance.transform, layout.PlayerSpawn, first, palette, camera);
+        }
+
+        private static void BuildStaffWarnings(Transform parent, ZonePalette palette, Vector3 viewer)
+        {
+            Color board = new Color(0.8f, 0.2f, 0.16f);
+            Color icon = new Color(1f, 0.94f, 0.78f);
+
+            // The keeper cage sits at (16, -14); the two boards flank its path
+            // so the warning reads before a player walks into the patrol ring.
+            Vector3 staffPosition = new Vector3(13.5f, 0f, -11.7f);
+            Vector3 keepOutPosition = new Vector3(17.9f, 0f, -16.6f);
+            PropFactory.WarningSign(parent, "StaffOnlySign", staffPosition,
+                WorldPresentation.StaffOnlyLabel, board, palette.Structure, icon,
+                WorldPresentation.FacingYaw(staffPosition, viewer));
+            PropFactory.WarningSign(parent, "KeepOutSign", keepOutPosition,
+                WorldPresentation.KeepOutLabel, board, palette.Structure, icon,
+                WorldPresentation.FacingYaw(keepOutPosition, viewer));
+        }
+
+        private static void BuildObjectiveArrows(
+            Transform parent,
+            Vector3 spawn,
+            PrankTarget first,
+            ZonePalette palette,
+            Vector3 viewer)
+        {
+            Vector3 direction = first.transform.position - spawn;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            direction.Normalize();
+            float yaw = WorldPresentation.GroundYaw(spawn, first.transform.position);
+            Color arrow = Color.Lerp(palette.Accent, Color.white, 0.2f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 point = spawn + direction * (2.1f + i * 0.72f);
+                point.y = 0.02f;
+                PropFactory.DirectionArrow(parent, "ObjectiveArrow" + i, point, yaw, arrow);
+            }
+
+            Vector3 signPosition = new Vector3(4.4f, 0f, -5f);
+            float signYaw = WorldPresentation.FacingYaw(signPosition, viewer);
+            GameObject sign = PropFactory.DirectionSign(parent, "FirstObjectiveSign",
+                signPosition, WorldPresentation.FirstPrankLabel,
+                WorldPresentation.PointsRight(spawn, first.transform.position),
+                Color.Lerp(palette.Structure, Color.black, 0.38f), palette.Structure, arrow, signYaw);
+            sign.name = "FirstObjectiveSign";
+        }
+
+        private static PrankTarget NearestTarget(List<PrankTarget> targets, Vector3 spawn)
+        {
+            PrankTarget nearest = null;
+            float bestSqr = float.MaxValue;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                PrankTarget target = targets[i];
+                if (target == null)
+                {
+                    continue;
+                }
+
+                Vector3 offset = target.transform.position - spawn;
+                offset.y = 0f;
+                float sqr = offset.sqrMagnitude;
+                if (sqr < bestSqr)
+                {
+                    bestSqr = sqr;
+                    nearest = target;
+                }
+            }
+
+            return nearest;
         }
 
         private static Vector3 ClampToPlayArea(Vector3 point)
