@@ -95,7 +95,10 @@ or haptics/audio quality.
 
 ## Screenshots
 
-Committed under `docs/evidence/1.2.0/` (emulator captures, 2400 × 1080):
+Committed under `docs/evidence/1.2.0/` (emulator captures, 2400 × 1080).
+The repository stores images through **Git LFS**, so run `git lfs pull` before
+opening them. GitHub Pages serves the LFS pointer text rather than the image, so
+use the local checkout to review the evidence.
 
 - `01-menu.png` — main menu, version footer, cards, action stack
 - `02-settings.png` — settings with TEXT SIZE and COLOR BLIND rows
