@@ -95,17 +95,17 @@ or haptics/audio quality.
 
 ## Screenshots
 
-Captured under `/tmp/opencode/release12/` during the run (not committed):
+Committed under `docs/evidence/1.2.0/` (emulator captures, 2400 × 1080):
 
-- `shot_menu5.png` — main menu, version footer, cards, action stack
-- `shot_settings2.png` — settings with TEXT SIZE and COLOR BLIND rows
-- `shot_largetext2.png` — TEXT SIZE: LARGE
-- `shot_l1.png` — COLOR BLIND: ON
-- `shot_state.png` — tutorial step 1 over level 1
-- `shot_l1_live.png` — live level 1 HUD
-- `shot_pause3.png` — pause card
-- `shot_menu_back.png` — BUSTED card with colour-blind heart crosses
-- `shot_shop.png` — level briefing (objective, stars, reward)
+- `01-menu.png` — main menu, version footer, cards, action stack
+- `02-settings.png` — settings with TEXT SIZE and COLOR BLIND rows
+- `03-large-text.png` — TEXT SIZE: LARGE
+- `04-level-1.png` — live level 1 HUD
+- `05-pause.png` — pause card
+- `06-busted-colorblind.png` — BUSTED card with colour-blind heart crosses
+
+A `COLOR BLIND: ON` settings capture was also taken during the run; the toggle
+state and its effect are visible in `06-busted-colorblind.png`.
 
 ## Required before sign-off
 
