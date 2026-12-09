@@ -11,7 +11,7 @@ namespace ZooChaos.SaveSystem
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentSchemaVersion = 6;
+        public const int CurrentSchemaVersion = 7;
         public const int DefaultLevelCount = 12;
 
         public int schemaVersion = CurrentSchemaVersion;
@@ -41,6 +41,11 @@ namespace ZooChaos.SaveSystem
         public bool tutorialComplete;
         public int totalPranks;
         public int interstitialCounter;
+
+        /// <summary>True after the one-time neutral review prompt has been shown.</summary>
+        public bool reviewPromptShown;
+        public bool largeText;
+        public bool colorBlindSafe;
 
         /// <summary>UTC date key ("yyyy-MM-dd") of the last rewarded daily clear.</summary>
         public string lastDailyDate = string.Empty;

@@ -44,6 +44,9 @@ namespace ZooChaos.Core
         /// <summary>Result of the last daily attempt, consumed by the win/lose panels.</summary>
         public DailyRunResult LastDailyResult { get; private set; }
 
+        /// <summary>True when the one-time review card should follow this win.</summary>
+        public bool ReviewPromptPending { get; private set; }
+
         public event Action<GameState, GameState> StateChanged;
         public event Action<int> CoinsChanged;
         public event Action<int> LevelReady;
@@ -259,6 +262,8 @@ namespace ZooChaos.Core
             CurrentLevelChaos = Mathf.Max(0, chaos);
 
             int index = CurrentLevelIndex;
+            ReviewPromptPending = ReviewPromptRules.ShouldOffer(
+                index, stars, Save.reviewPromptShown, IsDailyRun);
             LastRunNewBest = CurrentLevelChaos > Save.bestChaos[index];
             Save.stars[index] = Mathf.Max(Save.stars[index], stars);
             Save.bestChaos[index] = Mathf.Max(Save.bestChaos[index], CurrentLevelChaos);
@@ -315,6 +320,19 @@ namespace ZooChaos.Core
             States.TryTransition(GameState.Lost);
             _analytics.Track("level_fail", "level", (CurrentLevelIndex + 1).ToString());
             LevelLost?.Invoke(CurrentLevelIndex);
+        }
+
+        /// <summary>Records that the one-time review card was displayed.</summary>
+        public void MarkReviewPromptShown()
+        {
+            ReviewPromptPending = false;
+            if (Save.reviewPromptShown)
+            {
+                return;
+            }
+
+            Save.reviewPromptShown = true;
+            SaveNow();
         }
 
         /// <summary>Reloads the active level scene.</summary>

@@ -36,7 +36,8 @@ namespace ZooChaos.Tests.EditMode
             UIIcons.Banana,
             UIIcons.Gear,
             UIIcons.Bag,
-            UIIcons.Lock
+            UIIcons.Lock,
+            UIIcons.Cross
         };
 
         [Test]

@@ -20,20 +20,46 @@ is a Play Console step: the signed AAB, listing art, screenshots, privacy policy
 and declaration answers are prepared in the project; the remaining work is
 Console-side upload and review.
 
-## Product decisions and brand transition (5 December 2026)
+## Product decisions and brand transition (5 December 2026; audience updated 6 December 2026)
 
 - Consumer brand replaced with **Monkey Prank in the Zoo**; the publisher name is
   **Monkey Prank Studio**. Internal identifiers — the C# namespace, resource
   paths, package ID `com.zoochaos.monkeyprank`, and save schema — are unchanged.
 - Monetization decision: **rewarded ads + capped interstitials**, to be
   implemented later behind `IAdService`.
-- Audience decision: **child-directed**, so the ad release must follow Google
-  Play Families rules: non-personalized family-safe ads, Families self-certified
-  SDK versions, no AAID/`AD_ID`, and updated privacy/Data safety/store copy.
+- Audience decision: **general (13+)**, not child-directed, so Google Play
+  Families policy does not apply. The later ad release follows general-audience
+  rules with the platform consent flow where required, plus updated
+  privacy/Data safety/store copy.
 - Updated: menu and HUD wordmark, 3D signage, quit copy, feature graphic,
   `01_main_menu.png`, `02_entrance_plaza.png`, privacy/support pages, Play
   Console notes, and the professionalization audit.
 - Verification after the transition: **208/208 EditMode**, **32/32 PlayMode**.
+
+## 1.2.0 release train (9 December 2026)
+
+- Version `1.2.0`, Android version code `3`, package `com.zoochaos.monkeyprank`.
+  `ReleaseInfo` and `ProjectSettings.asset` are in sync and
+  `ReleaseReadinessTests` guards the pair.
+- Neutral in-app review prompt: shown at most once per profile, only after a
+  **3-star clear of level 3**, never during a Daily Challenge, with no reward and
+  no 1–4 star gate. `ReviewPromptRules` is the single eligibility source; the
+  card offers **RATE THE GAME** (store listing) and **NOT NOW**.
+- Accessibility: **TEXT SIZE** (1.15×, floor `UITheme.MinReadableFont = 14`),
+  **COLOR BLIND** cues (cross marks on spent hearts and an earned-star check),
+  plus the existing REDUCE MOTION and left-handed controls. Every runtime label
+  carries `TextScaleTag`; every button carries an `AccessibilityLabel` semantic
+  name for a future screen-reader bridge.
+- Save schema **7** adds `reviewPromptShown`, `largeText`, and `colorBlindSafe`
+  with an additive migration from 6 and earlier; package ID, namespace, stars,
+  objectives, and existing balances are untouched.
+- Ads remain **disabled**: ad unit IDs are empty, the release path resolves
+  `StubAdService`, and the 1.2.0 AAB was built with no production IDs in source
+  control. Ads stay off until the release owner signs off signing, physical
+  device validation, privacy, consent UX, Play Console declarations, and policy
+  review.
+- Verification: **288/288 EditMode** and **42/42 PlayMode**. Signed AAB and APK
+  built from this tree; SHA-256 and size recorded in `RELEASE_BUILD.md`.
 
 ## What exists
 
@@ -434,22 +460,25 @@ audio assets.
 
 ## Google Play release prep
 
-- Store identity is centralized in `ReleaseInfo`: version **1.1.0**, Android
-  version code **2**, target API **36**, minimum API **26**, package
+- Store identity is centralized in `ReleaseInfo`: version **1.2.0**, Android
+  version code **3**, target API **36**, minimum API **26**, package
   `com.zoochaos.monkeyprank`, and the product name
   **Monkey Prank in the Zoo**. `BuildTools.ConfigureProjectSettings`
   writes those values and `AssetFactory` keeps `GameConfig.gameVersion` in sync.
 - Android target SDK is now explicit (`AndroidApiLevel36`) instead of `Auto`, so
   a different SDK install cannot silently change the Play target. Install
-  location is `Auto` and Unity's forced `INTERNET` permission is disabled.
-- The custom manifest removes Android's default `INTERNET` permission. The game
-  requests only `VIBRATE`; this keeps the Data safety form accurate for a fully
-  offline title.
+  location is `Auto`.
+- **1.2.0 permission change:** the Google Mobile Ads Unity plugin (11.7.0) is
+  vendored, so the merged manifest requests `INTERNET`, `ACCESS_NETWORK_STATE`,
+  `AD_ID`, the AdServices permissions, `WAKE_LOCK`, and the ad foreground
+  service. `Builds/Android/ZooChaos.apk` was audited with `aapt2` and no longer
+  matches the 1.1.0 “VIBRATE only” profile. Release builds ship with empty ad
+  unit IDs and fall back to `StubAdService`, so no ads are requested, but the
+  Play **Data safety** and **Ads** declarations must be updated before the build
+  is uploaded. Keep ads disabled until that review is signed off.
 - Removed the placeholder **FREE COINS (AD)** and **REMOVE ADS · $2.99**
-  controls. No real ad or billing SDK ships, so presenting fake offers was both
-  an economy exploit (unlimited stub coins) and a store-policy risk. The
-  `IAdService` / `IPurchaseService` boundaries and stubs remain for a future
-  integration, but the release UI does not expose them.
+  controls. The `IAdService` / `IPurchaseService` boundaries and stubs remain for
+  a future integration, but the release UI does not expose them.
 - The menu version line now reads from `ReleaseInfo` and no longer calls itself
   an “offline demo build”. Release players do not see debug/analytics log spam:
   `GameManager` and `GameBootstrap` gate verbose logging on `Debug.isDebugBuild`.
@@ -488,9 +517,10 @@ audio assets.
   Coins doubles completion rewards and the runtime `CoinMultiplier` for pickups
   and pranks, and Focus Pranks Only gates non-focus pranks and sets the focus
   objective to the level's prank target.
-- `SaveData` is now **schema 6** with `lastDailyDate`, `dailyStreak`, and
-  `dailyBest`. Migration starts legacy profiles empty, and `EnsureShape` clamps
-  negative streak/best values. `DailyChallengeProgress` records wins/losses,
+- `SaveData` is now **schema 7** (schema 6 added the daily fields; 7 adds the
+  review-prompt and accessibility flags). Migration starts legacy profiles empty,
+  and `EnsureShape` clamps negative streak/best values. `DailyChallengeProgress`
+  records wins/losses,
   increments consecutive-day streaks, resets after a gap, and pays the
   **+100 coin / +100 XP** bonus only on the first clear of each UTC day. A retry
   can improve the best score but cannot duplicate the reward or streak.
@@ -537,16 +567,16 @@ audio assets.
 | Play Mode: `Level_02_Entrance` | Carousel, carnival tents, ring path, and dusk palette build without errors |
 | Play Mode: first-run level | Tour shows, pauses, SKIP ALL records and resumes |
 | Play Mode: edge-polish visual check | No visible gaps at neck/shoulder/knee/finger joints; tail tube blends smoothly |
-| Android player settings | v1.1.0 / code 2, target API 36, min API 26, landscape, ARM64, IL2CPP, auto install location |
+| Android player settings | v1.2.0 / code 3, target API 36, min API 26, landscape, ARM64, IL2CPP, auto install location |
 | Google Play release validation | Passed: version, code, target API, product name, package, signing config, scenes, shaders, icons |
 | Android release APK smoke test | Menu diorama/UI and level 1 render on an Android 17 x86_64 emulator (ARM64 translation); no ZooChaos exceptions |
-| APK 1.1.0 config audit | `versionCode 2`, `versionName 1.1.0`, target SDK 36, label `Monkey Prank in the Zoo`; only `VIBRATE` is requested (no `INTERNET`) |
+| APK 1.2.0 config audit | `versionCode 3`, `versionName 1.2.0`, target SDK 36, label `Monkey Prank in the Zoo`; permissions are `VIBRATE` plus the AdMob/AdServices set (`INTERNET`, `ACCESS_NETWORK_STATE`, `AD_ID`, AdServices, `WAKE_LOCK`, ad foreground service). No ad unit IDs are configured, so ads stay on the stub path |
 | APK launcher icon audit | Legacy, round, and adaptive background/foreground resources are present at every Android density; adaptive XML points at the authored background and foreground layers |
-| Android AAB structure audit | 1.1.0 bundle contains the correct package/version, target API 36, ARM64 IL2CPP libraries, and all launcher icon densities; source icon PNGs are no longer bundled as runtime resources |
-| Signed store artifacts | APK and AAB signed with the upload key (`CN=taslim`), version 1.1.0 / code 2, label `Monkey Prank in the Zoo`; `jarsigner -verify` reports `jar verified` |
+| Android AAB structure audit | 1.2.0 bundle contains the correct package/version, target API 36, ARM64 IL2CPP libraries, and all launcher icon densities; source icon PNGs are no longer bundled as runtime resources |
+| Signed store artifacts | APK and AAB signed with the upload key (`CN=taslim`), version 1.2.0 / code 3, label `Monkey Prank in the Zoo`; `jarsigner -verify` reports `jar verified` |
 | Store listing graphics | 512×512 icon and 1024×500 feature graphic regenerated with the new subtitle; eight phone screenshots at 1280×720 |
 | Hostable privacy policy | `docs/privacy-policy.html` + `docs/index.html` + `.nojekyll`; support email filled in; Play Console URL recorded |
-| Play declarations | Data safety = no data collected/shared; no ads or purchases; 13+ audience; mild cartoon slapstick disclosed |
+| Play declarations | **Needs refresh for 1.2.0.** The 1.1.0 form said no data collected/shared and no ads; the bundled AdMob/AdServices permissions now require an ads and device-identifier declaration when ads are enabled. Until that review is signed off, release builds keep empty ad unit IDs and serve no ads. Audience 13+, mild cartoon slapstick. |
 | APK shader audit | `Universal Render Pipeline/Lit`, `Unlit`, `Sprites/Default`, shader templates, and `ShaderReferences` are inside the APK |
 
 Captured verification frames: menu diorama with pull-back camera, level 1 HUD with
@@ -618,6 +648,15 @@ unity command test run --mode EditMode --project-path /home/hridoy/zoo-chaos-mon
 unity command test run --mode playmode --async-tests --project-path /home/hridoy/zoo-chaos-monkey
 unity command test status --project-path /home/hridoy/zoo-chaos-monkey
 ```
+
+## Visual professionalization plan
+
+`docs/VISUAL_UPGRADE_PLAN.md` turns the 5 December benchmark review into a
+phased, implementation-ready plan. It covers the boot/loading screen, a
+"Toy Diorama" UI kit, main-menu recomposition, HUD v2, level briefings, a
+polaroid win/lose ceremony, world dressing and lighting, store assets, and the
+gated general-audience ad release. Each phase includes a copy-ready prompt,
+file list, acceptance criteria, and capture matrix.
 
 ## Known gaps
 

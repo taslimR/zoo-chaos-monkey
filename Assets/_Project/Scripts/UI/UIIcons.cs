@@ -65,6 +65,7 @@ namespace ZooChaos.UI
         private static Sprite _bag;
         private static Sprite _lock;
         private static Sprite _play;
+        private static Sprite _cross;
 
         public static Sprite Target => Get(ref _target, "ZooIconTarget", TargetMask);
 
@@ -95,6 +96,9 @@ namespace ZooChaos.UI
         public static Sprite Arrow => Get(ref _arrow, "ZooIconArrow", ArrowMask);
 
         public static Sprite Play => Get(ref _play, "ZooIconPlay", PlayMask);
+
+        /// <summary>Explicit X mark used for lost lives in color-blind-safe mode.</summary>
+        public static Sprite Cross => Get(ref _cross, "ZooIconCross", CrossMask);
 
         public static Sprite Banana => Get(ref _banana, "ZooIconBanana", BananaMask);
 
@@ -310,6 +314,13 @@ namespace ZooChaos.UI
                 Circle(p, new Vector2(0f, -0.14f), 0.095f),
                 RoundedBox(p, new Vector2(0f, -0.3f), new Vector2(0.055f, 0.12f), 0.02f));
             return Subtract(shape, keyhole);
+        }
+
+        private static float CrossMask(Vector2 p)
+        {
+            return Union(
+                Capsule(p, new Vector2(-0.52f, -0.52f), new Vector2(0.52f, 0.52f), 0.13f),
+                Capsule(p, new Vector2(-0.52f, 0.52f), new Vector2(0.52f, -0.52f), 0.13f));
         }
 
         private static float Circle(Vector2 p, Vector2 center, float radius)

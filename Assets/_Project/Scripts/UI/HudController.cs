@@ -73,7 +73,9 @@ namespace ZooChaos.UI
         private RectTransform _coinPillRect;
         private Image _comboBackground;
         private Image[] _hearts;
+        private Image[] _heartCrosses;
         private Image[] _winStars;
+        private Image[] _winStarChecks;
         private Image _winPhoto;
         private Image _winMasteryFill;
         private RectTransform _winCardRect;
@@ -99,6 +101,9 @@ namespace ZooChaos.UI
         private GameObject _winPanel;
         private GameObject _losePanel;
         private GameObject _helpPanel;
+        private GameObject _reviewPanel;
+        private RectTransform _reviewCardRect;
+        private bool _reviewPromptQueued;
         private GameObject _tutorialPanel;
         private GameObject _eliteWarning;
         private RectTransform _eliteWarningRect;
@@ -284,6 +289,7 @@ namespace ZooChaos.UI
             BuildHelpPanel();
             BuildWinPanel();
             BuildLosePanel();
+            BuildReviewPanel();
             ApplyResponsiveLayout();
 
             SetPrompt(string.Empty);
@@ -309,6 +315,9 @@ namespace ZooChaos.UI
 
         /// <summary>True when the reserved revive slot is visible on the lose card.</summary>
         public bool ReviveVisible => _loseReviveButton != null && _loseReviveButton.activeSelf;
+
+        /// <summary>True while the neutral one-time review card is on screen.</summary>
+        public bool ReviewPromptVisible => _reviewPanel != null && _reviewPanel.activeSelf;
 
         /// <summary>
         /// Shows the VS briefing before play. A first-run tour takes priority
@@ -453,6 +462,7 @@ namespace ZooChaos.UI
                 new Vector2(28f, -158f), new Vector2(172f, 54f));
 
             _hearts = new Image[3];
+            _heartCrosses = new Image[3];
             for (int i = 0; i < _hearts.Length; i++)
             {
                 Image heart = UIFactory.IconImage(heartsCard.transform, "Heart" + i,
@@ -467,6 +477,13 @@ namespace ZooChaos.UI
 
                 heart.gameObject.AddComponent<UiMotionRunner>();
                 _hearts[i] = heart;
+
+                Image cross = UIFactory.IconImage(heartsCard.transform, "HeartCross" + i,
+                    UIIcons.Cross, UITheme.Ink, 20f);
+                UIFactory.Place(cross.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(32f + i * 54f, 0f), new Vector2(20f, 20f));
+                cross.gameObject.SetActive(false);
+                _heartCrosses[i] = cross;
             }
         }
 
@@ -1069,6 +1086,12 @@ namespace ZooChaos.UI
             return manager != null && manager.Save != null && manager.Save.leftHanded;
         }
 
+        private static bool IsColorBlindSafe()
+        {
+            GameManager manager = GameManager.Instance;
+            return manager != null && manager.Save != null && manager.Save.colorBlindSafe;
+        }
+
         /// <summary>
         /// Applies the aspect-aware layout: one prompt width/height for 4:3,
         /// the wider pill for 16:9+, and a scaled action cluster.
@@ -1337,6 +1360,81 @@ namespace ZooChaos.UI
             _winPanel.SetActive(false);
         }
 
+        /// <summary>
+        /// Neutral, one-time review card. It never blocks progression: NOT NOW
+        /// and RATE both close it, and no reward or star is attached.
+        /// </summary>
+        private void BuildReviewPanel()
+        {
+            Image backdrop = UIFactory.ModalBackdrop(_safe, "ReviewPanel");
+            _reviewPanel = backdrop.gameObject;
+            backdrop.rectTransform.anchorMin = Vector2.zero;
+            backdrop.rectTransform.anchorMax = Vector2.one;
+            backdrop.rectTransform.offsetMin = Vector2.zero;
+            backdrop.rectTransform.offsetMax = Vector2.zero;
+
+            Image card = UIFactory.ChunkyPanel(backdrop.transform, "ReviewCard",
+                UITheme.Cream, UITheme.Outline, UITheme.RadiusLarge);
+            _reviewCardRect = card.rectTransform;
+            UIFactory.Place(_reviewCardRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(840f, 440f));
+
+            Image ribbon = UIFactory.Ribbon(card.transform, "ReviewRibbon", UiStrings.ReviewTitle,
+                UITheme.Grape, Color.white);
+            UIFactory.Place(ribbon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -18f), new Vector2(720f, 84f));
+
+            TextMeshProUGUI body = UIFactory.Text(card.transform, "ReviewBody",
+                UiStrings.ReviewBody, 24f, UITheme.Ink);
+            body.textWrappingMode = TextWrappingModes.Normal;
+            UIFactory.Place(body.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 20f), new Vector2(700f, 110f));
+
+            Button rate = UIFactory.GlossyButton(card.transform, "ReviewRate", UiStrings.ReviewRate,
+                UITheme.Banana, UITheme.Ink, OpenStoreReview, new Vector2(300f, 84f));
+            UIFactory.Place(rate.GetComponent<RectTransform>(), new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f), new Vector2(-170f, 42f), new Vector2(300f, 84f));
+
+            Button later = UIFactory.GlossyButton(card.transform, "ReviewLater", UiStrings.ReviewLater,
+                UITheme.Muted, Color.white, DismissReviewPrompt, new Vector2(300f, 84f));
+            UIFactory.Place(later.GetComponent<RectTransform>(), new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f), new Vector2(170f, 42f), new Vector2(300f, 84f));
+
+            _reviewPanel.SetActive(false);
+        }
+
+        private IEnumerator ShowReviewPromptAfterDelay()
+        {
+            yield return new WaitForSecondsRealtime(0.9f);
+            if (_reviewPanel == null || _winPanel == null || !_winPanel.activeInHierarchy)
+            {
+                yield break;
+            }
+
+            _reviewPanel.SetActive(true);
+            GameManager.Instance?.MarkReviewPromptShown();
+            if (_reviewCardRect != null)
+            {
+                UIMotion.PopIn(_reviewCardRect, 0.2f);
+            }
+        }
+
+        private void OpenStoreReview()
+        {
+            Application.OpenURL(ReviewPromptRules.StoreUrl);
+            DismissReviewPrompt();
+        }
+
+        private void DismissReviewPrompt()
+        {
+            if (_reviewPanel != null)
+            {
+                _reviewPanel.SetActive(false);
+            }
+
+            GameManager.Instance?.MarkReviewPromptShown();
+        }
+
         private void BuildResultPolaroid(Transform card)
         {
             Image polaroid = UIFactory.ChunkyPanel(card, "Polaroid", UITheme.Paper,
@@ -1440,6 +1538,7 @@ namespace ZooChaos.UI
         private void BuildWinStars(Transform card)
         {
             _winStars = new Image[3];
+            _winStarChecks = new Image[3];
             for (int i = 0; i < _winStars.Length; i++)
             {
                 Image star = UIFactory.IconImage(card, "WinStar" + i, UIIcons.Star,
@@ -1452,6 +1551,13 @@ namespace ZooChaos.UI
                 outline.effectDistance = new Vector2(3f, -3f);
                 outline.useGraphicAlpha = true;
                 _winStars[i] = star;
+
+                Image check = UIFactory.IconImage(card, "WinStarCheck" + i, UIIcons.Check,
+                    UITheme.Ink, 30f);
+                UIFactory.Place(check.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2((i - 1) * 92f, -404f), new Vector2(30f, 30f));
+                check.gameObject.SetActive(false);
+                _winStarChecks[i] = check;
             }
         }
 
@@ -2230,6 +2336,12 @@ namespace ZooChaos.UI
             {
                 WorldVfx.WinCelebration(_level.Player.transform.position + Vector3.up * 0.5f);
             }
+
+            if (gameManager != null && gameManager.ReviewPromptPending && !_reviewPromptQueued)
+            {
+                _reviewPromptQueued = true;
+                StartCoroutine(ShowReviewPromptAfterDelay());
+            }
         }
 
         /// <summary>Shows the lose modal with a compact run summary.</summary>
@@ -2282,6 +2394,10 @@ namespace ZooChaos.UI
                     ? UITheme.Banana
                     : new Color(0.8f, 0.78f, 0.72f);
                 _winStars[i].rectTransform.localScale = Vector3.one;
+                if (_winStarChecks != null && i < _winStarChecks.Length && _winStarChecks[i] != null)
+                {
+                    _winStarChecks[i].gameObject.SetActive(IsColorBlindSafe() && i < LastWinStars);
+                }
             }
         }
 
@@ -2834,11 +2950,16 @@ namespace ZooChaos.UI
             }
 
             _lastLives = lives;
+            bool colorBlind = IsColorBlindSafe();
             for (int i = 0; i < _hearts.Length; i++)
             {
                 _hearts[i].color = i < lives
                     ? UITheme.Berry
                     : new Color(0.8f, 0.78f, 0.72f, 0.6f);
+                if (_heartCrosses != null && i < _heartCrosses.Length && _heartCrosses[i] != null)
+                {
+                    _heartCrosses[i].gameObject.SetActive(colorBlind && i >= lives);
+                }
             }
         }
 

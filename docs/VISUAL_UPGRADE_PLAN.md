@@ -16,7 +16,7 @@ corrected.
 **Repository:** `/home/hridoy/zoo-chaos-monkey`  
 **Branch:** `visual/professional-polish`  
 **Engine:** Unity 6 LTS `6000.0.85f2`, Android, URP  
-**Current build:** 1.1.0 (code 2); the visual release bump belongs to Prompt 10.
+**Current build:** 1.2.0 (code 3); the visual release bump is complete.
 
 ### Current execution status
 
@@ -448,7 +448,7 @@ Target layout at 1920x1080:
 - Bottom-left: "CONTINUE" card 560x210: "LEVEL 3 / ENTRANCE MAYHEM", stars 2/3, objective line, and a glossy yellow "CONTINUE" button. If there is no progress, show "START ADVENTURE".
 - Bottom-center-left: "DAILY CHALLENGE" card 480x190 with streak/best and "PLAY".
 - Bottom-right: primary "PLAY" 360x110 yellow; secondary "LEVELS" 300x84 green; "SHOP" 300x84 blue; "HOW TO PLAY" 300x84 grape. Stack with 16 px gaps.
-- Footer: "OFFLINE / v1.1.0" small.
+- Footer: "OFFLINE / v1.2.0" small.
 - Remove the six equal-width buttons and the old progress card from the hero; move stats into the continue card and a compact "STARS 12/36" chip.
 
 Tasks:
@@ -859,8 +859,8 @@ The following is the complete optimized prompt pack. Use its repository inspecti
 ## Monkey Prank in the Zoo --- Visual Upgrade
 
 **Based on:** the supplied Visual Upgrade Plan dated 5 December 2026\
-**Project baseline:** Unity 6 LTS (6000.0.85f2), Android, version 1.1.0
-(code 2)\
+**Project baseline:** Unity 6 LTS (6000.0.85f2), Android, version 1.2.0
+(code 3)\
 **Repository:** `/home/hridoy/zoo-chaos-monkey`
 
 This pack rewrites the original Prompts 0--10 for more reliable

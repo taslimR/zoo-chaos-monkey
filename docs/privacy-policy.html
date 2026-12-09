@@ -160,14 +160,16 @@
     <header>
       <p class="eyebrow">Monkey Prank in the Zoo</p>
       <h1>Privacy Policy</h1>
-      <p class="meta">Effective 6 December 2026 · Applies to version 1.1.0 and later</p>
+      <p class="meta">Effective 9 December 2026 · Applies to version 1.2.0 and later</p>
     </header>
 
     <div class="summary">
       <strong>Short version: your progress stays on your device.</strong>
       <p>Monkey Prank in the Zoo is a single-player game. It has no account and no
-      purchases. Optional ads are served by Google AdMob, which may process device
-      and ad-interaction data under Google’s privacy policy; consent is requested
+      purchases. Version 1.2.0 ships with ad delivery disabled, so it does not
+      initialize Google AdMob or request an ad. If a later update enables ads,
+      they are served by Google AdMob, which may process device and
+      ad-interaction data under Google’s privacy policy; consent is requested
       where required.</p>
     </div>
 
@@ -184,10 +186,13 @@
       <p>The game does not require an account, login, cloud save, or purchase. Your
       progress and settings stay on your device.</p>
       <p>To show optional ads, the release bundles <strong>Google AdMob</strong> and
-      the <strong>Google User Messaging Platform (UMP)</strong>. When an ad is
-      requested, Google may collect device identifiers (including the advertising
-      ID where permitted), approximate location derived from the IP address, ad
-      interactions, and diagnostics as described in
+      the <strong>Google User Messaging Platform (UMP)</strong>. <strong>Version
+      1.2.0 does not configure ad unit IDs and does not initialize AdMob, so no ad
+      request or ad-related collection happens in this version.</strong> The rest
+      of this section describes the behavior when a future release enables ads.
+      When an ad is requested, Google may collect device identifiers (including
+      the advertising ID where permitted), approximate location derived from the
+      IP address, ad interactions, and diagnostics as described in
       <a href="https://policies.google.com/privacy">Google’s privacy policy</a>.
       Where consent is required, the game asks through the UMP form first;
       declining consent keeps ads from loading.</p>
@@ -196,8 +201,9 @@
       <strong>DOUBLE COINS</strong> button, and the between-level interstitial is
       capped to once every three completed levels with a 180-second minimum
       gap.</p>
-      <p>The game requests <code>android.permission.INTERNET</code> so the ad and
-      consent SDKs can load.</p>
+      <p>The game requests <code>android.permission.INTERNET</code> because the
+      bundled ad and consent SDKs declare it, even though version 1.2.0 leaves ad
+      delivery disabled.</p>
     </section>
 
     <section>

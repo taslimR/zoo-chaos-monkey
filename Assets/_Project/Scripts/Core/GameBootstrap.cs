@@ -103,6 +103,7 @@ namespace ZooChaos.Core
 
             JsonSaveService save = new JsonSaveService(_config.totalLevels);
             save.Load();
+            UITextScale.SetFromSave(save.Data);
 
             IAdService ads = CreateAdService();
             ads.Initialize();

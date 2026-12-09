@@ -169,6 +169,15 @@ namespace ZooChaos.SaveSystem
                 data.dailyBest = Mathf.Max(0, data.dailyBest);
             }
 
+            if (data.schemaVersion < 7)
+            {
+                // Accessibility preferences and the one-time review prompt are
+                // new in v7. Missing JSON fields already default to false.
+                data.reviewPromptShown = false;
+                data.largeText = false;
+                data.colorBlindSafe = false;
+            }
+
             data.sensitivity = Mathf.Clamp(data.sensitivity <= 0f ? 1f : data.sensitivity, 0.5f, 1.55f);
             data.quality = Mathf.Clamp(data.quality, 0, 2);
             data.schemaVersion = SaveData.CurrentSchemaVersion;

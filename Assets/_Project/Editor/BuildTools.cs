@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -18,6 +19,8 @@ namespace ZooChaos.EditorTools
         private const string AndroidOutputFolder = "Builds/Android";
         private const string AndroidBundlePath = AndroidOutputFolder + "/ZooChaos.aab";
         private const string AndroidApkPath = AndroidOutputFolder + "/ZooChaos.apk";
+        private const string AndroidQaApkPath = AndroidOutputFolder + "/ZooChaos-QA.apk";
+        private const string KeystorePasswordVariable = "ZOOCHAOS_KEYSTORE_PASSWORD";
 
         /// <summary>
         /// Editor-session escape hatch for unsigned smoke-test builds. Never enable
@@ -281,17 +284,75 @@ namespace ZooChaos.EditorTools
             BuildAndroid(AndroidApkPath, false);
         }
 
-        private static void BuildAndroid(string outputPath, bool appBundle)
+        /// <summary>
+        /// CI entry point: reads the keystore password from
+        /// ZOOCHAOS_KEYSTORE_PASSWORD, builds the signed AAB, then exits.
+        /// </summary>
+        public static void CiBuildAndroidAppBundle()
+        {
+            ApplyCiSigning();
+            BuildAndroid(AndroidBundlePath, true);
+        }
+
+        /// <summary>CI entry point for the signed release APK.</summary>
+        public static void CiBuildAndroidApk()
+        {
+            ApplyCiSigning();
+            BuildAndroid(AndroidApkPath, false);
+        }
+
+        /// <summary>
+        /// CI entry point for a debuggable QA APK signed with the release key.
+        /// Used only for device save-state setup; never uploaded.
+        /// </summary>
+        public static void CiBuildQaApk()
+        {
+            ApplyCiSigning();
+            bool development = EditorUserBuildSettings.development;
+            bool allowDebugging = EditorUserBuildSettings.allowDebugging;
+            bool connectProfiler = EditorUserBuildSettings.connectProfiler;
+            try
+            {
+                EditorUserBuildSettings.development = true;
+                EditorUserBuildSettings.allowDebugging = true;
+                EditorUserBuildSettings.connectProfiler = false;
+                BuildAndroid(AndroidQaApkPath, false,
+                    BuildOptions.Development | BuildOptions.AllowDebugging);
+            }
+            finally
+            {
+                EditorUserBuildSettings.development = development;
+                EditorUserBuildSettings.allowDebugging = allowDebugging;
+                EditorUserBuildSettings.connectProfiler = connectProfiler;
+            }
+        }
+
+        private static void ApplyCiSigning()
+        {
+            string password = Environment.GetEnvironmentVariable(KeystorePasswordVariable);
+            if (string.IsNullOrEmpty(password))
+            {
+                throw new BuildFailedException(
+                    $"Set {KeystorePasswordVariable} before running a CI build.");
+            }
+
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystorePass = password;
+            PlayerSettings.Android.keyaliasPass = password;
+        }
+
+        private static void BuildAndroid(string outputPath, bool appBundle,
+            BuildOptions buildOptions = BuildOptions.None)
         {
             if (!AllowUnsignedTestBuilds && !ValidateBeforeBuild())
             {
-                return;
+                throw new BuildFailedException("ZooChaos release validation stopped the build.");
             }
 
             if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))
             {
-                Debug.LogError("ZooChaos: could not switch to the Android build target. Is the module installed?");
-                return;
+                throw new BuildFailedException(
+                    "ZooChaos: could not switch to the Android build target. Is the module installed?");
             }
 
             string[] names = LevelSceneFactory.GetBuildSceneNames();
@@ -309,7 +370,7 @@ namespace ZooChaos.EditorTools
                 scenes = paths,
                 locationPathName = outputPath,
                 target = BuildTarget.Android,
-                options = BuildOptions.None
+                options = buildOptions
             };
 
             BuildReport report = BuildPipeline.BuildPlayer(options);
@@ -322,7 +383,8 @@ namespace ZooChaos.EditorTools
             }
             else
             {
-                Debug.LogError($"ZooChaos: Android build {summary.result} with {summary.totalErrors} error(s).");
+                throw new BuildFailedException(
+                    $"ZooChaos: Android build {summary.result} with {summary.totalErrors} error(s).");
             }
         }
 

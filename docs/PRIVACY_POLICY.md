@@ -1,6 +1,6 @@
 # Privacy Policy — Monkey Prank in the Zoo
 
-**Effective date:** 6 December 2026
+**Effective date:** 9 December 2026
 
 Monkey Prank in the Zoo (`com.zoochaos.monkeyprank`) is a single-player game
 published by Monkey Prank Studio.
@@ -8,18 +8,20 @@ published by Monkey Prank Studio.
 A hosted copy of this policy is published at
 <https://taslimr.github.io/zoo-chaos-monkey/privacy-policy.html>. That is the URL
 to enter in Google Play Console. Deploy the updated `docs/` folder before
-submitting; the live page must mention AdMob, UMP consent, and general-audience
-ads rather than the older ad-free copy.
+submitting; the live page must match this version.
 
 ## What the game collects
 
 The game does not require an account, login, cloud save, or purchase. Your
 progress and settings stay on your device.
 
-To show optional ads, the release bundles **Google AdMob** and the **Google User
-Messaging Platform (UMP)**. When an ad is requested, Google may collect device
-identifiers (including the advertising ID where permitted), approximate location
-derived from the IP address, ad interactions, and diagnostics as described in
+Version 1.2.0 ships with ad delivery disabled: no ad unit IDs are configured and
+the app does not initialize AdMob, so it makes no ad request. The release still
+bundles **Google AdMob** and the **Google User Messaging Platform (UMP)** for a
+future ad-enabled update. When that update enables ads and an ad is requested,
+Google may collect device identifiers (including the advertising ID where
+permitted), approximate location derived from the IP address, ad interactions,
+and diagnostics as described in
 [Google's privacy policy](https://policies.google.com/privacy). Where consent is
 required, the game asks through the UMP form first; declining consent keeps ads
 from loading.
@@ -47,9 +49,10 @@ Android manifest disables cloud backup for the app.
 ## Permissions
 
 The game requests `android.permission.VIBRATE` for optional haptic feedback and
-`android.permission.INTERNET` so the ad and consent SDKs can load. It does not
-request location, camera, microphone, contacts, storage, or phone-state access,
-and it does not read the advertising ID itself.
+`android.permission.INTERNET` because the bundled ad and consent SDKs declare it,
+even though version 1.2.0 leaves ad delivery disabled. It does not request
+location, camera, microphone, contacts, storage, or phone-state access, and it
+does not read the advertising ID itself.
 
 ## Children
 

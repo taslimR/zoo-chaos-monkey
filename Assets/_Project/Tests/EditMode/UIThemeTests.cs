@@ -82,6 +82,7 @@ namespace ZooChaos.Tests.EditMode
         {
             Assert.AreEqual(96f, UITheme.MinTouch);
             Assert.AreEqual(1080f, UITheme.ReferenceHeight);
+            Assert.AreEqual(14f, UITheme.MinReadableFont);
         }
 
         [Test]

@@ -196,6 +196,7 @@ namespace ZooChaos.UI
             text.textWrappingMode = TextWrappingModes.Normal;
             text.raycastTarget = false;
             text.margin = new Vector4(4f, 2f, 4f, 2f);
+            text.gameObject.AddComponent<TextScaleTag>();
             return text;
         }
 
@@ -240,7 +241,20 @@ namespace ZooChaos.UI
             text.rectTransform.offsetMin = new Vector2(16f, 6f);
             text.rectTransform.offsetMax = new Vector2(-16f, -6f);
             text.textWrappingMode = TextWrappingModes.NoWrap;
+            AddAccessibilityLabel(button, label);
             return button;
+        }
+
+        /// <summary>Attaches the semantic label read by accessibility tooling.</summary>
+        private static void AddAccessibilityLabel(Button button, string label)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            AccessibilityLabel accessibility = button.gameObject.AddComponent<AccessibilityLabel>();
+            accessibility.Set(label);
         }
 
         /// <summary>Creates a rounded progress bar and returns the fill image.</summary>
@@ -470,6 +484,7 @@ namespace ZooChaos.UI
             labelRect.offsetMin = new Vector2(icon != null ? iconSize + 28f : 14f, 6f);
             labelRect.offsetMax = new Vector2(-14f, -6f);
 
+            AddAccessibilityLabel(button, label);
             return button;
         }
 
@@ -524,6 +539,7 @@ namespace ZooChaos.UI
                     Vector2.zero, new Vector2(size * 0.5f, size * 0.5f));
             }
 
+            AddAccessibilityLabel(button, name);
             return button;
         }
 

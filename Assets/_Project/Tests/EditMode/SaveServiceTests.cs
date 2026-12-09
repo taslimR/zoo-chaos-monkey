@@ -54,6 +54,9 @@ namespace ZooChaos.Tests.EditMode
             writer.Data.totalPranks = 88;
             writer.Data.sensitivity = 1.4f;
             writer.Data.reduceMotion = true;
+            writer.Data.reviewPromptShown = true;
+            writer.Data.largeText = true;
+            writer.Data.colorBlindSafe = true;
             writer.Save();
 
             JsonSaveService reader = new JsonSaveService(_directory, 12);
@@ -71,6 +74,9 @@ namespace ZooChaos.Tests.EditMode
             Assert.AreEqual(88, reader.Data.totalPranks);
             Assert.AreEqual(1.4f, reader.Data.sensitivity, 0.0001f);
             Assert.IsTrue(reader.Data.reduceMotion);
+            Assert.IsTrue(reader.Data.reviewPromptShown);
+            Assert.IsTrue(reader.Data.largeText);
+            Assert.IsTrue(reader.Data.colorBlindSafe);
         }
 
         [Test]
@@ -162,6 +168,22 @@ namespace ZooChaos.Tests.EditMode
             Assert.IsTrue(service.Data.tutorialComplete);
             Assert.IsFalse(service.Data.reduceMotion, "Profiles from before the toggle should keep full motion.");
             Assert.AreEqual(1f, service.Data.sensitivity, 0.0001f);
+        }
+
+        [Test]
+        public void Version6ProfileDefaultsAccessibilityAndReviewState()
+        {
+            string legacy = "{\"schemaVersion\":6,\"coins\":300,\"tutorialComplete\":true}";
+            File.WriteAllText(Path.Combine(_directory, "zoo_chaos_save.json"), legacy);
+
+            JsonSaveService service = new JsonSaveService(_directory, 12);
+            service.Load();
+
+            Assert.AreEqual(SaveData.CurrentSchemaVersion, service.Data.schemaVersion);
+            Assert.AreEqual(300, service.Data.coins);
+            Assert.IsFalse(service.Data.reviewPromptShown);
+            Assert.IsFalse(service.Data.largeText);
+            Assert.IsFalse(service.Data.colorBlindSafe);
         }
 
         [Test]

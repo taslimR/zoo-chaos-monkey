@@ -3,9 +3,21 @@
 Copy these answers into Play Console for **Monkey Prank in the Zoo**
 (`com.zoochaos.monkeyprank`).
 
-Everything here matches the release build: Google AdMob rewarded and
-interstitial ads behind consent, no billing SDK, no account, and local-only save
-data.
+Everything here matches the **ad-enabled** release configuration: Google AdMob
+rewarded and interstitial ads behind consent, no billing SDK, no account, and
+local-only save data.
+
+> **1.2.0 status — ads are disabled.** This build ships with empty ad unit IDs and
+> resolves `StubAdService`, so no ad request is made and AdMob is never
+> initialized. Two upload paths are possible:
+>
+> 1. **Recommended:** keep 1.2.0 off the production track until the ads/privacy
+>    review is signed off, then upload the ad-enabled build with the answers below.
+> 2. If 1.2.0 is uploaded as a no-ad build, answer **Ads = No** and **Data safety =
+>    no data collected** *and* expect the bundled `AD_ID`/AdServices permissions to
+>    trigger a policy question. Do not mix the no-ad answers with production ad
+>    unit IDs.
+
 
 ## App content
 
@@ -146,5 +158,5 @@ not be visible in every still. Tablet screenshots are optional and not prepared.
 ## App bundle
 
 Upload `Builds/Android/ZooChaos.aab` (signed with the upload key) to **Internal
-testing** first. The bundle reports version `1.1.0`, version code `2`, target SDK
+testing** first. The bundle reports version `1.2.0`, version code `3`, target SDK
 `36`, minimum SDK `26`, and ARM64 IL2CPP libraries.

@@ -155,7 +155,7 @@ namespace ZooChaos.Levels
         public static string ChallengeFor(WorldSpec world)
         {
             return string.IsNullOrWhiteSpace(world.BannerText)
-                ? "ZOO CHAOS"
+                ? "MONKEY PRANK"
                 : world.BannerText.Trim().ToUpperInvariant();
         }
 

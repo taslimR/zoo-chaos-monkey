@@ -45,6 +45,12 @@ namespace ZooChaos.UI
         public const float FontBody = 30f;
         public const float FontCaption = 22f;
 
+        /// <summary>
+        /// Smallest type size used for a readable label. Detail lines that
+        /// previously shrank below this are raised when the label is built.
+        /// </summary>
+        public const float MinReadableFont = 14f;
+
         // Spacing scale.
         public const float Space8 = 8f;
         public const float Space16 = 16f;

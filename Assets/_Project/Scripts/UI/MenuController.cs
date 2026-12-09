@@ -96,6 +96,8 @@ namespace ZooChaos.UI
         private TextMeshProUGUI _sensitivityText;
         private TextMeshProUGUI _qualityText;
         private TextMeshProUGUI _reduceMotionText;
+        private TextMeshProUGUI _largeTextLabel;
+        private TextMeshProUGUI _colorBlindText;
 
         private LevelDatabase _database;
         private float _toastTimer;
@@ -627,6 +629,8 @@ namespace ZooChaos.UI
             _sensitivityText = SettingRow(card.transform, "SENSITIVITY", new Vector2(250f, 140f), CycleSensitivity);
             _qualityText = SettingRow(card.transform, "GRAPHICS", new Vector2(250f, 50f), CycleQuality);
             _reduceMotionText = SettingRow(card.transform, "REDUCE MOTION", new Vector2(250f, -40f), ToggleReduceMotion);
+            _largeTextLabel = SettingRow(card.transform, "TEXT SIZE", new Vector2(-250f, -220f), ToggleLargeText);
+            _colorBlindText = SettingRow(card.transform, "COLOR BLIND", new Vector2(250f, -220f), ToggleColorBlindSafe);
             SettingRow(card.transform, "REPLAY TUTORIAL", new Vector2(250f, -130f), ReplayTutorial,
                 "ReplayTutorialRow");
 
@@ -1265,6 +1269,8 @@ namespace ZooChaos.UI
             SetLabel(_sensitivityText, $"SENSITIVITY: {save.sensitivity:0.0}x");
             SetLabel(_qualityText, "GRAPHICS: " + QualityName(save.quality));
             SetLabel(_reduceMotionText, "REDUCE MOTION: " + (save.reduceMotion ? "ON" : "OFF"));
+            SetLabel(_largeTextLabel, UITextScale.Label(save.largeText));
+            SetLabel(_colorBlindText, "COLOR BLIND: " + (save.colorBlindSafe ? "ON" : "OFF"));
         }
 
         private void RefreshShop()
@@ -1599,6 +1605,33 @@ namespace ZooChaos.UI
             }
 
             manager.Save.reduceMotion = !manager.Save.reduceMotion;
+            manager.SaveNow();
+            RefreshSettings();
+        }
+
+        private void ToggleLargeText()
+        {
+            GameManager manager = GameManager.Instance;
+            if (manager == null)
+            {
+                return;
+            }
+
+            manager.Save.largeText = !manager.Save.largeText;
+            manager.SaveNow();
+            UITextScale.SetLargeText(manager.Save.largeText);
+            RefreshSettings();
+        }
+
+        private void ToggleColorBlindSafe()
+        {
+            GameManager manager = GameManager.Instance;
+            if (manager == null)
+            {
+                return;
+            }
+
+            manager.Save.colorBlindSafe = !manager.Save.colorBlindSafe;
             manager.SaveNow();
             RefreshSettings();
         }

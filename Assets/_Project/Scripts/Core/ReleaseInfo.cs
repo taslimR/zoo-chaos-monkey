@@ -7,8 +7,8 @@ namespace ZooChaos.Core
     /// </summary>
     public static class ReleaseInfo
     {
-        public const string Version = "1.1.0";
-        public const int AndroidVersionCode = 2;
+        public const string Version = "1.2.0";
+        public const int AndroidVersionCode = 3;
         public const int AndroidTargetSdk = 36;
         public const int AndroidMinSdk = 26;
         public const string AndroidPackageName = "com.zoochaos.monkeyprank";

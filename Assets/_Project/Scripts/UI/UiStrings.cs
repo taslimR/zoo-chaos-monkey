@@ -58,6 +58,13 @@ namespace ZooChaos.UI
         public const string LoseTitle = "BUSTED!";
         public const string PausedTitle = "PAUSED";
 
+        // Neutral, one-time review prompt
+        public const string ReviewTitle = "ENJOYING THE PRANKS?";
+        public const string ReviewBody =
+            "A quick store rating helps other players find the zoo. No reward, no pressure.";
+        public const string ReviewRate = "RATE THE GAME";
+        public const string ReviewLater = "NOT NOW";
+
         // HUD labels
         public const string Mission = "MISSION";
         public const string Chaos = "CHAOS";

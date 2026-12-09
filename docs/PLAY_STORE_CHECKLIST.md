@@ -1,6 +1,6 @@
 # Google Play upload checklist
 
-Current build: **1.1.0 (version code 2)**, package
+Current build: **1.2.0 (version code 3)**, package
 `com.zoochaos.monkeyprank`, target API **36**, minimum API **26**, ARM64,
 IL2CPP, landscape, offline gameplay with optional general-audience AdMob.
 
@@ -20,7 +20,8 @@ IL2CPP, landscape, offline gameplay with optional general-audience AdMob.
       local config.
 - [ ] Verify test ads, the UMP form, and the offline/no-fill path on a physical
       device.
-- [ ] Enable GitHub Pages for `main` / `docs` (one-time repo setting).
+- [x] GitHub Pages is enabled for `main` / `docs`; the 1.2.0 privacy page
+      deploys with the `main` merge.
 - [ ] Upload the AAB, fill in the declarations, and run internal testing.
 
 ## 1. Build the signed AAB
@@ -34,7 +35,7 @@ IL2CPP, landscape, offline gameplay with optional general-audience AdMob.
       keystore, alias, and passwords for this Editor session.
 - [ ] Run **Tools > Monkey Prank > Build Android AAB** and confirm
       `Builds/Android/ZooChaos.aab` was produced.
-- [ ] Verify the AAB reports version `1.1.0`, code `2`, target SDK `36`, and
+- [ ] Verify the AAB reports version `1.2.0`, code `3`, target SDK `36`, and
       package `com.zoochaos.monkeyprank`:
 
 ```bash
@@ -250,7 +251,7 @@ Support contact: `rahamantaslimur0@gmail.com`. Update it in
 - [ ] Promote to Closed/Open testing, then Production when the internal build is
       clean.
 
-## 6. Release notes (1.1.0)
+## 6. Release notes (1.2.0)
 
 ```text
 • Twelve distinct worlds, one per level — new palettes, paths, landmarks, and lighting
@@ -258,6 +259,24 @@ Support contact: `rahamantaslimur0@gmail.com`. Update it in
 • Elite Head Keeper guards the Cafe and Safari finales
 • Petting Zoo goat thief can steal coins unless you hide
 • Golden Bananas, permanent upgrades, and six monkey skins
-• Optional rewarded ads and capped between-level ads (general-audience consent)
+• New accessibility settings: larger text and color-blind-safe cues
+• Optional one-time store review prompt after you clear level 3 with 3 stars
 • No purchases, no account
 ```
+
+## 7. 1.2.0 acceptance evidence
+
+- [x] Signed AAB and APK built from HEAD on 9 December 2026; sizes and SHA-256
+      hashes recorded in `docs/RELEASE_BUILD.md`.
+- [x] `aapt2` confirms `1.2.0` / code `3`, package unchanged, no `ZOO CHAOS`
+      string in either artifact.
+- [x] EditMode **288/288** and PlayMode **42/42** green.
+- [x] Emulator functional pass (menu, settings, large text, color-blind toggle,
+      tutorial, level 1, pause, catch/lose, return to menu) documented in
+      `docs/DEVICE_SMOKE_REPORT.md`.
+- [ ] Three physical devices (low / mid / high) — **BLOCKED**: no hardware
+      attached. The emulator run is *not* a substitute for thermal, battery,
+      notch, or real-GPU checks.
+- [ ] Live privacy URL over HTTPS on `main` — pending push (local page updated).
+- [ ] Play Console staged rollout — **BLOCKED**: no Console access.
+- [ ] Release-owner sign-off — **PENDING**.
